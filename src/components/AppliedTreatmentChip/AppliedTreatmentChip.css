@@ -1,0 +1,103 @@
+/* Etiqueta de tratamento aplicado — pílula com nome e botão de remoção */
+.etiqueta-aplicada {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-elevated);
+  color: var(--color-text);
+  padding: 7px 10px 7px 12px;
+  font-size: 0.76rem;
+  font-weight: 850;
+  cursor: pointer;
+  animation: deslizarEtiqueta 180ms ease-out both;
+}
+
+/* Hover — destaca com cor primária */
+.etiqueta-aplicada:hover {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+/* Botão de remoção circular */
+.etiqueta-aplicada strong {
+  width: 17px;
+  height: 17px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-border);
+  color: var(--color-text);
+  font-size: 0.66rem;
+}
+
+/* Sombra interna verde — tratamento de baixo risco */
+.etiqueta-aplicada--baixo {
+  box-shadow: inset 0 0 0 1px rgba(22, 128, 58, 0.15);
+}
+
+/* Sombra interna âmbar — tratamento de risco médio */
+.etiqueta-aplicada--medio {
+  box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.18);
+}
+
+/* Sombra interna vermelha — tratamento de alto risco */
+.etiqueta-aplicada--alto {
+  box-shadow: inset 0 0 0 1px rgba(179, 0, 0, 0.2);
+}
+
+/* Animação de entrada da etiqueta ao ser aplicada */
+@keyframes deslizarEtiqueta {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Versão compacta da etiqueta */
+.etiqueta-aplicada--compacta {
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  border-radius: var(--radius-md);
+  max-width: 100%;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  transition: transform 150ms ease;
+}
+
+.etiqueta-aplicada--compacta:hover {
+  transform: translateY(-1px);
+}
+
+.etiqueta-aplicada--compacta span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.etiqueta-aplicada--compacta strong {
+  width: 20px;
+  height: 20px;
+  font-size: 1rem;
+  padding: 0;
+}
+
+/* Versão pequena da etiqueta */
+.etiqueta-aplicada--pequena {
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  border-radius: var(--radius-md);
+  max-width: 100%;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+  transition: transform 150ms ease;
+}
+
+.etiqueta-aplicada--pequena:hover {
+  transform: translateY(-1px);
+}
+
+.etiqueta-aplicada--pequena strong {
+  width: 20px;
+  height: 20px;
+  font-size: 1rem;
+  line-height: 20px;
+  margin-left: 8px;
+}

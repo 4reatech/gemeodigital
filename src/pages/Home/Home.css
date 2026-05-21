@@ -1,0 +1,229 @@
+/* Página inicial — fundo reage ao tema global (variáveis CSS) */
+.home-pagina {
+  min-height: 100vh;
+  background: radial-gradient(circle at top right, var(--color-primary-soft), var(--color-background) 48%);
+  color: var(--color-text);
+}
+
+/* Barra de navegação da landing page */
+.home-nav {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  padding: 0 clamp(14px, 4vw, 54px);
+}
+
+/* Logotipo / marca na barra de navegação */
+.home-nav__marca {
+  font-size: 0.98rem;
+  font-weight: 950;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-nav__marca-icone {
+  width: 32px;
+  height: 32px;
+}
+
+/* Span em vermelho no nome da marca e no título hero */
+.home-nav__marca span,
+.home-hero h1 span {
+  color: var(--color-primary);
+}
+
+/* Links de navegação na barra superior */
+.home-nav nav {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 0.86rem;
+  font-weight: 850;
+}
+
+/* Botão CTA de cadastro na barra de navegação */
+.home-nav__cta {
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: #fff;
+  padding: 9px 14px;
+}
+
+[data-tema='alto-contraste'] .home-nav__cta {
+  color: #000000;
+}
+
+/* Seção hero — grade de 2 colunas (texto + personagem) */
+.home-hero {
+  min-height: calc(100vh - 58px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
+  align-items: center;
+  gap: 30px;
+  padding: clamp(18px, 4vw, 48px);
+}
+
+/* Título principal da landing page */
+.home-hero__conteudo h1 {
+  margin-top: 12px;
+  font-size: clamp(2.4rem, 6vw, 5.2rem);
+  line-height: 0.95;
+  letter-spacing: 0;
+}
+
+/* Descrição do produto */
+.home-hero__conteudo > p:last-of-type {
+  max-width: 620px;
+  margin-top: 14px;
+  color: var(--color-muted);
+  font-size: 0.98rem;
+  line-height: 1.5;
+}
+
+/* Botões de ação do hero */
+.home-hero__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+/* Contêiner do personagem gêmeo digital */
+.gemeo-digital {
+  position: relative;
+  height: min(480px, 66vh);
+  min-height: 360px;
+  display: grid;
+  place-items: center;
+}
+
+.gemeo-digital__anel {
+  position: absolute;
+  border-radius: 50%;
+  border: 1px solid #f2caca;
+  animation: pulsarHome 3.2s ease-in-out infinite;
+}
+
+.gemeo-digital__anel--um {
+  width: min(380px, 70vw);
+  height: min(380px, 70vw);
+  background: radial-gradient(circle, rgba(255, 241, 241, 0.7), rgba(255, 255, 255, 0.4) 66%);
+}
+
+.gemeo-digital__anel--dois {
+  width: min(320px, 60vw);
+  height: min(320px, 60vw);
+  border-color: #fde2e2;
+  animation-delay: 600ms;
+}
+
+.gemeo-digital__cabeca {
+  position: absolute;
+  top: 56px;
+  width: 122px;
+  height: 104px;
+  border: 2px solid #1f2937;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff, #f8fafc);
+  z-index: 2;
+}
+
+.gemeo-digital__sensor {
+  position: absolute;
+  top: 44px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #0891b2;
+  box-shadow: 0 0 0 0 rgba(8, 145, 178, 0.45);
+  animation: pulsoSensor 1.7s ease-out infinite;
+}
+
+.gemeo-digital__sensor--um {
+  left: 34px;
+}
+
+.gemeo-digital__sensor--dois {
+  right: 34px;
+  animation-delay: 500ms;
+}
+
+/* Corpo do personagem */
+.gemeo-digital__corpo {
+  position: relative;
+  width: 220px;
+  height: 272px;
+  margin-top: 104px;
+  border: 2px solid #1f2937;
+  border-radius: 52px 52px 20px 20px;
+  background: linear-gradient(180deg, #ffffff, #f1f5f9);
+  box-shadow: 0 22px 40px rgba(15, 23, 42, 0.16);
+  z-index: 1;
+}
+
+/* Núcleo de IA — círculo vermelho com texto "AI" */
+.gemeo-digital__nucleo {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  width: 78px;
+  height: 78px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #8b0000, #c30000);
+  color: #fff;
+  font-weight: 950;
+  transform: translateX(-50%);
+}
+
+/* Linhas decorativas no corpo do personagem */
+.gemeo-digital__linha {
+  position: absolute;
+  left: 50%;
+  width: 134px;
+  height: 2px;
+  background: #334155;
+  transform: translateX(-50%);
+}
+
+.gemeo-digital__linha--um   { top: 160px; }
+.gemeo-digital__linha--dois { top: 188px; width: 108px; }
+.gemeo-digital__linha--tres { top: 216px; width: 86px; }
+
+/* Sombra projetada abaixo do personagem */
+.gemeo-digital__sombra {
+  position: absolute;
+  bottom: 40px;
+  width: 220px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.14);
+}
+
+@keyframes pulsarHome {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.04); opacity: 1; }
+}
+
+@keyframes pulsoSensor {
+  0% { box-shadow: 0 0 0 0 rgba(8, 145, 178, 0.48); }
+  100% { box-shadow: 0 0 0 10px rgba(8, 145, 178, 0); }
+}
+
+/* Responsividade: coluna única em telas menores */
+@media (max-width: 900px) {
+  .home-hero {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .gemeo-digital {
+    min-height: 320px;
+    height: 360px;
+  }
+}

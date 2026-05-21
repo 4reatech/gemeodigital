@@ -1,0 +1,69 @@
+.campo-interruptor {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.campo-interruptor:last-child {
+  border-bottom: 0;
+}
+
+.campo-interruptor__controle {
+  flex-shrink: 0;
+  position: relative;
+  width: 44px;
+  height: 26px;
+  margin: 2px 0 0;
+  border-radius: 999px;
+  border: 2px solid var(--color-border-strong);
+  background: var(--color-input-bg);
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease;
+}
+
+.campo-interruptor__controle:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.campo-interruptor__controle.esta-ligado {
+  background: var(--color-primary);
+  border-color: var(--color-primary-dark);
+}
+
+.campo-interruptor__indicador {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition: transform 180ms ease;
+}
+
+.campo-interruptor__controle.esta-ligado .campo-interruptor__indicador {
+  transform: translateX(16px);
+}
+
+.campo-interruptor__textos {
+  flex: 1;
+  min-width: 0;
+}
+
+.campo-interruptor__rotulo {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.campo-interruptor__descricao {
+  margin: 4px 0 0;
+  font-size: 0.78rem;
+  color: var(--color-muted);
+  line-height: 1.45;
+}

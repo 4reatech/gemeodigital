@@ -1,0 +1,47 @@
+/* Barra lateral — coluna vertical fixa à esquerda do conteúdo */
+.barra-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 190px;
+  max-width: 190px;
+  border-right: 1px solid var(--color-border);
+  padding: 22px 14px;
+  background: var(--color-surface);
+  position: sticky;
+  top: var(--header-height);
+  height: calc(100vh - var(--header-height));
+  overflow-y: auto;
+}
+
+/* Rótulo de seção do menu em maiúsculas */
+.barra-lateral__rotulo {
+  margin: 0 10px 10px;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+/* Item de link do menu lateral */
+.barra-lateral__item {
+  border-radius: var(--radius-sm);
+  color: var(--color-navbar-link);
+  padding: 10px;
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+/* Item ativo ou hover — fundo vermelho suave */
+.barra-lateral__item.esta-ativo,
+.barra-lateral__item:hover {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+/* Responsividade: oculta barra lateral em telas menores */
+@media (max-width: 1120px) {
+  .barra-lateral:not(.barra-navegacao__sidebar-mobile) {
+    display: none;
+  }
+}

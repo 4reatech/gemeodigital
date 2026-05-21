@@ -1,0 +1,67 @@
+/* CONTAINER PAI: Centralização Absoluta */
+.login-wrapper {
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* Centraliza verticalmente */
+  align-items: center;     /* Centraliza horizontalmente */
+  min-height: 100vh;       /* Garante que ocupe a altura total da tela */
+  width: 100%;
+  background-color: #ffffff;
+  padding: 20px;           /* Respiro para telas muito pequenas */
+}
+
+.login-logo {
+  font-size: 1.8rem;
+  font-weight: 800;
+  margin-bottom: 30px;
+  text-align: center;
+}
+
+.red-text { color: #c00000; }
+
+/* CARD DE LOGIN: Responsividade Inteligente */
+.login-card {
+  width: 100%;
+  max-width: 420px;       /* Não cresce mais que isso em desktops */
+  min-width: 300px;       /* Não encolhe mais que isso */
+  border: 1px solid #e0e0e0;
+  border-radius: 12px;
+  padding: 2.5rem;        /* Padding usando rem para melhor escalonamento */
+  background-color: #fff;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.05); /* Sombra sutil profissional */
+}
+
+/* AJUSTES PARA TELAS PEQUENAS (Mobile) */
+@media (max-width: 480px) {
+  .login-card {
+    padding: 1.5rem;     /* Diminui o padding interno no celular */
+    border: none;        /* Remove a borda no celular para parecer uma página nativa */
+    box-shadow: none;    /* Remove a sombra para limpar o visual */
+  }
+  
+  .login-wrapper {
+    justify-content: flex-start; /* No mobile, melhor começar do topo */
+    padding-top: 50px;
+  }
+}
+
+/* ESTILOS DOS COMPONENTES INTERNOS (Resumo) */
+.tabs-container { display: flex; gap: 8px; margin-bottom: 30px; }
+.tab { flex: 1; padding: 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; transition: 0.2s; }
+.tab.active { background: #c00000; color: #fff; }
+.tab.inactive { background: #f0f0f0; color: #777; }
+
+.input-group { display: flex; flex-direction: column; margin-bottom: 15px; }
+.input-group label { font-size: 0.85rem; font-weight: 700; margin-bottom: 5px; }
+.input-group input { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 1rem; }
+
+.form-options { display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 25px; }
+.checkbox-label { color: #c00000; display: flex; align-items: center; gap: 5px; }
+.forgot-link { color: #c00000; text-decoration: none; }
+
+.btn-primary { width: 100%; padding: 14px; background: #c00000; color: #fff; border: none; border-radius: 8px; font-weight: 700; cursor: pointer; }
+.btn-outline { width: 100%; padding: 12px; background: transparent; border: 1px solid #c00000; color: #c00000; border-radius: 8px; font-weight: 700; cursor: pointer; }
+
+.divider { display: flex; align-items: center; margin: 20px 0; color: #ccc; font-size: 0.8rem; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: #eee; }
+.divider span { padding: 0 10px; }

@@ -1,0 +1,81 @@
+.admin-container { background: #fff; min-height: 100vh; font-family: sans-serif; }
+
+/* REAPROVEITAMENTO DO HEADER (PADRÃO DO SISTEMA) */
+.dash-header { display: flex; justify-content: space-between; align-items: center; padding: 15px 40px; border-bottom: 1px solid #eee; }
+.logo { font-weight: 800; font-size: 20px; }
+.vermelho { color: #b30000; }
+.menu-links { display: flex; gap: 25px; color: #666; font-size: 14px; cursor: pointer; }
+.user-avatar { background: #4a0e0e; color: #fff; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+
+/* GRID DE DUAS COLUNAS */
+.form-main { padding: 40px; max-width: 1200px; margin: 0 auto; }
+.form-grid-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+
+.title-with-bar { font-size: 1.2rem; border-left: 4px solid #b30000; padding-left: 15px; margin-bottom: 25px; }
+
+/* ESTILO DOS CARDS */
+.card-form, .card-upload {
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    padding: 30px;
+    min-height: 500px;
+}
+
+/* CAMPOS DE ENTRADA */
+.input-group { display: flex; flex-direction: column; margin-bottom: 15px; }
+.input-group label { font-size: 13px; color: #333; margin-bottom: 6px; }
+.input-group input { padding: 10px; background: #efefef; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; color: #666; }
+
+.form-row-compact { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+
+/* ÁREA DE UPLOAD */
+.dropzone {
+    border: 2px dashed #ccc;
+    border-radius: 10px;
+    height: 300px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    color: #4338ca; /* Azul sutil do seu print */
+    font-size: 13px;
+    padding: 20px;
+    cursor: pointer;
+    margin-bottom: 20px;
+}
+.upload-icon { margin-bottom: 20px; opacity: 0.6; }
+
+/* LISTA DE ARQUIVOS */
+.file-list { display: flex; flex-direction: column; gap: 10px; }
+.file-item {
+    background: #5a0a0a;
+    color: #fff;
+    padding: 8px 20px;
+    border-radius: 5px;
+    width: fit-content;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+/* RODAPÉ E BOTÃO SALVAR */
+.form-footer { margin-top: 40px; text-align: center; }
+.btn-save-main {
+    background: #8b0000;
+    color: #fff;
+    border: none;
+    padding: 15px 80px;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+.btn-save-main:hover { background: #5a0000; transform: scale(1.02); }
+
+/* RESPONSIVIDADE */
+@media (max-width: 900px) {
+    .form-grid-layout { grid-template-columns: 1fr; }
+    .dash-header { padding: 15px 20px; }
+    .menu-links { display: none; }
+}

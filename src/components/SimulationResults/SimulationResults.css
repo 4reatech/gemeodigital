@@ -1,0 +1,612 @@
+/* Coluna de resultados da simulação — barra lateral direita */
+.resultados-simulacao {
+  height: auto;
+  min-height: fit-content;
+  overflow: visible;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: 10px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Cabeçalho da coluna de resultados */
+.resultados-simulacao__cabecalho {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 0;
+  flex-shrink: 0;
+}
+
+/* Rótulo de seção em maiúsculas */
+.resultados-simulacao__cabecalho span,
+.cartao-resultado__titulo-secao {
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-weight: 950;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Título principal da seção */
+.resultados-simulacao__cabecalho strong {
+  font-size: 0.82rem;
+}
+
+/* Cartão de resultado — bloco branco com borda e animação de entrada */
+.cartao-resultado {
+  border: 1px solid var(--color-border);
+  border-radius: 9px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  padding: 9px 10px;
+  animation: desvanecerResultados 220ms ease-out both;
+  flex-shrink: 0;
+}
+
+.cartao-resultado + .cartao-resultado {
+  margin-top: 0;
+}
+
+/* Cartão de risco — borda rosada */
+.cartao-resultado--risco {
+  border-color: #f0caca;
+}
+
+/* Cartão de risco baixo — borda verde */
+.cartao-resultado--baixo {
+  border-color: rgba(22, 128, 58, 0.25);
+}
+
+/* Cartão de risco alto e janela em alerta — borda vermelha */
+.cartao-resultado--alto,
+.cartao-resultado--janela.esta-alerta {
+  border-color: rgba(179, 0, 0, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(179, 0, 0, 0.08), var(--shadow-sm);
+}
+
+/* Linhas com conteúdo em extremidades opostas */
+.cartao-resultado__rotulo,
+.cartao-resultado__metrica,
+.linha-janela {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Rótulo do cartão de risco em maiúsculas */
+.cartao-resultado__rotulo span {
+  color: var(--color-text);
+  font-size: 0.76rem;
+  font-weight: 950;
+  text-transform: uppercase;
+}
+
+/* Medidor de toxicidade — barra de progresso colorida */
+.medidor-toxicidade {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-border);
+  margin: 6px 0 4px;
+}
+
+/* Preenchimento do medidor com gradiente vermelho */
+.medidor-toxicidade span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #16a34a, #d97706, #b30000);
+  transition: width 260ms ease;
+}
+
+/* Texto de suporte nos cartões */
+.cartao-resultado__metrica small,
+.linha-janela span,
+.lista-indicadores dt {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+/* Percentual em verde no cartão de métrica */
+.cartao-resultado__metrica strong {
+  color: var(--color-success);
+  font-size: 1rem;
+}
+
+/* Parágrafos descritivos dos cartões */
+.cartao-resultado p {
+  margin-top: 5px;
+  color: var(--color-muted);
+  font-size: 0.68rem;
+  line-height: 1.35;
+}
+
+/* Placeholder de resultado vazio com borda tracejada */
+.resultado-vazio {
+  min-height: 64px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 10px;
+  background: var(--color-surface-elevated);
+  text-align: center;
+}
+
+/* Painel de resposta clínica */
+.painel-resposta {
+  margin-top: 11px;
+  border-radius: 12px;
+  background: var(--color-success-soft);
+  padding: 14px;
+}
+
+/* Percentual de resposta em verde grande */
+.painel-resposta strong {
+  color: var(--color-success);
+  font-size: 2rem;
+}
+
+/* Gráfico de barras de projeção tumoral em 90 dias */
+.grafico-tumor {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: end;
+  gap: 6px;
+  min-height: 64px;
+  margin-top: 6px;
+}
+
+/* Coluna do gráfico — alinha barra e rótulo */
+.grafico-tumor div {
+  display: grid;
+  align-content: end;
+  gap: 4px;
+  height: 64px;
+}
+
+/* Barra individual do gráfico */
+.grafico-tumor span {
+  display: block;
+  min-height: 16px;
+  border-radius: 5px 5px 0 0;
+  background: #9b1c24;
+  transition: height 260ms ease;
+}
+
+/* Rótulo de período abaixo da barra */
+.grafico-tumor small {
+  color: var(--color-muted);
+  font-size: 0.66rem;
+  text-align: center;
+}
+
+/* Barras de comparação benefício vs risco */
+.barras-janela {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 6px;
+}
+
+/* Barra individual da janela terapêutica */
+.barras-janela span {
+  display: block;
+  height: 4px;
+  max-width: 100%;
+  border-radius: 999px;
+}
+
+/* Barra de benefício — verde */
+.barras-janela span:first-child {
+  background: var(--color-success);
+}
+
+/* Barra de risco — âmbar, alinhada à direita */
+.barras-janela span:last-child {
+  justify-self: end;
+  background: var(--color-warning);
+}
+
+/* Lista de indicadores numéricos */
+.lista-indicadores {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+}
+
+.lista-indicadores div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  border-bottom: 1px solid var(--color-border-divider);
+  padding-bottom: 4px;
+}
+
+.lista-indicadores dt {
+  font-size: 0.66rem;
+}
+
+.lista-indicadores dd {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-align: right;
+  max-width: 58%;
+  line-height: 1.2;
+}
+
+/* Botão de recalcular simulação — vermelho largo */
+.resultados-simulacao__recalcular {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 950;
+  cursor: pointer;
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.resultados-simulacao__recalcular:hover {
+  background: var(--color-primary-dark);
+  transform: translateY(-1px);
+}
+
+/* Estado de carregamento do botão */
+.resultados-simulacao__recalcular.esta-carregando {
+  background: #7f1d1d;
+}
+
+/* Botões de relatório e PDF */
+.resultados-simulacao__botao-relatorio,
+.resultados-simulacao__botao-pdf {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 9px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  font-weight: 950;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+/* Botão PDF — fundo escuro */
+.resultados-simulacao__botao-pdf {
+  background: #171717;
+  color: #fff;
+  border-color: #171717;
+}
+
+.resultados-simulacao__botao-relatorio:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.resultados-simulacao__botao-pdf:hover:not(:disabled) {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+/* Estado desabilitado dos botões */
+.resultados-simulacao__botao-relatorio:disabled,
+.resultados-simulacao__botao-pdf:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Informação do motor bayesiano */
+.resultados-simulacao__motor {
+  display: block;
+  margin-top: 9px;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+/* Relatório detalhado em 3 páginas */
+.relatorio-simulacao {
+  margin-top: 14px;
+  animation: desvanecerResultados 240ms ease-out both;
+}
+
+/* Página do relatório */
+.relatorio-simulacao__pagina {
+  min-height: 920px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  padding: 22px;
+}
+
+/* Espaçamento entre páginas do relatório */
+.relatorio-simulacao__pagina + .relatorio-simulacao__pagina {
+  margin-top: 14px;
+}
+
+/* Rótulo de seção vermelho no cabeçalho */
+.relatorio-simulacao header span {
+  color: var(--color-primary);
+  font-size: 0.7rem;
+  font-weight: 950;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Título da seção do relatório */
+.relatorio-simulacao h2 {
+  margin-top: 4px;
+  font-size: 1.05rem;
+}
+
+/* Capa do relatório com borda inferior vermelha */
+.relatorio-simulacao__capa {
+  border-bottom: 2px solid var(--color-primary);
+  padding-bottom: 12px;
+}
+
+/* Textos do relatório em tom suave */
+.relatorio-simulacao header p,
+.relatorio-simulacao__bloco p,
+.relatorio-simulacao li,
+.relatorio-simulacao footer {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+/* Seção de dados do paciente no relatório */
+.relatorio-simulacao__paciente {
+  margin-top: 14px;
+}
+
+/* Subtítulos das seções do relatório */
+.relatorio-simulacao__paciente h3,
+.relatorio-simulacao__bloco h3 {
+  margin-bottom: 7px;
+  font-size: 0.86rem;
+}
+
+/* Lista de dados do paciente */
+.relatorio-simulacao__paciente dl {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+}
+
+/* Item da lista de dados — grade com rótulo e valor */
+.relatorio-simulacao__paciente div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 8px;
+  border-bottom: 1px solid var(--color-border-divider);
+  padding-bottom: 7px;
+}
+
+/* Rótulo do dado */
+.relatorio-simulacao__paciente dt {
+  color: var(--color-muted);
+  font-size: 0.76rem;
+  font-weight: 850;
+}
+
+/* Valor do dado */
+.relatorio-simulacao__paciente dd {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+/* Bloco de conteúdo com separador superior */
+.relatorio-simulacao__bloco {
+  margin-top: 14px;
+  border-top: 1px solid var(--color-border-divider);
+  padding-top: 12px;
+}
+
+/* Parágrafos consecutivos no bloco */
+.relatorio-simulacao__bloco p + p {
+  margin-top: 7px;
+}
+
+/* Texto forte em cor escura */
+.relatorio-simulacao__bloco strong {
+  color: var(--color-text);
+}
+
+/* Lista de monitoramento */
+.relatorio-simulacao__bloco ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* Grade de métricas resumidas */
+.relatorio-simulacao__grade {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* Tabela de tratamentos aplicados */
+.relatorio-simulacao__tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.74rem;
+}
+
+/* Células da tabela de relatório */
+.relatorio-simulacao__tabela th,
+.relatorio-simulacao__tabela td {
+  border: 1px solid var(--color-border);
+  padding: 7px;
+  text-align: left;
+  vertical-align: top;
+}
+
+/* Cabeçalho da tabela */
+.relatorio-simulacao__tabela th {
+  background: var(--color-table-header-bg);
+  color: var(--color-table-header-text);
+}
+
+/* Item da grade de métricas */
+.relatorio-simulacao__grade div {
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-elevated);
+  padding: 10px;
+  text-align: center;
+}
+
+/* Valor da métrica em vermelho */
+.relatorio-simulacao__grade strong {
+  display: block;
+  color: var(--color-primary);
+  font-size: 1rem;
+}
+
+/* Rótulo da métrica */
+.relatorio-simulacao__grade span {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-muted);
+  font-size: 0.66rem;
+  font-weight: 850;
+}
+
+/* Aviso de limitação do modelo */
+.relatorio-simulacao__aviso {
+  border-radius: 10px;
+  background: var(--color-critical-soft);
+  padding: 10px;
+}
+
+/* Rodapé de cada página do relatório */
+.relatorio-simulacao footer {
+  margin-top: 12px;
+  border-top: 1px solid var(--color-border-divider);
+  padding-top: 10px;
+  font-size: 0.72rem;
+}
+
+/* Estilos de impressão para exportação em PDF */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  #simulation-print-report,
+  #simulation-print-report * {
+    visibility: visible !important;
+  }
+
+  #simulation-print-report {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    margin: 0;
+    color: #111;
+    background: var(--color-surface);
+  }
+
+  .relatorio-simulacao__pagina {
+    min-height: auto;
+    height: calc(297mm - 24mm);
+    break-after: page;
+    page-break-after: always;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .relatorio-simulacao__pagina:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+
+  .relatorio-simulacao__pagina + .relatorio-simulacao__pagina {
+    margin-top: 0;
+  }
+
+  .relatorio-simulacao header p,
+  .relatorio-simulacao__bloco p,
+  .relatorio-simulacao li,
+  .relatorio-simulacao footer {
+    color: #333;
+    font-size: 10.5pt;
+  }
+
+  .relatorio-simulacao h2 {
+    font-size: 17pt;
+  }
+
+  .relatorio-simulacao__paciente dd,
+  .relatorio-simulacao__paciente dt,
+  .relatorio-simulacao__tabela {
+    font-size: 9.5pt;
+  }
+}
+
+/* Animação de entrada dos cartões de resultado */
+@keyframes desvanecerResultados {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Botões clínicos (copiados de EnsaioInSilico.css para manter estilo original) */
+.botoes-clinicos .ensaio-contexto__btn-clinico {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-elevated);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 850;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+  white-space: nowrap;
+}
+
+.botoes-clinicos .ensaio-contexto__btn-clinico:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-critical-soft);
+}
+
+.botoes-clinicos .ensaio-contexto__btn-clinico--ativo {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-critical-soft);
+}
+
+/* Responsividade: sem borda lateral em telas menores */
+@media (max-width: 1120px) {
+  .resultados-simulacao {
+    min-height: 0;
+    border-left: 0;
+    border-top: 1px solid var(--color-border);
+  }
+}

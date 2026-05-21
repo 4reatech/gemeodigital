@@ -1,0 +1,46 @@
+/* Contêiner do campo — empilha rótulo, controle e erro verticalmente */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  text-align: left;
+}
+
+/* Rótulo exibido acima do controle */
+.campo__rotulo {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+/* Controle de entrada — input, select ou textarea */
+.campo__controle {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-input-bg);
+  color: var(--color-text);
+  padding: 9px 11px;
+  outline: none;
+}
+
+/* Estado de foco — destaca com cor primária */
+.campo__controle:focus {
+  border-color: var(--color-primary);
+  background: var(--color-input-focus-bg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
+}
+
+/* Modificador para área de texto com altura maior e redimensionável */
+.campo__controle--area-texto {
+  min-height: 120px;
+  resize: vertical;
+}
+
+/* Mensagem de erro exibida abaixo do campo */
+.campo__erro {
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+}

@@ -1,0 +1,60 @@
+/* Estilo base do botão — compartilhado por todas as variantes */
+.botao {
+  min-height: 38px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  transition: transform 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+/* Leve elevação ao passar o mouse */
+.botao:hover {
+  transform: translateY(-1px);
+}
+
+/* Variante primária — fundo vermelho institucional */
+.botao--primario {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+/* Variante secundária — fundo escuro */
+.botao--secundario {
+  background: #171717;
+  color: #fff;
+}
+
+/* Variante fantasma — borda sutil, fundo branco */
+.botao--fantasma {
+  background: var(--color-surface);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+/* Variante perigo — destaca ação destrutiva ou crítica */
+.botao--perigo {
+  background: var(--color-primary-soft);
+  border-color: #f2bbbb;
+  color: var(--color-primary);
+}
+
+/* Espaço reservado para o ícone opcional */
+.botao__icone {
+  width: 18px;
+  display: inline-flex;
+  justify-content: center;
+}
+
+/* Responsividade: botão ocupa largura total em telas muito pequenas */
+@media (max-width: 360px) {
+  .botao {
+    width: 100%;
+    justify-content: center;
+  }
+}

@@ -1,0 +1,129 @@
+/* Painel de revisão clínica — cartão com borda e sombra */
+.revisao-clinica {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  padding: 0;
+}
+
+/* Cabeçalho clicável com perfil e status lado a lado */
+.revisao-clinica__cabecalho {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 0;
+  background: transparent;
+  padding: 14px 16px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.revisao-clinica__cabecalho-direita {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Rótulo "Revisão clínica" em maiúsculas e vermelho */
+.revisao-clinica__cabecalho span {
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-weight: 950;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Nome do perfil oncológico */
+.revisao-clinica__cabecalho h2 {
+  margin-top: 3px;
+  font-size: 1rem;
+}
+
+/* Ícone de expandir/recolher */
+.revisao-clinica__icone {
+  color: var(--color-primary);
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+
+/* Grade de sinalizadores de segurança */
+.revisao-clinica__sinalizadores {
+  display: grid;
+  gap: 8px;
+  margin: 0 16px 12px;
+  animation: desvanecerConteudo 200ms ease-out;
+}
+
+/* Sinalizador individual com borda lateral colorida */
+.revisao-clinica__sinalizador {
+  border: 1px solid var(--color-border);
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+  padding: 10px;
+}
+
+/* Sinalizador crítico */
+.revisao-clinica__sinalizador--critico {
+  border-left-color: var(--color-critical);
+  background: var(--color-critical-soft);
+}
+
+/* Sinalizador de atenção */
+.revisao-clinica__sinalizador--atencao {
+  border-left-color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+/* Sinalizador estável */
+.revisao-clinica__sinalizador--estavel {
+  border-left-color: var(--color-success);
+  background: var(--color-success-soft);
+}
+
+/* Rótulo do sinalizador em destaque */
+.revisao-clinica__sinalizador strong {
+  font-size: 0.82rem;
+}
+
+/* Detalhe e itens de lista em tom suave */
+.revisao-clinica__sinalizador p,
+.revisao-clinica li {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+/* Seção de dados, pendências e checklist */
+.revisao-clinica__secao {
+  margin: 0 16px 14px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 12px;
+  animation: desvanecerConteudo 200ms ease-out;
+}
+
+/* Título de cada seção */
+.revisao-clinica__secao h3 {
+  margin: 0 0 8px;
+  font-size: 0.86rem;
+}
+
+/* Lista em grade compacta */
+.revisao-clinica ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* Modo compacto */
+.revisao-clinica--compacta .revisao-clinica__sinalizadores {
+  gap: 6px;
+}
+
+@keyframes desvanecerConteudo {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}

@@ -1,0 +1,88 @@
+/* Cartão de paciente — linha com avatar e informações */
+.cartao-paciente {
+  display: flex;
+  gap: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 14px;
+}
+
+/* Avatar quadrado com iniciais do paciente */
+.cartao-paciente__avatar {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  font-weight: 900;
+}
+
+/* Avatar vermelho para paciente crítico */
+.cartao-paciente__avatar--critico {
+  background: var(--color-icon-critical-bg);
+  color: var(--color-critical);
+}
+
+/* Avatar âmbar para paciente em atenção */
+.cartao-paciente__avatar--atencao {
+  background: var(--color-icon-warning-bg);
+  color: var(--color-warning);
+}
+
+/* Avatar verde para paciente estável */
+.cartao-paciente__avatar--estavel {
+  background: var(--color-icon-success-bg);
+  color: var(--color-success);
+}
+
+/* Corpo do cartão — ocupa o restante do espaço */
+.cartao-paciente__corpo {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Topo com nome/ID e emblema de status lado a lado */
+.cartao-paciente__topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Nome do paciente */
+.cartao-paciente h3 {
+  font-size: 0.96rem;
+}
+
+/* ID e diagnóstico em tom suave */
+.cartao-paciente p {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+/* Resumo clínico com espaçamento superior */
+.cartao-paciente__resumo {
+  margin-top: 10px;
+  line-height: 1.45;
+}
+
+/* Botão de acesso ao painel do paciente */
+.cartao-paciente button {
+  margin-top: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-elevated);
+  color: var(--color-text);
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.cartao-paciente button:hover {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}

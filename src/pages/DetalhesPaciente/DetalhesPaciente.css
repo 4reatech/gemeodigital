@@ -1,0 +1,260 @@
+/* Herói do paciente — bloco de destaque com avatar e informações principais */
+.heroi-paciente {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 18px;
+}
+
+/* Avatar grande com iniciais do paciente */
+.heroi-paciente__avatar {
+  width: 62px;
+  height: 62px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  font-size: 1.2rem;
+  font-weight: 950;
+}
+
+/* Cores do avatar por status clínico */
+.heroi-paciente__avatar--critico { background: var(--color-icon-critical-bg); color: var(--color-critical); }
+.heroi-paciente__avatar--atencao { background: var(--color-icon-warning-bg); color: var(--color-warning); }
+.heroi-paciente__avatar--estavel { background: var(--color-icon-success-bg); color: var(--color-success); }
+
+/* Bloco de informações textuais do herói */
+.heroi-paciente__informacoes {
+  flex: 1;
+}
+
+.heroi-paciente__informacoes h1 {
+  font-size: 1.45rem;
+}
+
+.heroi-paciente__informacoes p {
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: 0.88rem;
+}
+
+/* Ações rápidas do perfil — botões no canto direito */
+.heroi-paciente__acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* Lista de informações clínicas em linhas separadas */
+.lista-informacoes {
+  display: grid;
+  gap: 12px;
+}
+
+.lista-informacoes p {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid var(--color-border-divider);
+  padding-bottom: 10px;
+}
+
+.lista-informacoes span {
+  color: var(--color-muted);
+}
+
+/* grade-metricas e alerta-paciente definidos em global.css */
+
+/* Grade de miniaturas de exames — 2 colunas */
+.grade-exames {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* Botão de exame na grade e na lista do visualizador */
+.grade-exames button,
+.visualizador-exame__lista button {
+  min-height: 86px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-elevated);
+  color: var(--color-text);
+  padding: 12px;
+  text-align: left;
+}
+
+.grade-exames span,
+.visualizador-exame__lista span {
+  display: block;
+  margin-top: 5px;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+/* linha-tempo e linha-tempo__item definidos em global.css */
+
+/* Pílulas de sintomas — botões arredondados para seleção */
+.pilulas-sintoma {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.pilulas-sintoma button {
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: 9px 14px;
+  font-weight: 800;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+
+.pilulas-sintoma button:hover {
+  border-color: var(--color-primary);
+  background: var(--color-critical-soft);
+  color: var(--color-primary);
+}
+
+.pilulas-sintoma button:active {
+  transform: translateY(1px);
+}
+
+.pilulas-sintoma button.esta-selecionado {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.pilulas-sintoma button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Visualizador de exames — lista lateral e painel de prévia */
+.visualizador-exame {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  gap: 16px;
+}
+
+.visualizador-exame__lista {
+  display: grid;
+  gap: 10px;
+}
+
+/* Prévia do exame selecionado */
+.visualizador-exame__previa {
+  min-height: 280px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: #d99000;
+  color: #fff;
+  font-size: 1.1rem;
+}
+
+.registro-destacado {
+  animation: destacarRegistro 1.2s ease;
+}
+
+.painel-intensidade {
+  position: fixed;
+  top: var(--header-height);
+  right: 0;
+  z-index: 58;
+  width: min(360px, 95vw);
+  height: calc(100vh - var(--header-height));
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface);
+  box-shadow: -16px 0 34px rgba(15, 23, 42, 0.16);
+  padding: 14px;
+  transform: translateX(102%);
+  transition: transform 240ms ease;
+}
+
+.painel-intensidade.esta-aberto {
+  transform: translateX(0);
+}
+
+.painel-intensidade__cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.painel-intensidade__cabecalho strong {
+  max-width: 230px;
+  font-size: 0.94rem;
+  color: var(--color-text);
+}
+
+.painel-intensidade__cabecalho button {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-elevated);
+  color: var(--color-text);
+  padding: 6px 10px;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.painel-intensidade > p {
+  margin-top: 10px;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.painel-intensidade__grade {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.painel-intensidade__grade button {
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-elevated);
+  color: var(--color-text);
+  padding: 10px;
+  font-weight: 850;
+  text-align: left;
+}
+
+.painel-intensidade__grade button:hover:not(:disabled) {
+  border-color: var(--color-primary);
+  background: var(--color-critical-soft);
+  color: var(--color-primary);
+}
+
+.painel-intensidade__grade button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@keyframes destacarRegistro {
+  from {
+    background: var(--color-icon-warning-bg);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+/* Responsividade: empilha o herói e o visualizador em telas menores */
+@media (max-width: 860px) {
+  .heroi-paciente,
+  .visualizador-exame {
+    grid-template-columns: 1fr;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .grade-exames {
+    grid-template-columns: 1fr;
+  }
+}

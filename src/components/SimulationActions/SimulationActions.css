@@ -1,0 +1,67 @@
+.acoes-simulacao {
+  flex-shrink: 0;
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.acoes-simulacao__primario,
+.acoes-simulacao__secundario,
+.acoes-simulacao__pdf {
+  width: 100%;
+  min-height: 34px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  cursor: pointer;
+  transition: background 160ms ease, opacity 160ms ease;
+}
+
+.acoes-simulacao__primario {
+  border: 0;
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.acoes-simulacao__primario:hover {
+  background: var(--color-primary-dark);
+}
+
+.acoes-simulacao__primario.esta-carregando {
+  opacity: 0.85;
+}
+
+.acoes-simulacao__secundario {
+  border: 1px solid var(--color-primary);
+  background: var(--color-surface);
+  color: var(--color-primary);
+}
+
+.acoes-simulacao__secundario:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+}
+
+.acoes-simulacao__pdf {
+  border: 0;
+  background: #6b7280;
+  color: #fff;
+}
+
+.acoes-simulacao__pdf:hover:not(:disabled) {
+  background: #4b5563;
+}
+
+.acoes-simulacao__secundario:disabled,
+.acoes-simulacao__pdf:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.acoes-simulacao__motor {
+  margin-top: 2px;
+  text-align: center;
+  color: var(--color-muted);
+  font-size: 0.62rem;
+}

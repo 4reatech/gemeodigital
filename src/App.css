@@ -1,0 +1,88 @@
+/* App.css */
+
+/* Reset básico para garantir que o layout ocupe a tela toda */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.container-geral {
+    width: 100%;
+    min-height: 100vh;
+    background-color: #ffffff;
+    font-family: sans-serif;
+    display: flex;
+    flex-direction: column;
+}
+
+/* CABEÇALHO */
+.cabecalho {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 8%;
+    border-bottom: 1px solid #eaeaea;
+}
+
+.logo-area {
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.logo-preto { color: #000000; }
+.logo-vermelho { color: #b30000; }
+
+.navegacao {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+.link-login {
+    text-decoration: none;
+    color: #333;
+    font-weight: 600;
+}
+
+.botao-cadastro {
+    background-color: #b30000;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 5px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.botao-cadastro:hover {
+    background-color: #800000;
+}
+
+/* SEÇÃO HERO */
+.secao-hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 0 8%;
+    background-image: url('https://www.transparenttextures.com/patterns/cubes.png'); /* Opcional: Textura leve */
+}
+
+.titulo-principal {
+    font-size: 64px;
+    line-height: 1.1;
+    margin-bottom: 20px;
+    color: #1a1a1a;
+}
+
+.descricao-projeto {
+    font-size: 18px;
+    color: #666;
+    line-height: 1.6;
+}
+
+.itálico {
+    font-style: italic;
+}

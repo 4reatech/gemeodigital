@@ -1,0 +1,95 @@
+/* Cartão de alerta — borda lateral grossa indica nível de criticidade */
+.cartao-alerta {
+  border: 1px solid var(--color-border);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 16px;
+}
+
+/* Alerta crítico — borda vermelha */
+.cartao-alerta--critico {
+  border-left-color: var(--color-critical);
+}
+
+/* Alerta de atenção — borda âmbar */
+.cartao-alerta--atencao {
+  border-left-color: var(--color-warning);
+}
+
+/* Alerta informativo — borda azul */
+.cartao-alerta--informativo {
+  border-left-color: var(--color-info);
+}
+
+/* Cabeçalho com informações do paciente e emblema de status */
+.cartao-alerta__cabecalho {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+/* Tempo decorrido desde o alerta */
+.cartao-alerta__tempo {
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* Título do alerta em vermelho para destaque */
+.cartao-alerta h3 {
+  margin-top: 3px;
+  color: var(--color-primary);
+  font-size: 1rem;
+}
+
+/* Nome do paciente e descrição em tom suave */
+.cartao-alerta__cabecalho p,
+.cartao-alerta__descricao {
+  color: var(--color-muted);
+  font-size: 0.84rem;
+}
+
+/* Descrição completa do alerta */
+.cartao-alerta__descricao {
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+/* Grade de variáveis clínicas monitoradas */
+.cartao-alerta__variaveis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* Cada variável em um bloco com borda */
+.cartao-alerta__variaveis span {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 8px;
+  color: var(--color-muted);
+  font-size: 0.76rem;
+}
+
+/* Valor da variável em cor escura */
+.cartao-alerta__variaveis strong {
+  color: var(--color-text);
+}
+
+/* Rodapé com botões de ação */
+.cartao-alerta__rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* Responsividade: variáveis em coluna única em celulares */
+@media (max-width: 720px) {
+  .cartao-alerta__variaveis {
+    grid-template-columns: 1fr;
+  }
+}

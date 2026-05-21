@@ -1,0 +1,32 @@
+/* Estado vazio — contêiner com borda tracejada e conteúdo centralizado */
+.estado-vazio {
+  display: grid;
+  place-items: center;
+  gap: 8px;
+  min-height: 220px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: #fff;
+  color: var(--color-muted);
+  text-align: center;
+  padding: 28px;
+}
+
+/* Ícone circular com cor primária */
+.estado-vazio__icone {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 1.4rem;
+  font-weight: 900;
+}
+
+/* Título do estado vazio */
+.estado-vazio h2 {
+  color: var(--color-text);
+  font-size: 1rem;
+}

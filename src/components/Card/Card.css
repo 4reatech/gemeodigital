@@ -1,0 +1,51 @@
+/* Cartão base — superfície branca com borda e sombra suave */
+.cartao {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  padding: 18px;
+}
+
+/* Cabeçalho do cartão — alinha título e ações horizontalmente */
+.cartao__cabecalho {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+/* Título principal do cartão */
+.cartao__titulo {
+  color: var(--color-text);
+  font-size: 1rem;
+  line-height: 1.25;
+}
+
+/* Subtítulo complementar em tom mais suave */
+.cartao__subtitulo {
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+/* Área de ações — botões ou controles no canto direito do cabeçalho */
+.cartao__acoes {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+/* Responsividade: empilha cabeçalho em telas pequenas */
+@media (max-width: 480px) {
+  .cartao__cabecalho {
+    flex-direction: column;
+  }
+
+  .cartao__acoes {
+    width: 100%;
+  }
+}

@@ -1,0 +1,271 @@
+/* Página do ensaio in silico — ocupa toda a altura disponível sem scroll */
+.pagina-ensaio {
+  /* Cancela o padding do layout pai para preencher o espaço completo */
+  margin: calc(-1 * clamp(12px, 2vw, 24px));
+  width: calc(100% + 2 * clamp(12px, 2vw, 24px));
+  height: calc(100vh - var(--header-height));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--color-background);
+  color: var(--color-text);
+}
+
+/* Barra de contexto — rótulo, título, dados do paciente e ações */
+.ensaio-contexto {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  padding: 5px clamp(12px, 2.5vw, 24px);
+  min-height: 54px;
+}
+
+/* Rótulo de seção em maiúsculas vermelho */
+.ensaio-contexto p {
+  color: var(--color-primary);
+  font-size: 0.7rem;
+  font-weight: 950;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Título principal do ensaio */
+.ensaio-contexto h1 {
+  margin-top: 2px;
+  font-size: 1.08rem;
+  line-height: 1.2;
+}
+
+/* Bloco com perfil tumoral e nome do paciente */
+.ensaio-contexto__paciente {
+  display: grid;
+  gap: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-elevated);
+  padding: 6px 12px;
+}
+
+/* Perfil tumoral em tom suave */
+.ensaio-contexto__paciente span {
+  color: var(--color-muted);
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+/* Nome do paciente em vermelho */
+.ensaio-contexto__paciente strong {
+  color: var(--color-primary);
+  font-size: 0.84rem;
+}
+
+/* Grupo de botões à direita da barra de contexto */
+.ensaio-contexto__acoes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Botões de ação na barra de contexto (aviso + revisão) */
+.ensaio-contexto__btn-clinico {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-elevated);
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 850;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+  white-space: nowrap;
+}
+
+.ensaio-contexto__btn-clinico:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-critical-soft);
+}
+
+.ensaio-contexto__btn-clinico--ativo {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  background: var(--color-critical-soft);
+}
+
+/* Link de voltar ao perfil */
+.ensaio-contexto a {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: 0 12px;
+  font-size: 0.8rem;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.ensaio-contexto a:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* Grade principal do ensaio — 3 colunas: biblioteca | paciente virtual | resultados */
+.ensaio-carcaca {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(200px, 228px) minmax(0, 1fr) minmax(220px, 268px);
+  overflow: hidden;
+}
+
+.ensaio-coluna-esquerda {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+@media (max-width: 1320px) {
+  .ensaio-carcaca {
+    grid-template-columns: minmax(190px, 210px) minmax(0, 1fr) minmax(200px, 248px);
+  }
+}
+
+/* ─────────────────────────────────────────
+   MODAL DE INFORMAÇÕES CLÍNICAS
+   ───────────────────────────────────────── */
+
+/* Overlay escuro que cobre toda a tela */
+.ensaio-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--shadow-modal-overlay);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 80px 20px 20px;
+  animation: ensaio-overlay-entrada 200ms ease forwards;
+}
+
+@keyframes ensaio-overlay-entrada {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+/* Painel do modal clínico */
+.ensaio-modal-painel {
+  position: relative;
+  width: min(680px, 100%);
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-md);
+  animation: ensaio-painel-entrada 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes ensaio-painel-entrada {
+  from { opacity: 0; transform: translateY(-16px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Cabeçalho do modal clínico */
+.ensaio-modal-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-border);
+  position: sticky;
+  top: 0;
+  background: var(--color-surface);
+  z-index: 1;
+}
+
+.ensaio-modal-cabecalho strong {
+  font-size: 0.88rem;
+  color: var(--color-text);
+}
+
+/* Botão de fechar o modal */
+.ensaio-modal-fechar {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-elevated);
+  color: var(--color-muted);
+  font-size: 1rem;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 140ms ease, border-color 140ms ease;
+}
+
+.ensaio-modal-fechar:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+/* Corpo do modal clínico */
+.ensaio-modal-corpo {
+  padding: 14px 16px 18px;
+  display: grid;
+  gap: 12px;
+}
+
+/* Responsividade: layout em coluna única em telas médias */
+@media (max-width: 1120px) {
+  .pagina-ensaio {
+    height: auto;
+    overflow: visible;
+  }
+
+  .ensaio-contexto {
+    grid-template-columns: 1fr;
+    padding-block: 10px;
+    gap: 6px;
+  }
+
+  .ensaio-contexto__acoes {
+    flex-wrap: wrap;
+  }
+
+  .ensaio-carcaca {
+    grid-template-columns: 1fr;
+    overflow: visible;
+    min-height: 0;
+    flex: none;
+  }
+
+  .ensaio-modal-overlay {
+    padding: 64px 12px 12px;
+    align-items: flex-start;
+  }
+}
+
+/* Responsividade: título menor em celulares */
+@media (max-width: 620px) {
+  .ensaio-contexto h1 {
+    font-size: 0.96rem;
+  }
+}

@@ -1,0 +1,25 @@
+export interface Relatorio {
+  id: string;
+  titulo: string;
+  periodo: string;
+  autor: string;
+  status: 'rascunho' | 'finalizado';
+  atualizadoEm: string;
+}
+
+export interface DadosRelatorio {
+  titulo: string;
+  dataGeracao: string;
+  paciente: { nome: string; id: string; diagnostico: string; estagio: string; protocoloAtual: string; scoreRisco: number; };
+  contextoOncologico: { descricao: string; objetivo: string; resumoSimulacao: string; respostaClinicaEstimada: number; toxicidadeEstimada: number; riscoInteracao: string; };
+  itensAplicados: Array<{ item: string; categoria: string; risco: string; biomarcadores: string; }>;
+  racionalTratamentos: { tipoTerapia: string; objetivo: string; detalhes: Array<{ nome: string; indicacao: string; tempoEfeito: string; indicacaoSimulada: string; }>; };
+  interpretacaoMecanistica: { analise: string; curvaDias: string; };
+  seguranca: { nivelInteracao: string; descricaoInteracao: string; alertaMonitoramento: string; resumoToxicidade: string; };
+  biomarcadores: { itens: string[]; raciocinoEspecifico: string; alertaProgressao: string; leituraModelo: string; };
+  recomendacao: { condutaImediata: string; notaDivergencia: string; };
+  limitesModelo: string;
+  paginaAtual: number;
+  totalPaginas: number;
+  baseConceitual: string;
+}

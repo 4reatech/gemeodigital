@@ -1,0 +1,27 @@
+/* Emblema de risco — pílula compacta colorida por nível */
+.emblema-risco {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 8px;
+  font-size: 0.68rem;
+  font-weight: 900;
+}
+
+/* Baixo risco — verde */
+.emblema-risco--baixo {
+  background: var(--color-icon-success-bg);
+  color: var(--color-success);
+}
+
+/* Risco médio — amarelo âmbar */
+.emblema-risco--medio {
+  background: var(--color-icon-warning-bg);
+  color: var(--color-warning);
+}
+
+/* Alto risco — vermelho crítico */
+.emblema-risco--alto {
+  background: var(--color-icon-critical-bg);
+  color: var(--color-critical);
+}

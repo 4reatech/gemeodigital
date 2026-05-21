@@ -1,0 +1,22 @@
+/* Barra de ferramentas de pesquisa/filtro dos pacientes */
+.barra-ferramentas-pacientes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 12px;
+  max-width: 720px;
+}
+
+/* Grade de cartões de pacientes — 2 colunas em desktop */
+.grade-pacientes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Responsividade: coluna única em telas menores */
+@media (max-width: 780px) {
+  .barra-ferramentas-pacientes,
+  .grade-pacientes {
+    grid-template-columns: 1fr;
+  }
+}

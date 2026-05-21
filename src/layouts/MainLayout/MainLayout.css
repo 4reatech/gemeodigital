@@ -1,0 +1,107 @@
+/* Layout principal — ocupa toda a altura da janela */
+.layout-principal {
+  min-height: 100vh;
+  background: var(--color-background);
+}
+
+.layout-principal--sem-cabecalho .layout-principal__corpo {
+  min-height: 100vh;
+}
+
+.layout-principal--com-simulacao {
+  min-height: 100vh;
+  height: auto;
+  overflow: visible;
+}
+
+.layout-principal--com-simulacao .layout-principal__corpo {
+  min-height: auto;
+  height: auto;
+}
+
+.layout-principal--sem-cabecalho .barra-lateral {
+  top: 0;
+  height: 100vh;
+}
+
+/* Corpo — sidebar + conteúdo lado a lado */
+.layout-principal__corpo {
+  display: flex;
+  min-height: 100vh;
+  position: relative;
+}
+
+.layout-principal__menu-lateral {
+  display: none;
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 40;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  padding: 10px 14px;
+  font-size: 0.78rem;
+  font-weight: 900;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+
+.layout-principal__overlay-lateral {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  background: rgba(15, 23, 42, 0.45);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 220ms ease, visibility 220ms ease;
+}
+
+.layout-principal__overlay-lateral.esta-visivel {
+  opacity: 1;
+  visibility: visible;
+}
+
+@media (max-width: 1120px) {
+  .layout-principal__menu-lateral {
+    display: inline-block;
+  }
+
+  .layout-principal__overlay-lateral {
+    display: block;
+  }
+
+  .barra-lateral.layout-principal__sidebar--aberta {
+    display: flex;
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 45;
+    width: min(280px, 86vw);
+    max-width: none;
+    height: 100vh;
+    box-shadow: 16px 0 40px rgba(15, 23, 42, 0.18);
+  }
+
+  .layout-principal--com-simulacao .barra-lateral.layout-principal__sidebar--aberta {
+    top: var(--header-height);
+    height: calc(100vh - var(--header-height));
+  }
+}
+
+/* Área de conteúdo central com largura máxima e padding fluido */
+.layout-principal__conteudo {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: clamp(12px, 2vw, 24px);
+}
+
+/* Responsividade: padding menor em telas muito pequenas */
+@media (max-width: 480px) {
+  .layout-principal__conteudo {
+    padding: 14px;
+  }
+}

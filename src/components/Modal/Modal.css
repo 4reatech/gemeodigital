@@ -1,0 +1,119 @@
+/* Sobreposição escura que cobre toda a tela ao abrir o modal */
+.sobreposicao-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: var(--shadow-modal-overlay);
+  padding: 20px;
+  animation: sobreposicao-modal-entrada 220ms ease forwards;
+}
+
+@keyframes sobreposicao-modal-entrada {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes janela-modal-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Painel da janela modal centralizado */
+.janela-modal {
+  position: relative;
+  width: min(900px, 100%);
+  max-height: min(90vh, 900px);
+  overflow: auto;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 26px;
+  border: 1px solid var(--color-border);
+  animation: janela-modal-entrada 240ms ease forwards;
+}
+
+.janela-modal:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Botão de fechar posicionado no canto superior direito */
+.janela-modal__fechar {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-elevated);
+  color: var(--color-muted);
+  font-weight: 900;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+
+.janela-modal__fechar:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+/* Título da janela modal */
+.janela-modal__titulo {
+  font-size: 1.15rem;
+  padding-right: 36px;
+}
+
+/* Descrição complementar abaixo do título */
+.janela-modal__descricao {
+  margin-top: 5px;
+  color: var(--color-muted);
+  font-size: 0.86rem;
+}
+
+/* Corpo com conteúdo dinâmico da janela */
+.janela-modal__corpo {
+  margin-top: 20px;
+}
+
+/* Rodapé com botões de ação alinhados à direita */
+.janela-modal__rodape {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+  flex-wrap: wrap;
+}
+
+/* Responsividade: janela ocupa quase toda a tela em celulares */
+@media (max-width: 480px) {
+  .janela-modal {
+    padding: 18px;
+  }
+
+  .janela-modal__rodape {
+    flex-direction: column-reverse;
+  }
+
+  .janela-modal__rodape .botao {
+    width: 100%;
+  }
+}

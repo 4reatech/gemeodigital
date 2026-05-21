@@ -1,0 +1,47 @@
+/* Emblema de status — pílula colorida compacta */
+.emblema-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 24px;
+  border-radius: 999px;
+  padding: 0 10px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+/* Status críticos e negativos — vermelho */
+.emblema-status--critico,
+.emblema-status--cancelada,
+.emblema-status--inativo {
+  background: var(--color-icon-critical-bg);
+  color: var(--color-critical);
+}
+
+/* Status de atenção e pendência — amarelo âmbar */
+.emblema-status--atencao,
+.emblema-status--pendente,
+.emblema-status--revisao,
+.emblema-status--convidado,
+.emblema-status--rascunho,
+.emblema-status--agendada {
+  background: var(--color-icon-warning-bg);
+  color: var(--color-warning);
+}
+
+/* Status positivos e concluídos — verde */
+.emblema-status--estavel,
+.emblema-status--realizada,
+.emblema-status--analisado,
+.emblema-status--ativo,
+.emblema-status--finalizado {
+  background: var(--color-icon-success-bg);
+  color: var(--color-success);
+}
+
+/* Status informativo — azul */
+.emblema-status--informativo {
+  background: var(--color-icon-info-bg);
+  color: var(--color-info);
+}

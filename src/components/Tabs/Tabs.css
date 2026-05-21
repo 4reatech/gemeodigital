@@ -1,0 +1,43 @@
+/* Barra de abas com linha separadora na parte inferior */
+.lista-abas {
+  display: flex;
+  gap: 28px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--color-border);
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.lista-abas::-webkit-scrollbar {
+  display: none;
+}
+
+/* Cada item de aba — botão sem estilo padrão */
+.lista-abas__item {
+  position: relative;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  padding: 14px 0;
+  font-size: 0.86rem;
+  font-weight: 850;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* Aba ativa — texto na cor primária */
+.lista-abas__item.esta-ativo {
+  color: var(--color-primary);
+}
+
+/* Linha vermelha abaixo da aba ativa */
+.lista-abas__item.esta-ativo::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--color-primary);
+}

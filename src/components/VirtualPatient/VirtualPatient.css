@@ -1,0 +1,242 @@
+/* Seção principal do paciente virtual */
+.paciente-virtual {
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at center 20%, rgba(179, 0, 0, 0.04), transparent 32%), var(--color-background);
+  color: var(--color-text);
+  padding: 4px 10px 6px;
+  overflow: hidden;
+}
+
+.paciente-virtual__cabecalho-paciente {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 2px;
+  flex-shrink: 0;
+}
+
+.paciente-virtual__label {
+  font-size: 0.62rem;
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.paciente-virtual__nome-paciente {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-top: 2px;
+}
+
+.boneco-virtual {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.boneco-virtual__chips-area {
+  position: relative;
+  padding: 10px 10px 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface-elevated);
+  flex-shrink: 0;
+}
+
+.boneco-virtual__chips-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.boneco-virtual__botao-limpar {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-primary);
+  padding: 8px 12px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease;
+  white-space: nowrap;
+}
+
+.boneco-virtual__botao-limpar:hover {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+}
+
+.boneco-virtual__mensagem-vazia {
+  font-size: 0.76rem;
+  color: var(--color-muted);
+  width: 100%;
+  text-align: center;
+  padding: 8px 0;
+}
+
+.boneco-virtual__modelo {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  padding: 4px 8px 2px;
+}
+
+.boneco-virtual__modelo.esta-arrastando {
+  background: rgba(179, 0, 0, 0.04);
+  box-shadow: inset 0 0 0 1px rgba(179, 0, 0, 0.14);
+}
+
+.boneco-virtual__modelo-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.modelo-paciente {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: flutuarPaciente 4s ease-in-out infinite;
+}
+
+.modelo-paciente__svg {
+  width: clamp(140px, 28vh, 220px);
+  height: auto;
+  overflow: visible;
+  filter:
+    drop-shadow(0 12px 24px rgba(15, 23, 42, 0.18))
+    drop-shadow(0 3px 8px rgba(15, 23, 42, 0.12));
+}
+
+.modelo-paciente__badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+  box-shadow: 0 3px 12px rgba(220, 38, 38, 0.35);
+  white-space: nowrap;
+}
+
+.modelo-paciente__badge--blue {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  box-shadow: 0 3px 12px rgba(37, 99, 235, 0.35);
+}
+
+.modelo-paciente__badge-ponto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  flex-shrink: 0;
+  animation: piscar 1.5s ease-in-out infinite;
+}
+
+.modelo-paciente__dica {
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: 0.64rem;
+}
+
+.paciente-virtual__dica-arraste {
+  margin: 4px 0 0;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.paciente-virtual__dica-arraste.esta-arrastando {
+  color: var(--color-primary);
+}
+
+.boneco-virtual__rodape-acoes {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px 6px;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.68rem;
+  color: var(--color-muted);
+}
+
+.boneco-virtual__botao-limpar {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-primary);
+  padding: 3px 8px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.boneco-virtual__botao-limpar:hover {
+  background: var(--color-primary-soft);
+}
+
+.orgao-g { cursor: pointer; }
+.orgao-g--ativo { cursor: zoom-in; }
+
+.orgao-coracao {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bater-coracao 0.86s ease-in-out infinite;
+}
+
+@keyframes flutuarPaciente {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes bater-coracao {
+  0%, 45%, 100% { transform: scale(1); }
+  14% { transform: scale(1.18); }
+  28% { transform: scale(0.91); }
+}
+
+@keyframes piscar {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.2; }
+}
+
+@media (max-width: 1120px) {
+  .paciente-virtual {
+    min-height: 420px;
+  }
+
+  .modelo-paciente__svg {
+    width: clamp(130px, 36vw, 200px);
+  }
+}

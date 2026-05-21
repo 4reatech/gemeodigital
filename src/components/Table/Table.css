@@ -1,0 +1,37 @@
+/* Invólucro com borda e rolagem horizontal para tabelas em telas pequenas */
+.envoltorio-tabela {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Tabela de dados — colapsa bordas e ocupa toda a largura */
+.tabela-dados {
+  width: 100%;
+  min-width: 840px;
+  border-collapse: collapse;
+}
+
+/* Cabeçalho das colunas — fundo cinza claro com texto em maiúsculas */
+.tabela-dados th {
+  background: var(--color-table-header-bg);
+  color: var(--color-table-header-text);
+  padding: 12px 14px;
+  text-align: left;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+/* Célula de dado — borda superior separa as linhas */
+.tabela-dados td {
+  border-top: 1px solid var(--color-table-row-border);
+  padding: 13px 14px;
+  color: var(--color-table-cell-text);
+  font-size: 0.88rem;
+  vertical-align: middle;
+}

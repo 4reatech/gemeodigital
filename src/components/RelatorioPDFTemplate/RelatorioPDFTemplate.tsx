@@ -1,0 +1,354 @@
+import { forwardRef } from 'react';
+import type { DadosRelatorio } from '../../types/relatorio';
+
+interface PropsRelatorioPDFTemplate {
+  dados: DadosRelatorio;
+}
+
+export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDFTemplate>(
+  ({ dados }, ref) => {
+    const estiloRaiz: React.CSSProperties = {
+      position: 'absolute',
+      left: '-9999px',
+      top: '0',
+      width: '794px',
+      padding: '0',
+      backgroundColor: '#ffffff',
+      fontFamily: 'Arial, Helvetica, sans-serif',
+      boxSizing: 'border-box',
+      color: '#1a1a2e',
+    };
+
+    const estiloSecao: React.CSSProperties = {
+      padding: '24px 48px',
+      marginBottom: '0',
+    };
+
+    const estiloTituloSecao: React.CSSProperties = {
+      fontSize: '13px',
+      fontWeight: 'bold',
+      color: '#0a3d62',
+      textTransform: 'uppercase',
+      letterSpacing: '0.5px',
+      marginBottom: '14px',
+      paddingBottom: '6px',
+      borderBottom: '1px solid #d0d7e2',
+    };
+
+    const estiloParagrafo: React.CSSProperties = {
+      fontSize: '12px',
+      color: '#1a1a2e',
+      lineHeight: '1.7',
+      marginBottom: '10px',
+      marginTop: '0',
+    };
+
+    const estiloLabel: React.CSSProperties = {
+      fontSize: '11px',
+      color: '#555555',
+      marginBottom: '2px',
+    };
+
+    const estiloValor: React.CSSProperties = {
+      fontSize: '13px',
+      fontWeight: 'bold',
+      color: '#1a1a2e',
+      marginBottom: '12px',
+    };
+
+    const estiloItemLista: React.CSSProperties = {
+      fontSize: '12px',
+      color: '#1a1a2e',
+      lineHeight: '1.7',
+      marginBottom: '6px',
+      paddingLeft: '16px',
+      position: 'relative',
+    };
+
+    const getCorScoreRisco = (score: number) => {
+      if (score > 7) return '#c0392b';
+      if (score > 4) return '#e67e22';
+      return '#27ae60';
+    };
+
+    const getCorRisco = (risco: string) => {
+      const lower = risco.toLowerCase();
+      if (lower.includes('alto')) return '#c0392b';
+      if (lower.includes('medio') || lower.includes('médio')) return '#e67e22';
+      return '#27ae60';
+    };
+
+    const getTextoRisco = (risco: string) => {
+      const lower = risco.toLowerCase();
+      if (lower.includes('alto')) return 'Alto';
+      if (lower.includes('medio') || lower.includes('médio')) return 'Médio';
+      return 'Baixo';
+    };
+
+    return (
+      <div ref={ref} style={estiloRaiz}>
+        {/* CABEÇALHO */}
+        <div style={{ backgroundColor: 'rgba(124, 29, 12, 1)', color: '#ffffff', padding: '24px 48px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div>
+              <div style={{ fontSize: '18px', fontWeight: 'bold', marginBottom: '4px' }}>
+                Gêmeo Digital Oncológico
+              </div>
+              <div style={{ fontSize: '13px', opacity: 0.85 }}>
+                {dados.titulo}
+              </div>
+            </div>
+            <div style={{ fontSize: '11px', textAlign: 'right' }}>
+              Gerado em: {dados.dataGeracao}
+            </div>
+          </div>
+        </div>
+
+        {/* SEÇÃO 1 — Identificação do Caso Simulado */}
+        <div data-pdf-section="identificacao" style={estiloSecao}>
+          <h2 style={estiloTituloSecao}>Identificação do Caso Simulado</h2>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <div>
+              <p style={estiloLabel}>Nome</p>
+              <p style={estiloValor}>{dados.paciente.nome || '—'}</p>
+            </div>
+            <div>
+              <p style={estiloLabel}>ID</p>
+              <p style={estiloValor}>{dados.paciente.id || '—'}</p>
+            </div>
+            <div>
+              <p style={estiloLabel}>Diagnóstico</p>
+              <p style={estiloValor}>{dados.paciente.diagnostico || '—'}</p>
+            </div>
+            <div>
+              <p style={estiloLabel}>Estágio</p>
+              <p style={estiloValor}>{dados.paciente.estagio || '—'}</p>
+            </div>
+            <div style={{ gridColumn: 'span 2' }}>
+              <p style={estiloLabel}>Protocolo atual</p>
+              <p style={estiloValor}>{dados.paciente.protocoloAtual || '—'}</p>
+            </div>
+            <div style={{ gridColumn: 'span 2' }}>
+              <p style={estiloLabel}>Score de risco</p>
+              <div style={{ 
+                display: 'inline-block', 
+                padding: '4px 12px', 
+                borderRadius: '4px', 
+                backgroundColor: getCorScoreRisco(dados.paciente.scoreRisco), 
+                color: '#ffffff', 
+                fontWeight: 'bold', 
+                fontSize: '13px' 
+              }}>
+                {dados.paciente.scoreRisco}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* SEÇÃO 2 — Contexto Oncológico Considerado */}
+        <div data-pdf-section="contexto" style={estiloSecao}>
+          <h2 style={estiloTituloSecao}>Contexto Oncológico Considerado</h2>
+          <p style={estiloParagrafo}>{dados.contextoOncologico.descricao || '—'}</p>
+          <p style={estiloParagrafo}>{dados.contextoOncologico.objetivo || '—'}</p>
+          <p style={estiloParagrafo}>{dados.contextoOncologico.resumoSimulacao || '—'}</p>
+          <div style={{ display: 'flex', gap: '16px', marginTop: '16px' }}>
+            <div style={{ 
+              flex: 1, 
+              padding: '20px', 
+              backgroundColor: '#f0f4f8', 
+              border: '1px solid #d0d7e2', 
+              borderRadius: '8px', 
+              textAlign: 'center' 
+            }}>
+              <p style={{ fontSize: '11px', color: '#555', margin: '0 0 8px 0' }}>Resposta clínica estimada</p>
+              <p style={{ fontSize: '28px', fontWeight: 'bold', color: '#0a3d62', margin: '0' }}>
+                {dados.contextoOncologico.respostaClinicaEstimada}%
+              </p>
+            </div>
+            <div style={{ 
+              padding: '20px', 
+              backgroundColor: '#f0f4f8', 
+              border: '1px solid #d0d7e2', 
+              borderRadius: '8px', 
+              textAlign: 'center' 
+            }}>
+              <p style={{ fontSize: '11px', color: '#555', margin: '0 0 8px 0' }}>Toxicidade estimada</p>
+              <p style={{ fontSize: '28px', fontWeight: 'bold', color: '#0a3d62', margin: '0' }}>
+                {dados.contextoOncologico.toxicidadeEstimada}%
+              </p>
+            </div>
+            <div style={{ 
+              flex: 1, 
+              padding: '20px', 
+              backgroundColor: '#f0f4f8', 
+              border: '1px solid #d0d7e2', 
+              borderRadius: '8px', 
+              textAlign: 'center' 
+            }}>
+              <p style={{ fontSize: '11px', color: '#555', margin: '0 0 8px 0' }}>Risco de interação</p>
+              <p style={{ fontSize: '16px', fontWeight: 'bold', color: getCorRisco(dados.contextoOncologico.riscoInteracao), margin: '0' }}>
+                {getTextoRisco(dados.contextoOncologico.riscoInteracao)}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* SEÇÃO 3 — Itens Aplicados ao Gêmeo Digital */}
+        <div data-pdf-section="itens" style={estiloSecao}>
+          <h2 style={estiloTituloSecao}>Itens Aplicados ao Gêmeo Digital</h2>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+              <thead>
+                <tr style={{ backgroundColor: 'rgba(124, 29, 12, 1)', color: '#ffffff' }}>
+                  <th style={{ padding: '12px 16px', textAlign: 'left', border: '1px solid #d0d7e2' }}>Item</th>
+                  <th style={{ padding: '12px 16px', textAlign: 'left', border: '1px solid #d0d7e2' }}>Categoria</th>
+                  <th style={{ padding: '12px 16px', textAlign: 'left', border: '1px solid #d0d7e2' }}>Risco</th>
+                  <th style={{ padding: '12px 16px', textAlign: 'left', border: '1px solid #d0d7e2' }}>Biomarcadores</th>
+                </tr>
+              </thead>
+              <tbody>
+                {dados.itensAplicados.map((item, i) => (
+                  <tr key={i} style={{ backgroundColor: i % 2 === 0 ? '#ffffff' : '#f8f9fb' }}>
+                    <td style={{ padding: '12px 16px', border: '1px solid #d0d7e2' }}>{item.item}</td>
+                    <td style={{ padding: '12px 16px', border: '1px solid #d0d7e2' }}>{item.categoria}</td>
+                    <td style={{ padding: '12px 16px', border: '1px solid #d0d7e2' }}>
+                      <span style={{ 
+                        display: 'inline-block', 
+                        padding: '2px 8px', 
+                        borderRadius: '4px', 
+                        backgroundColor: getCorRisco(item.risco), 
+                        color: '#ffffff', 
+                        fontWeight: 'bold', 
+                        fontSize: '11px' 
+                      }}>
+                        {getTextoRisco(item.risco)}
+                      </span>
+                    </td>
+                    <td style={{ padding: '12px 16px', border: '1px solid #d0d7e2' }}>{item.biomarcadores}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* SEÇÃO 4 — Racional dos Tratamentos */}
+        <div data-pdf-section="racional" style={estiloSecao}>
+          <h2 style={estiloTituloSecao}>Racional dos Tratamentos</h2>
+          <p style={estiloParagrafo}>{dados.racionalTratamentos.tipoTerapia || '—'}</p>
+          <p style={estiloParagrafo}>{dados.racionalTratamentos.objetivo || '—'}</p>
+          <div style={{ marginTop: '16px' }}>
+            {dados.racionalTratamentos.detalhes.map((item, i) => (
+              <div key={i} style={{ marginBottom: '16px', paddingBottom: '16px', borderBottom: i < dados.racionalTratamentos.detalhes.length - 1 ? '1px solid #d0d7e2' : 'none' }}>
+                <p style={{ fontSize: '13px', fontWeight: 'bold', color: '#0a3d62', marginBottom: '8px', marginTop: '0' }}>
+                  {item.nome}
+                </p>
+                <p style={estiloParagrafo}><strong>Indicação:</strong> {item.indicacao}</p>
+                <p style={estiloParagrafo}><strong>Tempo de efeito:</strong> {item.tempoEfeito}</p>
+                <p style={estiloParagrafo}><strong>Indicação simulada:</strong> {item.indicacaoSimulada}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* SEÇÃO 5 — Interpretação Mecanística */}
+        <div data-pdf-section="mecanistica" style={{ 
+          ...estiloSecao, 
+          backgroundColor: '#fafbfd', 
+          borderLeft: '4px solid #0a3d62', 
+          paddingLeft: '44px' 
+        }}>
+          <h2 style={estiloTituloSecao}>Interpretação Mecanística</h2>
+          <p style={estiloParagrafo}>{dados.interpretacaoMecanistica.analise || '—'}</p>
+          <p style={estiloParagrafo}>{dados.interpretacaoMecanistica.curvaDias || '—'}</p>
+        </div>
+
+        {/* SEÇÃO 6 — Interações, Toxicidade e Segurança */}
+        <div data-pdf-section="seguranca" style={estiloSecao}>
+          <h2 style={estiloTituloSecao}>Interações, Toxicidade e Segurança</h2>
+          <div style={{ marginBottom: '16px' }}>
+            <span style={{ 
+              display: 'inline-block', 
+              padding: '4px 12px', 
+              borderRadius: '4px', 
+              backgroundColor: getCorRisco(dados.seguranca.nivelInteracao), 
+              color: '#ffffff', 
+              fontWeight: 'bold', 
+              fontSize: '13px' 
+            }}>
+              Nível de interação: {getTextoRisco(dados.seguranca.nivelInteracao)}
+            </span>
+          </div>
+          <p style={estiloParagrafo}>{dados.seguranca.descricaoInteracao || '—'}</p>
+          <p style={estiloParagrafo}>{dados.seguranca.alertaMonitoramento || '—'}</p>
+          <p style={estiloParagrafo}>{dados.seguranca.resumoToxicidade || '—'}</p>
+        </div>
+
+        {/* SEÇÃO 7 — Biomarcadores e Monitoramento Sugerido */}
+        <div data-pdf-section="biomarcadores" style={estiloSecao}>
+          <h2 style={estiloTituloSecao}>Biomarcadores e Monitoramento Sugerido</h2>
+          <div style={{ marginBottom: '16px' }}>
+            {dados.biomarcadores.itens.map((item, i) => (
+              <div key={i} style={estiloItemLista}>
+                <span style={{ position: 'absolute', left: 0 }}>•</span>
+                {item}
+              </div>
+            ))}
+          </div>
+          <p style={estiloParagrafo}>{dados.biomarcadores.raciocinoEspecifico || '—'}</p>
+          <p style={estiloParagrafo}>{dados.biomarcadores.alertaProgressao || '—'}</p>
+          <p style={estiloParagrafo}>{dados.biomarcadores.leituraModelo || '—'}</p>
+        </div>
+
+        {/* SEÇÃO 8 — Recomendação Simulada */}
+        <div data-pdf-section="recomendacao" style={{ 
+          ...estiloSecao, 
+          backgroundColor: '#fff8e1', 
+          border: '2px solid #f0a500', 
+          borderRadius: '8px', 
+          margin: '0 48px 0 48px', 
+          padding: '24px' 
+        }}>
+          <h2 style={estiloTituloSecao}>Recomendação Simulada</h2>
+          <p style={{ ...estiloParagrafo, fontWeight: 'bold' }}>{dados.recomendacao.condutaImediata || '—'}</p>
+          <p style={estiloParagrafo}>{dados.recomendacao.notaDivergencia || '—'}</p>
+        </div>
+
+        {/* SEÇÃO 9 — Limites do Modelo */}
+        <div data-pdf-section="limites" style={{ 
+          ...estiloSecao, 
+          backgroundColor: '#f5f5f5', 
+          borderLeft: '3px solid #ccc', 
+          paddingLeft: '45px', 
+          marginTop: '32px' 
+        }}>
+          <h2 style={estiloTituloSecao}>Limites do Modelo</h2>
+          <p style={{ 
+            fontSize: '11px', 
+            color: '#888', 
+            lineHeight: '1.7', 
+            margin: '0', 
+            fontStyle: 'italic' 
+          }}>
+            {dados.limitesModelo || '—'}
+          </p>
+        </div>
+
+        {/* RODAPÉ */}
+        <div style={{ padding: '24px 48px', borderTop: '1px solid #d0d7e2', marginTop: '0' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ fontSize: '10px', color: '#aaa' }}>
+              Documento gerado automaticamente pelo Gêmeo Digital Oncológico<br />
+              {dados.baseConceitual}
+            </div>
+            <div style={{ fontSize: '10px', color: '#aaa' }}>
+              Página {dados.paginaAtual} de {dados.totalPaginas}
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+);
+
+RelatorioPDFTemplate.displayName = 'RelatorioPDFTemplate';

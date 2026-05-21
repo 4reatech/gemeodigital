@@ -1,0 +1,113 @@
+/* CENTRALIZAÇÃO TOTAL */
+.cadastro-page {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background-color: #fff;
+  padding: 20px;
+}
+
+.cadastro-logo {
+  font-size: 24px;
+  font-weight: 800;
+  margin-bottom: 30px;
+}
+
+.text-red { color: #c00000; }
+
+/* CARD DE FORMULÁRIO */
+.cadastro-card {
+  width: 100%;
+  max-width: 480px; /* Um pouco mais largo que o login por causa dos campos duplos */
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 35px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+}
+
+/* ABAS */
+.tabs {
+  display: flex;
+  background-color: #f5f5f5;
+  border-radius: 8px;
+  padding: 4px;
+  margin-bottom: 30px;
+}
+
+.tab-btn {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  border-radius: 6px;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.tab-btn.active {
+  background-color: #c00000;
+  color: white;
+}
+
+.tab-btn.inactive {
+  background-color: transparent;
+  color: #c00000;
+}
+
+/* FORMULÁRIO */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 18px;
+}
+
+.form-group label {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+  color: #444;
+}
+
+.form-group input, .form-group select {
+  padding: 12px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+/* LINHA DUPLA (CRM e Especialidade) */
+.form-row {
+  display: flex;
+  gap: 15px;
+}
+
+.flex-1 { flex: 1; }
+
+/* BOTÃO FINAL */
+.submit-btn {
+  width: 100%;
+  padding: 14px;
+  background-color: #c00000;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+/* RESPONSIVIDADE (MOBILE) */
+@media (max-width: 480px) {
+  .form-row {
+    flex-direction: column; /* No celular, CRM e Especialidade ficam um sobre o outro */
+    gap: 0;
+  }
+  
+  .cadastro-card {
+    border: none;
+    padding: 10px;
+  }
+}

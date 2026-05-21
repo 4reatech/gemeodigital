@@ -1,0 +1,45 @@
+/* Cartão de métrica clínica — bloco centralizado com fundo suave */
+.cartao-metrica {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-elevated);
+  padding: 14px;
+  text-align: center;
+}
+
+/* Nome e referência em tom suave */
+.cartao-metrica__nome,
+.cartao-metrica__referencia {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+/* Valor principal em destaque */
+.cartao-metrica strong {
+  display: block;
+  margin: 5px 0;
+  font-size: 1.35rem;
+}
+
+/* Unidade da métrica em tom suave */
+.cartao-metrica strong small {
+  color: var(--color-muted);
+  font-size: 0.72rem;
+}
+
+/* Valor crítico — vermelho */
+.cartao-metrica--critico strong {
+  color: var(--color-critical);
+}
+
+/* Valor em atenção — âmbar */
+.cartao-metrica--atencao strong {
+  color: var(--color-warning);
+}
+
+/* Valor estável — verde */
+.cartao-metrica--estavel strong {
+  color: var(--color-success);
+}

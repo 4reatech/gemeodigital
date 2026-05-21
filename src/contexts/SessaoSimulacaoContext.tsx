@@ -1,0 +1,108 @@
+import type { ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import type { SimulationTreatment } from '../types/simulacao';
+
+const MENSAGEM_INICIAL =
+  'Arraste tratamentos para o gêmeo digital e simule possíveis respostas clínicas.';
+
+type ModalClinico = 'aviso' | 'revisao' | null;
+
+type ValorContextoSessaoSimulacao = {
+  pacienteId: string | null;
+  simulacaoAtiva: boolean;
+  tratamentosAplicados: SimulationTreatment[];
+  mensagem: string;
+  arrastandoSobreBoneco: boolean;
+  recalculando: boolean;
+  modalClinico: ModalClinico;
+  iniciarSimulacao: (pacienteId: string) => void;
+  encerrarSimulacao: () => void;
+  setTratamentosAplicados: React.Dispatch<React.SetStateAction<SimulationTreatment[]>>;
+  setMensagem: (mensagem: string) => void;
+  setArrastandoSobreBoneco: (valor: boolean) => void;
+  setRecalculando: (valor: boolean) => void;
+  setModalClinico: React.Dispatch<React.SetStateAction<ModalClinico>>;
+};
+
+const SessaoSimulacaoContext = createContext<ValorContextoSessaoSimulacao | null>(null);
+
+function estadoInicialSimulacao() {
+  return {
+    tratamentosAplicados: [] as SimulationTreatment[],
+    mensagem: MENSAGEM_INICIAL,
+    arrastandoSobreBoneco: false,
+    recalculando: false,
+    modalClinico: null as ModalClinico,
+  };
+}
+
+export function SessaoSimulacaoProvider({ children }: { children: ReactNode }) {
+  const [pacienteId, setPacienteId] = useState<string | null>(null);
+  const [tratamentosAplicados, setTratamentosAplicados] = useState<SimulationTreatment[]>([]);
+  const [mensagem, setMensagem] = useState(MENSAGEM_INICIAL);
+  const [arrastandoSobreBoneco, setArrastandoSobreBoneco] = useState(false);
+  const [recalculando, setRecalculando] = useState(false);
+  const [modalClinico, setModalClinico] = useState<ModalClinico>(null);
+
+  const iniciarSimulacao = useCallback((novoPacienteId: string) => {
+    setPacienteId((atual) => {
+      if (atual === novoPacienteId) return atual;
+      const inicial = estadoInicialSimulacao();
+      setTratamentosAplicados(inicial.tratamentosAplicados);
+      setMensagem(inicial.mensagem);
+      setArrastandoSobreBoneco(inicial.arrastandoSobreBoneco);
+      setRecalculando(inicial.recalculando);
+      setModalClinico(inicial.modalClinico);
+      return novoPacienteId;
+    });
+  }, []);
+
+  const encerrarSimulacao = useCallback(() => {
+    setPacienteId(null);
+    const inicial = estadoInicialSimulacao();
+    setTratamentosAplicados(inicial.tratamentosAplicados);
+    setMensagem(inicial.mensagem);
+    setArrastandoSobreBoneco(inicial.arrastandoSobreBoneco);
+    setRecalculando(inicial.recalculando);
+    setModalClinico(inicial.modalClinico);
+  }, []);
+
+  const valor = useMemo(
+    () => ({
+      pacienteId,
+      simulacaoAtiva: pacienteId !== null,
+      tratamentosAplicados,
+      mensagem,
+      arrastandoSobreBoneco,
+      recalculando,
+      modalClinico,
+      iniciarSimulacao,
+      encerrarSimulacao,
+      setTratamentosAplicados,
+      setMensagem,
+      setArrastandoSobreBoneco,
+      setRecalculando,
+      setModalClinico,
+    }),
+    [
+      pacienteId,
+      tratamentosAplicados,
+      mensagem,
+      arrastandoSobreBoneco,
+      recalculando,
+      modalClinico,
+      iniciarSimulacao,
+      encerrarSimulacao,
+    ],
+  );
+
+  return <SessaoSimulacaoContext.Provider value={valor}>{children}</SessaoSimulacaoContext.Provider>;
+}
+
+export function useSessaoSimulacao() {
+  const ctx = useContext(SessaoSimulacaoContext);
+  if (!ctx) {
+    throw new Error('useSessaoSimulacao deve ser usado dentro de SessaoSimulacaoProvider');
+  }
+  return ctx;
+}
