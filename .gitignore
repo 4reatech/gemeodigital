@@ -8,3 +8,4 @@ vite-dev*.log
 *.local
 .env
 .env.*
+!backend/.env.example

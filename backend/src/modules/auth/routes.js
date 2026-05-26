@@ -1,0 +1,26 @@
+import { Router } from "express";
+import { z } from "zod";
+import { authMiddleware } from "../../middleware/auth.js";
+import { validate } from "../../middleware/validate.js";
+import { login, me, refresh, register } from "./controller.js";
+
+const router = Router();
+
+const registerSchema = z.object({
+  name: z.string().min(2),
+  email: z.string().email(),
+  password: z.string().min(8),
+  role: z.enum(["doctor", "admin", "nurse"]).default("doctor"),
+  crm: z.string().optional(),
+  specialty: z.string().optional()
+});
+
+const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
+const refreshSchema = z.object({ refreshToken: z.string().min(1) });
+
+router.post("/register", validate({ body: registerSchema }), register);
+router.post("/login", validate({ body: loginSchema }), login);
+router.post("/refresh", validate({ body: refreshSchema }), refresh);
+router.get("/me", authMiddleware, me);
+
+export default router;
