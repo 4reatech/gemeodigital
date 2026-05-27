@@ -8,6 +8,7 @@ export function validate({ body, params, query }) {
     } catch (error) {
       error.status = 400;
       error.code = "VALIDATION_ERROR";
+      error.message = "Dados invalidos. Verifique os campos informados.";
       next(error);
     }
   };

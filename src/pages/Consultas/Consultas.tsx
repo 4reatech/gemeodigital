@@ -1,16 +1,19 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '../../components/Button/Button';
 import { Card } from '../../components/Card/Card';
-import { Input, Textarea } from '../../components/Input/Input';
+import { Input, Select, Textarea } from '../../components/Input/Input';
 import { Modal } from '../../components/Modal/Modal';
 import { StatusBadge } from '../../components/StatusBadge/StatusBadge';
 import { Table } from '../../components/Table/Table';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
-import { mockConsultas } from '../../data/mockConsultas';
 import type { Consulta } from '../../types/consulta';
+import type { Paciente } from '../../types/paciente';
+import { listPatients } from '../../utils/api';
+import { getUsuarioSessao } from '../../utils/session';
+import { readUserStorage, writeUserStorage } from '../../utils/userStorage';
 
 type FormularioConsulta = {
-  paciente: string;
+  pacienteId: string;
   profissional: string;
   especialidade: string;
   data: string;
@@ -19,7 +22,7 @@ type FormularioConsulta = {
 };
 
 const formularioVazio: FormularioConsulta = {
-  paciente: '',
+  pacienteId: '',
   profissional: '',
   especialidade: '',
   data: '',
@@ -27,13 +30,32 @@ const formularioVazio: FormularioConsulta = {
   observacoes: '',
 };
 
-/* Página de agenda de consultas com tabela de próximos atendimentos */
 export function Consultas() {
-  const [consultas, setConsultas] = useState<Consulta[]>(() => [...mockConsultas]);
+  const usuario = getUsuarioSessao();
+  const [consultas, setConsultas] = useState<Consulta[]>(() => readUserStorage<Consulta[]>('gemeo-consultas', []));
+  const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [modalAberto, setModalAberto] = useState(false);
-  const [formulario, setFormulario] = useState<FormularioConsulta>(formularioVazio);
+  const [formulario, setFormulario] = useState<FormularioConsulta>(() => ({
+    ...formularioVazio,
+    profissional: usuario?.name || '',
+    especialidade: usuario?.specialty || 'Oncologia Clinica',
+  }));
   const [feedback, setFeedback] = useState<string | null>(null);
   const [erroModal, setErroModal] = useState<string | null>(null);
+  const [erro, setErro] = useState('');
+
+  useEffect(() => {
+    listPatients()
+      .then((rows) => {
+        setPacientes(rows);
+        setFormulario((f) => ({ ...f, pacienteId: f.pacienteId || rows[0]?.id || '' }));
+      })
+      .catch((error) => setErro(error instanceof Error ? error.message : 'Nao foi possivel carregar pacientes.'));
+  }, []);
+
+  useEffect(() => {
+    writeUserStorage('gemeo-consultas', consultas);
+  }, [consultas]);
 
   const ordenadas = useMemo(
     () => [...consultas].sort((a, b) => `${a.data} ${a.horario}`.localeCompare(`${b.data} ${b.horario}`, 'pt-BR')),
@@ -41,36 +63,31 @@ export function Consultas() {
   );
 
   function abrirModal() {
-    setFormulario(formularioVazio);
+    setFormulario({ ...formularioVazio, profissional: usuario?.name || '', especialidade: usuario?.specialty || 'Oncologia Clinica', pacienteId: pacientes[0]?.id || '' });
     setModalAberto(true);
     setFeedback(null);
     setErroModal(null);
   }
 
   function salvarConsulta() {
-    if (!formulario.paciente.trim() || !formulario.data.trim() || !formulario.horario.trim()) {
-      setErroModal('Preencha paciente, data e horário.');
+    const paciente = pacientes.find((item) => item.id === formulario.pacienteId);
+    if (!paciente || !formulario.data.trim() || !formulario.horario.trim()) {
+      setErroModal('Selecione paciente, data e horario.');
       return;
     }
     const novo: Consulta = {
       id: `ag-${Date.now()}`,
-      pacienteId: 'local',
-      paciente: formulario.paciente.trim(),
-      profissional: formulario.profissional.trim() || 'A definir',
-      especialidade: formulario.especialidade.trim() || 'Oncologia',
+      pacienteId: paciente.id,
+      paciente: paciente.nome,
+      profissional: formulario.profissional.trim() || usuario?.name || 'Profissional logado',
+      especialidade: formulario.especialidade.trim() || usuario?.specialty || 'Oncologia',
       data: formulario.data.trim(),
       horario: formulario.horario.trim(),
       status: 'agendada',
     };
-    setErroModal(null);
     setConsultas((lista) => [novo, ...lista]);
     setModalAberto(false);
-    setFormulario(formularioVazio);
-    setFeedback(
-      formulario.observacoes.trim()
-        ? 'Consulta adicionada à agenda. Observações registradas apenas neste dispositivo.'
-        : 'Consulta adicionada à agenda.',
-    );
+    setFeedback('Consulta adicionada a agenda desta conta.');
     window.setTimeout(() => setFeedback(null), 4800);
   }
 
@@ -81,92 +98,44 @@ export function Consultas() {
           <div>
             <p className="pagina__rotulo-superior">Agenda</p>
             <h1 className="pagina__titulo">Consultas</h1>
-            <p className="pagina__descricao">
-              Agenda simulada para acompanhar retornos, revisões de exame e tomada de decisão clínica.
-            </p>
+            <p className="pagina__descricao">Agenda local da conta logada, vinculada aos pacientes do profissional.</p>
           </div>
-          <Button type="button" onClick={abrirModal} aria-haspopup="dialog">
-            Nova consulta
-          </Button>
+          <Button type="button" onClick={abrirModal} aria-haspopup="dialog">Nova consulta</Button>
         </header>
 
-        {feedback ? (
-          <div className="feedback-sucesso" role="status">
-            {feedback}
-          </div>
-        ) : null}
+        {feedback ? <div className="feedback-sucesso" role="status">{feedback}</div> : null}
+        {erro ? <p className="campo__erro">{erro}</p> : null}
 
-        <Card title="Próximas consultas">
-          <Table<Consulta>
-            data={ordenadas}
-            getRowKey={(consulta) => consulta.id}
-            columns={[
-              { key: 'paciente', header: 'Paciente', render: (consulta) => consulta.paciente },
-              { key: 'profissional', header: 'Profissional', render: (consulta) => consulta.profissional },
-              { key: 'especialidade', header: 'Especialidade', render: (consulta) => consulta.especialidade },
-              { key: 'data', header: 'Data', render: (consulta) => `${consulta.data} ${consulta.horario}` },
-              { key: 'status', header: 'Status', render: (consulta) => <StatusBadge status={consulta.status} /> },
-            ]}
-          />
+        <Card title="Proximas consultas">
+          {ordenadas.length ? (
+            <Table<Consulta>
+              data={ordenadas}
+              getRowKey={(consulta) => consulta.id}
+              columns={[
+                { key: 'paciente', header: 'Paciente', render: (consulta) => consulta.paciente },
+                { key: 'profissional', header: 'Profissional', render: (consulta) => consulta.profissional },
+                { key: 'especialidade', header: 'Especialidade', render: (consulta) => consulta.especialidade },
+                { key: 'data', header: 'Data', render: (consulta) => `${consulta.data} ${consulta.horario}` },
+                { key: 'status', header: 'Status', render: (consulta) => <StatusBadge status={consulta.status} /> },
+              ]}
+            />
+          ) : <p className="opaco">Nenhuma consulta cadastrada para esta conta.</p>}
         </Card>
       </div>
 
-      <Modal
-        open={modalAberto}
-        onClose={() => setModalAberto(false)}
-        title="Nova consulta"
-        description="Registro local para demonstração da interface — não há integração com prontuário."
-        footer={
-          <>
-            <Button type="button" variant="fantasma" onClick={() => setModalAberto(false)}>
-              Cancelar
-            </Button>
-            <Button type="button" onClick={salvarConsulta}>
-              Salvar consulta
-            </Button>
-          </>
-        }
-      >
-        {erroModal ? (
-          <p className="campo__erro" role="alert" style={{ marginBottom: 12 }}>
-            {erroModal}
-          </p>
-        ) : null}
+      <Modal open={modalAberto} onClose={() => setModalAberto(false)} title="Nova consulta" description="A consulta fica associada ao usuario logado neste dispositivo." footer={<><Button type="button" variant="fantasma" onClick={() => setModalAberto(false)}>Cancelar</Button><Button type="button" onClick={salvarConsulta}>Salvar consulta</Button></>}>
+        {erroModal ? <p className="campo__erro" role="alert" style={{ marginBottom: 12 }}>{erroModal}</p> : null}
         <div className="grade-formulario">
-          <Input
-            label="Nome do paciente"
-            value={formulario.paciente}
-            onChange={(event) => setFormulario((f) => ({ ...f, paciente: event.target.value }))}
-          />
-          <Input
-            label="Nome do profissional"
-            value={formulario.profissional}
-            onChange={(event) => setFormulario((f) => ({ ...f, profissional: event.target.value }))}
-          />
-          <Input
-            label="Especialidade"
-            value={formulario.especialidade}
-            onChange={(event) => setFormulario((f) => ({ ...f, especialidade: event.target.value }))}
-          />
-          <Input
-            label="Data da consulta"
-            placeholder="DD/MM/AAAA"
-            value={formulario.data}
-            onChange={(event) => setFormulario((f) => ({ ...f, data: event.target.value }))}
-          />
-          <Input
-            label="Horário"
-            placeholder="HH:MM"
-            value={formulario.horario}
-            onChange={(event) => setFormulario((f) => ({ ...f, horario: event.target.value }))}
-          />
+          <Select label="Paciente" value={formulario.pacienteId} onChange={(event) => setFormulario((f) => ({ ...f, pacienteId: event.target.value }))}>
+            <option value="" disabled>Selecione</option>
+            {pacientes.map((paciente) => <option key={paciente.id} value={paciente.id}>{paciente.nome} - {paciente.diagnostico}</option>)}
+          </Select>
+          <Input label="Nome do profissional" value={formulario.profissional} onChange={(event) => setFormulario((f) => ({ ...f, profissional: event.target.value }))} />
+          <Input label="Especialidade" value={formulario.especialidade} onChange={(event) => setFormulario((f) => ({ ...f, especialidade: event.target.value }))} />
+          <Input label="Data da consulta" type="date" value={formulario.data} onChange={(event) => setFormulario((f) => ({ ...f, data: event.target.value }))} />
+          <Input label="Horario" type="time" value={formulario.horario} onChange={(event) => setFormulario((f) => ({ ...f, horario: event.target.value }))} />
         </div>
-        <Textarea
-          label="Observações"
-          value={formulario.observacoes}
-          onChange={(event) => setFormulario((f) => ({ ...f, observacoes: event.target.value }))}
-          placeholder="Notas clínicas ou orientações para a equipe."
-        />
+        <Textarea label="Observacoes" value={formulario.observacoes} onChange={(event) => setFormulario((f) => ({ ...f, observacoes: event.target.value }))} placeholder="Notas clinicas ou orientacoes para a equipe." />
       </Modal>
     </MainLayout>
   );

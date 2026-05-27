@@ -1,13 +1,29 @@
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Card } from '../../components/Card/Card';
 import { MetricCard } from '../../components/MetricCard/MetricCard';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
-import { getPacienteById } from '../../data/mockPacientes';
+import type { BiomarkerSnapshot } from '../../utils/api';
+import { biomarkerMetrics, getLatestBiomarkers, getPatient } from '../../utils/api';
+import type { Paciente } from '../../types/paciente';
 
-/* Página de resultados — biomarcadores e métricas do gêmeo digital */
 export function Resultados() {
   const { id } = useParams();
-  const paciente = getPacienteById(id);
+  const [paciente, setPaciente] = useState<Paciente | null>(null);
+  const [snapshot, setSnapshot] = useState<BiomarkerSnapshot | null>(null);
+  const [erro, setErro] = useState('');
+
+  useEffect(() => {
+    if (!id) return;
+    Promise.all([getPatient(id), getLatestBiomarkers(id)])
+      .then(([patient, biomarkers]) => {
+        setPaciente(patient);
+        setSnapshot(biomarkers);
+      })
+      .catch((error) => setErro(error instanceof Error ? error.message : 'Nao foi possivel carregar biomarcadores.'));
+  }, [id]);
+
+  const metricas = biomarkerMetrics(snapshot);
 
   return (
     <MainLayout withSidebar>
@@ -16,13 +32,14 @@ export function Resultados() {
           <div>
             <p className="pagina__rotulo-superior">Resultados</p>
             <h1 className="pagina__titulo">{paciente?.nome ?? 'Paciente'}</h1>
-            <p className="pagina__descricao">Métricas atuais e tendência do gêmeo digital.</p>
+            <p className="pagina__descricao">Biomarcadores calculados a partir dos exames processados pelo motor.</p>
           </div>
         </header>
+        {erro ? <p className="campo__erro">{erro}</p> : null}
         <Card title="Biomarcadores">
-          <div className="grade-metricas">
-            {(paciente?.metricas ?? []).map((metric) => <MetricCard key={metric.nome} metric={metric} />)}
-          </div>
+          {metricas.length ? (
+            <div className="grade-metricas">{metricas.map((metric) => <MetricCard key={metric.nome} metric={metric} />)}</div>
+          ) : <p className="opaco">Nenhum biomarcador calculado ainda. Lance hemograma/LDH na aba Upload exames do paciente.</p>}
         </Card>
       </div>
     </MainLayout>

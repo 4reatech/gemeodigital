@@ -9,9 +9,14 @@
   padding: 22px 14px;
   background: var(--color-surface);
   position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+
+.layout-principal--com-simulacao .barra-lateral {
   top: var(--header-height);
   height: calc(100vh - var(--header-height));
-  overflow-y: auto;
 }
 
 /* Rótulo de seção do menu em maiúsculas */
@@ -21,6 +26,26 @@
   font-size: 0.72rem;
   font-weight: 900;
   text-transform: uppercase;
+}
+
+.barra-lateral__usuario {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  background: var(--color-background);
+}
+
+.barra-lateral__usuario strong {
+  display: block;
+  font-size: 0.88rem;
+}
+
+.barra-lateral__usuario span {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
 }
 
 /* Item de link do menu lateral */
@@ -37,6 +62,21 @@
 .barra-lateral__item:hover {
   background: var(--color-primary-soft);
   color: var(--color-primary);
+}
+
+.barra-lateral__sair {
+  margin-top: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-primary);
+  padding: 10px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.barra-lateral__sair:hover {
+  background: var(--color-primary-soft);
 }
 
 /* Responsividade: oculta barra lateral em telas menores */

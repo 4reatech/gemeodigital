@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { authMiddleware } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
-import { login, me, refresh, register } from "./controller.js";
+import { forgotPassword, login, me, refresh, register, resetPassword, sso } from "./controller.js";
 
 const router = Router();
 
@@ -17,10 +17,18 @@ const registerSchema = z.object({
 
 const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
 const refreshSchema = z.object({ refreshToken: z.string().min(1) });
+const forgotPasswordSchema = z.object({ email: z.string().email() });
+const resetPasswordSchema = z.object({
+  token: z.string().min(1),
+  password: z.string().min(8)
+});
 
 router.post("/register", validate({ body: registerSchema }), register);
 router.post("/login", validate({ body: loginSchema }), login);
+router.post("/sso/hospital", sso);
 router.post("/refresh", validate({ body: refreshSchema }), refresh);
+router.post("/password-reset/request", validate({ body: forgotPasswordSchema }), forgotPassword);
+router.post("/password-reset/confirm", validate({ body: resetPasswordSchema }), resetPassword);
 router.get("/me", authMiddleware, me);
 
 export default router;

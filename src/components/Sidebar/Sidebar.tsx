@@ -1,20 +1,19 @@
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { menuClinicoEstaAtivo } from '../../utils/menuClinicoAtivo';
+import { getUsuarioSessao, limparSessao } from '../../utils/session';
 import './Sidebar.css';
 
-/* Itens do menu clínico lateral */
 export const itensMenuClinico = [
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/pacientes', label: 'Pacientes' },
   { to: '/alertas', label: 'Alertas' },
   { to: '/consultas', label: 'Consultas' },
-  { to: '/relatorios', label: 'Relatórios' },
+  { to: '/relatorios', label: 'Relatorios' },
   { to: '/exames', label: 'Exames' },
   { to: '/profissionais', label: 'Profissionais' },
-  { to: '/configuracoes', label: 'Configurações' },
+  { to: '/configuracoes', label: 'Configuracoes' },
 ];
 
-/* Barra lateral de navegação clínica */
 type PropsBarraLateral = {
   onNavigate?: () => void;
   className?: string;
@@ -22,10 +21,22 @@ type PropsBarraLateral = {
 
 export function Sidebar({ onNavigate, className }: PropsBarraLateral) {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const usuario = getUsuarioSessao();
+
+  function sair() {
+    limparSessao();
+    onNavigate?.();
+    navigate('/login', { replace: true });
+  }
 
   return (
-    <aside className={`barra-lateral ${className ?? ''}`.trim()} aria-label="Menu clínico">
-      <p className="barra-lateral__rotulo">Menu clínico</p>
+    <aside className={`barra-lateral ${className ?? ''}`.trim()} aria-label="Menu clinico">
+      <div className="barra-lateral__usuario">
+        <strong>{usuario?.name || 'Profissional'}</strong>
+        <span>{usuario?.crm || usuario?.email || 'Sessao ativa'}</span>
+      </div>
+      <p className="barra-lateral__rotulo">Menu clinico</p>
       {itensMenuClinico.map((item) => {
         const ativo = menuClinicoEstaAtivo(item.to, pathname);
         return (
@@ -40,6 +51,9 @@ export function Sidebar({ onNavigate, className }: PropsBarraLateral) {
           </NavLink>
         );
       })}
+      <button type="button" className="barra-lateral__sair" onClick={sair}>
+        Sair
+      </button>
     </aside>
   );
 }

@@ -1,5 +1,14 @@
 import { paginatedResponse, paginate } from "../../utils/validators.js";
-import { createPatient, getPatient, getPatientState, getPatientSummary, listPatients, updatePatient } from "./service.js";
+import {
+  createPatient,
+  createPatientDocument,
+  getPatient,
+  getPatientState,
+  getPatientSummary,
+  listPatientDocuments,
+  listPatients,
+  updatePatient
+} from "./service.js";
 
 export async function index(req, res, next) {
   try {
@@ -46,6 +55,22 @@ export async function state(req, res, next) {
 export async function summary(req, res, next) {
   try {
     res.json({ data: await getPatientSummary(req.user.id, req.params.id) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function documents(req, res, next) {
+  try {
+    res.json({ data: await listPatientDocuments(req.user.id, req.params.id) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function createDocument(req, res, next) {
+  try {
+    res.status(201).json({ data: await createPatientDocument(req.user.id, req.params.id, req.body) });
   } catch (error) {
     next(error);
   }

@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 
 export async function seed(knex) {
+  if (await knex.schema.hasTable("patient_documents")) await knex("patient_documents").del();
   await knex("therapy_weights").del();
   await knex("therapy_cycles").del();
   await knex("patient_therapies").del();

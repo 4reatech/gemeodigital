@@ -1,0 +1,260 @@
+import { requestJson } from './authApi';
+import type { Paciente, StatusPaciente } from '../types/paciente';
+import type { MetricaClinica } from '../types/paciente';
+import { getAccessToken } from './session';
+
+type BackendPatient = {
+  id: string;
+  name: string;
+  birth_date?: string | null;
+  sex?: string | null;
+  tumor_type: string;
+  treatment_line?: string | null;
+  ecog: number;
+  is_active: boolean;
+  demographics?: Record<string, unknown> | string;
+  created_at?: string;
+};
+
+export type DocumentoPacienteApi = {
+  id: string;
+  patient_id: string;
+  file_name: string;
+  document_type: 'imagem' | 'laboratorio' | 'laudo' | 'outro';
+  mime_type: string;
+  size_bytes: number;
+  content_base64?: string;
+  uploaded_at: string;
+  notes?: string | null;
+};
+
+export type ExameApi = {
+  id: string;
+  patient_id: string;
+  patient_name: string;
+  collected_at: string;
+  is_processed: boolean;
+  exam_type_code: string;
+  exam_type_name: string;
+};
+
+export type AlertaApi = {
+  id: string;
+  patient_id: string;
+  level: number;
+  trigger_type: string;
+  trigger_data?: Record<string, unknown>;
+  clinical_context: string;
+  is_read: boolean;
+  is_resolved: boolean;
+  created_at: string;
+};
+
+export type BiomarkerSnapshot = {
+  id: string;
+  patient_id: string;
+  calculated_at: string;
+  nlr?: string | number | null;
+  delta_nlr?: string | number | null;
+  nlr_alert_level?: number | null;
+  ldh_rate?: string | number | null;
+  iamt?: string | number | null;
+  siri?: string | number | null;
+  z_scores?: Record<string, unknown>;
+  confluence_score?: string | number | null;
+  p_failure_72h?: string | number | null;
+  overall_alert_level?: number | null;
+};
+
+type CreatePatientInput = {
+  name: string;
+  birth_date?: string;
+  sex?: string;
+  tumor_type: string;
+  treatment_line?: string;
+  ecog: number;
+  demographics?: Record<string, unknown>;
+};
+
+type UploadDocumentInput = {
+  patientId: string;
+  fileName: string;
+  mimeType: string;
+  sizeBytes: number;
+  contentBase64: string;
+  documentType: 'imagem' | 'laboratorio' | 'laudo' | 'outro';
+  notes?: string;
+};
+
+function authHeaders(): Record<string, string> {
+  const token = getAccessToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+async function apiRequest<T>(path: string, init: RequestInit = {}) {
+  return requestJson<T>(path, {
+    ...init,
+    headers: {
+      ...authHeaders(),
+      ...(init.headers as Record<string, string> | undefined)
+    }
+  });
+}
+
+function parseDemographics(value: BackendPatient['demographics']): Record<string, unknown> {
+  if (!value) return {};
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value) as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  }
+  return value;
+}
+
+function calcularIdade(birthDate?: string | null) {
+  if (!birthDate) return 0;
+  const nascimento = new Date(birthDate);
+  if (Number.isNaN(nascimento.getTime())) return 0;
+  const hoje = new Date();
+  let idade = hoje.getFullYear() - nascimento.getFullYear();
+  const mes = hoje.getMonth() - nascimento.getMonth();
+  if (mes < 0 || (mes === 0 && hoje.getDate() < nascimento.getDate())) idade -= 1;
+  return Math.max(idade, 0);
+}
+
+function statusFromPatient(patient: BackendPatient): StatusPaciente {
+  if (!patient.is_active) return 'estavel';
+  if (patient.ecog >= 3) return 'critico';
+  if (patient.ecog >= 2) return 'atencao';
+  return 'estavel';
+}
+
+export function mapPatient(patient: BackendPatient): Paciente {
+  const demographics = parseDemographics(patient.demographics);
+  const diagnostico = patient.tumor_type || 'Diagnostico nao informado';
+  const status = statusFromPatient(patient);
+
+  return {
+    id: patient.id,
+    nome: patient.name,
+    nomeCompleto: patient.name,
+    idade: calcularIdade(patient.birth_date) || Number(demographics.age || 0),
+    cpf: String(demographics.cpf || ''),
+    email: String(demographics.email || ''),
+    diagnostico,
+    estagio: String(demographics.stage || '-'),
+    protocolo: patient.treatment_line || 'Linha nao informada',
+    ultimaConsulta: patient.created_at ? new Date(patient.created_at).toLocaleDateString('pt-BR') : '-',
+    ultimoCiclo: patient.treatment_line || '-',
+    scoreRisco: status === 'critico' ? 8 : status === 'atencao' ? 5 : 2,
+    status,
+    tumor: status === 'critico' ? 'progressao' : status === 'atencao' ? 'em-risco' : 'estavel',
+    pdL1: String(demographics.pdL1 || demographics.biomarkers || 'Nao informado'),
+    ecog: patient.ecog,
+    resumo: status === 'estavel' ? 'Paciente sem alerta critico cadastrado.' : 'Paciente requer acompanhamento proximo.',
+    metricas: [],
+    historico: [],
+    sintomas: [],
+    documentos: [],
+  };
+}
+
+export async function listPatients() {
+  const payload = await apiRequest<{ data: BackendPatient[] }>('/api/patients?limit=100');
+  return payload.data.map(mapPatient);
+}
+
+export async function getPatient(id: string) {
+  const payload = await apiRequest<{ data: BackendPatient }>(`/api/patients/${id}`);
+  return mapPatient(payload.data);
+}
+
+export async function createPatient(input: CreatePatientInput) {
+  const payload = await apiRequest<{ data: BackendPatient }>('/api/patients', {
+    method: 'POST',
+    body: JSON.stringify(input)
+  });
+  return mapPatient(payload.data);
+}
+
+export async function listAllExams() {
+  const payload = await apiRequest<{ data: ExameApi[] }>('/api/exams');
+  return payload.data;
+}
+
+export async function listAlerts() {
+  const payload = await apiRequest<{ data: AlertaApi[] }>('/api/alerts');
+  return payload.data;
+}
+
+export async function getLatestBiomarkers(patientId: string) {
+  const payload = await apiRequest<{ data: BiomarkerSnapshot | null }>(`/api/patients/${patientId}/biomarkers/latest`);
+  return payload.data;
+}
+
+export async function createClinicalExam(patientId: string, values: Record<string, number | string | null | undefined>) {
+  const payload = await apiRequest<{ data: { id: string } }>(`/api/patients/${patientId}/exams`, {
+    method: 'POST',
+    body: JSON.stringify({
+      exam_type_code: 'hemograma',
+      values: Object.fromEntries(Object.entries(values).filter(([, value]) => value !== '' && value !== null && value !== undefined))
+    })
+  });
+  return payload.data;
+}
+
+function numberOrNull(value: unknown) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function metricStatus(value: number | null, warning: number, critical: number, direction: 'high' | 'low' = 'high'): StatusPaciente {
+  if (value === null) return 'estavel';
+  if (direction === 'high') {
+    if (value >= critical) return 'critico';
+    if (value >= warning) return 'atencao';
+    return 'estavel';
+  }
+  if (value <= critical) return 'critico';
+  if (value <= warning) return 'atencao';
+  return 'estavel';
+}
+
+export function biomarkerMetrics(snapshot: BiomarkerSnapshot | null): MetricaClinica[] {
+  if (!snapshot) return [];
+  const nlr = numberOrNull(snapshot.nlr);
+  const delta = numberOrNull(snapshot.delta_nlr);
+  const iamt = numberOrNull(snapshot.iamt);
+  const siri = numberOrNull(snapshot.siri);
+  const pFailure = numberOrNull(snapshot.p_failure_72h);
+
+  return [
+    { nome: 'NLR', valor: nlr?.toFixed(2) ?? '-', referencia: '< 3.0', tendencia: (delta ?? 0) > 0 ? 'subindo' : 'estavel', status: metricStatus(nlr, 3, 5) },
+    { nome: 'Delta NLR', valor: delta?.toFixed(1) ?? '-', unidade: '%', referencia: '< +15%', tendencia: (delta ?? 0) > 0 ? 'subindo' : 'descendo', status: metricStatus(Math.abs(delta ?? 0), 15, 35) },
+    { nome: 'IAMT', valor: iamt?.toFixed(2) ?? '-', referencia: '< 1.2', tendencia: 'estavel', status: metricStatus(iamt, 1.2, 1.8) },
+    { nome: 'SIRI', valor: siri?.toFixed(2) ?? '-', referencia: 'maior e melhor', tendencia: 'estavel', status: metricStatus(siri, 0.25, 0.1, 'low') },
+    { nome: 'P falencia 72h', valor: pFailure !== null ? (pFailure * 100).toFixed(1) : '-', unidade: '%', referencia: '< 35%', tendencia: 'estavel', status: metricStatus(pFailure, 0.2, 0.35) },
+  ];
+}
+
+export async function listPatientDocuments(patientId: string) {
+  const payload = await apiRequest<{ data: DocumentoPacienteApi[] }>(`/api/patients/${patientId}/documents`);
+  return payload.data;
+}
+
+export async function uploadPatientDocument(input: UploadDocumentInput) {
+  const payload = await apiRequest<{ data: DocumentoPacienteApi }>(`/api/patients/${input.patientId}/documents`, {
+    method: 'POST',
+    body: JSON.stringify({
+      file_name: input.fileName,
+      mime_type: input.mimeType,
+      size_bytes: input.sizeBytes,
+      content_base64: input.contentBase64,
+      document_type: input.documentType,
+      notes: input.notes
+    })
+  });
+  return payload.data;
+}

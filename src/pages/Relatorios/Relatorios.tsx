@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '../../components/Button/Button';
 import { Card } from '../../components/Card/Card';
 import { Input, Select } from '../../components/Input/Input';
@@ -6,11 +6,16 @@ import { Modal } from '../../components/Modal/Modal';
 import { StatusBadge } from '../../components/StatusBadge/StatusBadge';
 import { Table } from '../../components/Table/Table';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
-import { mockRelatorios } from '../../data/mockRelatorios';
 import type { Relatorio } from '../../types/relatorio';
+import type { Paciente } from '../../types/paciente';
+import { listPatients } from '../../utils/api';
+import { getUsuarioSessao } from '../../utils/session';
+import { readUserStorage, writeUserStorage } from '../../utils/userStorage';
 
+type RelatorioLocal = Relatorio & { pacienteId?: string; paciente?: string };
 type FormularioRelatorio = {
   titulo: string;
+  pacienteId: string;
   periodo: string;
   autor: string;
   atualizadoEm: string;
@@ -19,27 +24,40 @@ type FormularioRelatorio = {
 
 const formularioVazio: FormularioRelatorio = {
   titulo: '',
+  pacienteId: '',
   periodo: '',
   autor: '',
   atualizadoEm: '',
   status: 'rascunho',
 };
 
-/* Página de relatórios clínicos — risco, toxicidade e resposta ao tratamento */
 export function Relatorios() {
-  const [lista, setLista] = useState<Relatorio[]>(() => [...mockRelatorios]);
+  const usuario = getUsuarioSessao();
+  const [lista, setLista] = useState<RelatorioLocal[]>(() => readUserStorage<RelatorioLocal[]>('gemeo-relatorios', []));
+  const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [modalAberto, setModalAberto] = useState(false);
-  const [formulario, setFormulario] = useState<FormularioRelatorio>(formularioVazio);
+  const [formulario, setFormulario] = useState<FormularioRelatorio>(() => ({ ...formularioVazio, autor: usuario?.name || '' }));
   const [feedback, setFeedback] = useState<string | null>(null);
   const [erroModal, setErroModal] = useState<string | null>(null);
+  const [erro, setErro] = useState('');
 
-  const ordenados = useMemo(
-    () => [...lista].sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm, 'pt-BR')),
-    [lista],
-  );
+  useEffect(() => {
+    listPatients()
+      .then((rows) => {
+        setPacientes(rows);
+        setFormulario((f) => ({ ...f, pacienteId: f.pacienteId || rows[0]?.id || '' }));
+      })
+      .catch((error) => setErro(error instanceof Error ? error.message : 'Nao foi possivel carregar pacientes.'));
+  }, []);
+
+  useEffect(() => {
+    writeUserStorage('gemeo-relatorios', lista);
+  }, [lista]);
+
+  const ordenados = useMemo(() => [...lista].sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm, 'pt-BR')), [lista]);
 
   function abrirModal() {
-    setFormulario(formularioVazio);
+    setFormulario({ ...formularioVazio, autor: usuario?.name || '', pacienteId: pacientes[0]?.id || '' });
     setModalAberto(true);
     setFeedback(null);
     setErroModal(null);
@@ -47,23 +65,24 @@ export function Relatorios() {
 
   function salvarRelatorio() {
     if (!formulario.titulo.trim()) {
-      setErroModal('Informe um título para o relatório.');
+      setErroModal('Informe um titulo para o relatorio.');
       return;
     }
+    const paciente = pacientes.find((item) => item.id === formulario.pacienteId);
     const hoje = new Date().toLocaleDateString('pt-BR');
-    const novo: Relatorio = {
+    const novo: RelatorioLocal = {
       id: `rel-${Date.now()}`,
       titulo: formulario.titulo.trim(),
-      periodo: formulario.periodo.trim() || '—',
-      autor: formulario.autor.trim() || 'Equipe Gêmeo Digital',
+      pacienteId: paciente?.id,
+      paciente: paciente?.nome,
+      periodo: formulario.periodo.trim() || 'Sem periodo',
+      autor: formulario.autor.trim() || usuario?.name || 'Profissional logado',
       status: formulario.status,
       atualizadoEm: formulario.atualizadoEm.trim() || hoje,
     };
-    setErroModal(null);
     setLista((atual) => [novo, ...atual]);
     setModalAberto(false);
-    setFormulario(formularioVazio);
-    setFeedback('Relatório adicionado à lista local.');
+    setFeedback('Relatorio adicionado a esta conta.');
     window.setTimeout(() => setFeedback(null), 4500);
   }
 
@@ -72,89 +91,46 @@ export function Relatorios() {
       <div className="pagina">
         <header className="pagina__cabecalho">
           <div>
-            <p className="pagina__rotulo-superior">Análise</p>
-            <h1 className="pagina__titulo">Relatórios</h1>
-            <p className="pagina__descricao">
-              Relatórios clínicos simulados para risco, toxicidade e resposta ao tratamento.
-            </p>
+            <p className="pagina__rotulo-superior">Analise</p>
+            <h1 className="pagina__titulo">Relatorios</h1>
+            <p className="pagina__descricao">Relatorios locais da conta logada, com paciente associado quando aplicavel.</p>
           </div>
-          <Button type="button" onClick={abrirModal} aria-haspopup="dialog">
-            Novo relatório
-          </Button>
+          <Button type="button" onClick={abrirModal} aria-haspopup="dialog">Novo relatorio</Button>
         </header>
 
-        {feedback ? (
-          <div className="feedback-sucesso" role="status">
-            {feedback}
-          </div>
-        ) : null}
+        {feedback ? <div className="feedback-sucesso" role="status">{feedback}</div> : null}
+        {erro ? <p className="campo__erro">{erro}</p> : null}
 
-        <Card title="Relatórios salvos">
-          <Table<Relatorio>
-            data={ordenados}
-            getRowKey={(relatorio) => relatorio.id}
-            columns={[
-              { key: 'titulo', header: 'Título', render: (relatorio) => relatorio.titulo },
-              { key: 'periodo', header: 'Período', render: (relatorio) => relatorio.periodo },
-              { key: 'autor', header: 'Autor', render: (relatorio) => relatorio.autor },
-              { key: 'atualizado', header: 'Atualizado em', render: (relatorio) => relatorio.atualizadoEm },
-              { key: 'status', header: 'Status', render: (relatorio) => <StatusBadge status={relatorio.status} /> },
-            ]}
-          />
+        <Card title="Relatorios salvos">
+          {ordenados.length ? (
+            <Table<RelatorioLocal>
+              data={ordenados}
+              getRowKey={(relatorio) => relatorio.id}
+              columns={[
+                { key: 'titulo', header: 'Titulo', render: (relatorio) => relatorio.titulo },
+                { key: 'paciente', header: 'Paciente', render: (relatorio) => relatorio.paciente || 'Nao vinculado' },
+                { key: 'periodo', header: 'Periodo', render: (relatorio) => relatorio.periodo },
+                { key: 'autor', header: 'Autor', render: (relatorio) => relatorio.autor },
+                { key: 'atualizado', header: 'Atualizado em', render: (relatorio) => relatorio.atualizadoEm },
+                { key: 'status', header: 'Status', render: (relatorio) => <StatusBadge status={relatorio.status} /> },
+              ]}
+            />
+          ) : <p className="opaco">Nenhum relatorio cadastrado para esta conta.</p>}
         </Card>
       </div>
 
-      <Modal
-        open={modalAberto}
-        onClose={() => setModalAberto(false)}
-        title="Novo relatório"
-        description="Campos alinhados ao modelo existente da tabela — persistência apenas local."
-        footer={
-          <>
-            <Button type="button" variant="fantasma" onClick={() => setModalAberto(false)}>
-              Cancelar
-            </Button>
-            <Button type="button" onClick={salvarRelatorio}>
-              Salvar
-            </Button>
-          </>
-        }
-      >
-        {erroModal ? (
-          <p className="campo__erro" role="alert" style={{ marginBottom: 12 }}>
-            {erroModal}
-          </p>
-        ) : null}
+      <Modal open={modalAberto} onClose={() => setModalAberto(false)} title="Novo relatorio" description="Este relatorio fica separado por usuario." footer={<><Button type="button" variant="fantasma" onClick={() => setModalAberto(false)}>Cancelar</Button><Button type="button" onClick={salvarRelatorio}>Salvar</Button></>}>
+        {erroModal ? <p className="campo__erro" role="alert" style={{ marginBottom: 12 }}>{erroModal}</p> : null}
         <div className="grade-formulario">
-          <Input
-            label="Título"
-            value={formulario.titulo}
-            onChange={(event) => setFormulario((f) => ({ ...f, titulo: event.target.value }))}
-          />
-          <Input
-            label="Período"
-            placeholder="Ex.: Abr/2026"
-            value={formulario.periodo}
-            onChange={(event) => setFormulario((f) => ({ ...f, periodo: event.target.value }))}
-          />
-          <Input
-            label="Autor"
-            value={formulario.autor}
-            onChange={(event) => setFormulario((f) => ({ ...f, autor: event.target.value }))}
-          />
-          <Input
-            label="Atualizado em"
-            placeholder="DD/MM/AAAA"
-            value={formulario.atualizadoEm}
-            onChange={(event) => setFormulario((f) => ({ ...f, atualizadoEm: event.target.value }))}
-          />
-          <Select
-            label="Status"
-            value={formulario.status}
-            onChange={(event) =>
-              setFormulario((f) => ({ ...f, status: event.target.value as Relatorio['status'] }))
-            }
-          >
+          <Input label="Titulo" value={formulario.titulo} onChange={(event) => setFormulario((f) => ({ ...f, titulo: event.target.value }))} />
+          <Select label="Paciente vinculado" value={formulario.pacienteId} onChange={(event) => setFormulario((f) => ({ ...f, pacienteId: event.target.value }))}>
+            <option value="">Nao vincular</option>
+            {pacientes.map((paciente) => <option key={paciente.id} value={paciente.id}>{paciente.nome} - {paciente.diagnostico}</option>)}
+          </Select>
+          <Input label="Periodo" placeholder="Ex.: Abr/2026" value={formulario.periodo} onChange={(event) => setFormulario((f) => ({ ...f, periodo: event.target.value }))} />
+          <Input label="Autor" value={formulario.autor} onChange={(event) => setFormulario((f) => ({ ...f, autor: event.target.value }))} />
+          <Input label="Atualizado em" placeholder="DD/MM/AAAA" value={formulario.atualizadoEm} onChange={(event) => setFormulario((f) => ({ ...f, atualizadoEm: event.target.value }))} />
+          <Select label="Status" value={formulario.status} onChange={(event) => setFormulario((f) => ({ ...f, status: event.target.value as Relatorio['status'] }))}>
             <option value="rascunho">Rascunho</option>
             <option value="finalizado">Finalizado</option>
           </Select>

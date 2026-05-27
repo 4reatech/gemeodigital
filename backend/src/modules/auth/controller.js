@@ -1,4 +1,12 @@
-import { loginUser, refreshTokens, registerUser, sanitizeUser } from "./service.js";
+import {
+  confirmPasswordReset,
+  loginUser,
+  loginWithHospitalSso,
+  refreshTokens,
+  registerUser,
+  requestPasswordReset,
+  sanitizeUser
+} from "./service.js";
 
 export async function register(req, res, next) {
   try {
@@ -16,9 +24,33 @@ export async function login(req, res, next) {
   }
 }
 
+export async function sso(req, res, next) {
+  try {
+    res.json({ data: await loginWithHospitalSso() });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function refresh(req, res, next) {
   try {
     res.json({ data: { tokens: await refreshTokens(req.body.refreshToken) } });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function forgotPassword(req, res, next) {
+  try {
+    res.json({ data: await requestPasswordReset(req.body.email) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function resetPassword(req, res, next) {
+  try {
+    res.json({ data: await confirmPasswordReset(req.body.token, req.body.password) });
   } catch (error) {
     next(error);
   }

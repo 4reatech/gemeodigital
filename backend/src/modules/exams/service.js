@@ -36,6 +36,23 @@ export async function listPatientExams(doctorId, patientId, filters = {}) {
   return query.select("e.*", "et.code as exam_type_code", "et.name as exam_type_name").orderBy("e.collected_at", "desc");
 }
 
+export async function listAllExams(doctorId) {
+  return db("exams as e")
+    .join("patients as p", "p.id", "e.patient_id")
+    .join("exam_types as et", "et.id", "e.exam_type_id")
+    .where("p.doctor_id", doctorId)
+    .select(
+      "e.id",
+      "e.patient_id",
+      "p.name as patient_name",
+      "e.collected_at",
+      "e.is_processed",
+      "et.code as exam_type_code",
+      "et.name as exam_type_name"
+    )
+    .orderBy("e.collected_at", "desc");
+}
+
 export async function getExam(doctorId, examId) {
   const exam = await db("exams as e")
     .join("patients as p", "p.id", "e.patient_id")

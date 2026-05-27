@@ -1,4 +1,4 @@
-import { createExam, getExam, listPatientExams } from "./service.js";
+import { createExam, getExam, listAllExams, listPatientExams } from "./service.js";
 
 export async function create(req, res, next) {
   try {
@@ -11,6 +11,14 @@ export async function create(req, res, next) {
 export async function index(req, res, next) {
   try {
     res.json({ data: await listPatientExams(req.user.id, req.params.id, req.query) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function all(req, res, next) {
+  try {
+    res.json({ data: await listAllExams(req.user.id) });
   } catch (error) {
     next(error);
   }

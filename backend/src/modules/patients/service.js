@@ -37,6 +37,31 @@ export async function getPatientSummary(doctorId, id) {
   return { patient, latestSnapshot: snapshot || null, activeAlerts: alerts };
 }
 
+export async function listPatientDocuments(doctorId, patientId) {
+  await getPatient(doctorId, patientId);
+  return db("patient_documents")
+    .where({ patient_id: patientId, doctor_id: doctorId })
+    .select("id", "patient_id", "doctor_id", "file_name", "document_type", "mime_type", "size_bytes", "content_base64", "notes", "uploaded_at", "created_at", "updated_at")
+    .orderBy("uploaded_at", "desc");
+}
+
+export async function createPatientDocument(doctorId, patientId, input) {
+  await getPatient(doctorId, patientId);
+  const [document] = await db("patient_documents")
+    .insert({
+      patient_id: patientId,
+      doctor_id: doctorId,
+      file_name: input.file_name,
+      document_type: input.document_type || "outro",
+      mime_type: input.mime_type,
+      size_bytes: input.size_bytes || 0,
+      content_base64: input.content_base64,
+      notes: input.notes || null
+    })
+    .returning(["id", "patient_id", "doctor_id", "file_name", "document_type", "mime_type", "size_bytes", "notes", "uploaded_at", "created_at", "updated_at"]);
+  return document;
+}
+
 export function defaultPatientState(patientId) {
   return {
     patient_id: patientId,

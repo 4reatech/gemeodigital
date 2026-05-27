@@ -4,35 +4,76 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Input } from '../../components/Input/Input';
 import { AuthLayout } from '../../layouts/AuthLayout/AuthLayout';
+import { loginWithHospitalSso, loginWithPassword } from '../../utils/authApi';
 
-/* Página de login — formulário de acesso à plataforma */
 export function Login() {
   const navigate = useNavigate();
   const [erro, setErro] = useState('');
+  const [email, setEmail] = useState('');
+  const [senha, setSenha] = useState('');
+  const [carregando, setCarregando] = useState(false);
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setErro('');
-    window.setTimeout(() => navigate('/dashboard'), 350);
+    setCarregando(true);
+
+    try {
+      await loginWithPassword(email, senha);
+      navigate('/dashboard');
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : 'Nao foi possivel entrar.');
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  async function handleSso() {
+    setErro('');
+    setCarregando(true);
+
+    try {
+      await loginWithHospitalSso();
+      navigate('/dashboard');
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : 'Nao foi possivel entrar com SSO.');
+    } finally {
+      setCarregando(false);
+    }
   }
 
   return (
     <AuthLayout>
       <section className="cartao-autenticacao">
-        {/* Abas de alternância entre login e cadastro */}
         <div className="abas-autenticacao">
           <Link className="esta-ativo" to="/login">Entrar</Link>
           <Link to="/cadastro">Cadastrar</Link>
         </div>
         <form className="pagina" onSubmit={handleSubmit}>
-          <Input label="E-mail / CRM" placeholder="dr@hospital.br ou CRM SP 123456" required />
-          <Input label="Senha" type="password" placeholder="Mínimo 8 caracteres" minLength={8} required error={erro} />
+          <Input
+            label="E-mail"
+            type="email"
+            placeholder="medico@gemeodigital.local"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+          <Input
+            label="Senha"
+            type="password"
+            placeholder="Minimo 8 caracteres"
+            minLength={8}
+            value={senha}
+            onChange={(event) => setSenha(event.target.value)}
+            required
+            error={erro}
+          />
           <div className="barra-ferramentas" style={{ justifyContent: 'space-between' }}>
             <label className="opaco"><input type="checkbox" /> Manter conectado</label>
             <Link className="pagina__rotulo-superior" to="/recuperar-senha">Esqueci a senha</Link>
           </div>
-          <Button type="submit">Acessar plataforma</Button>
-          <Button type="button" variant="fantasma" onClick={() => setErro('Login simulado: use qualquer credencial válida.')}>Conta hospitalar (SSO)</Button>
+          <Button type="submit" disabled={carregando}>{carregando ? 'Entrando...' : 'Acessar plataforma'}</Button>
+          <Button type="button" variant="fantasma" disabled={carregando} onClick={handleSso}>Conta hospitalar (SSO)</Button>
         </form>
       </section>
     </AuthLayout>

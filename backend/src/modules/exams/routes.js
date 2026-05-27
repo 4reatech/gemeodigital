@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { validate } from "../../middleware/validate.js";
 import { examIdParam, uuidParam } from "../../utils/validators.js";
-import { create, index, show } from "./controller.js";
+import { all, create, index, show } from "./controller.js";
 
 const router = Router();
 
@@ -21,6 +21,7 @@ const examQuery = z.object({
 
 router.post("/patients/:id/exams", validate({ params: uuidParam, body: examSchema }), create);
 router.get("/patients/:id/exams", validate({ params: uuidParam, query: examQuery }), index);
+router.get("/exams", all);
 router.get("/exams/:examId", validate({ params: examIdParam }), show);
 
 export default router;

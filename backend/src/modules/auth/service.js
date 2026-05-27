@@ -1,8 +1,11 @@
 import bcrypt from "bcrypt";
+import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import db from "../../config/db.js";
 import { env } from "../../config/env.js";
 import { ApiError } from "../../middleware/errorHandler.js";
+
+const passwordResetTokens = new Map();
 
 export async function registerUser(input) {
   const exists = await db("users").where({ email: input.email }).first();
@@ -20,11 +23,74 @@ export async function registerUser(input) {
   return { user, tokens: signTokens(user) };
 }
 
+export async function loginWithHospitalSso() {
+  let user = await db("users").where({ email: "medico@gemeodigital.local", is_active: true }).first();
+  if (!user) {
+    [user] = await db("users")
+      .insert({
+        name: "Medico SSO Demo",
+        email: "medico@gemeodigital.local",
+        password_hash: await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 10),
+        role: "doctor",
+        crm: "SSO-DEMO",
+        specialty: "Oncologia Clinica"
+      })
+      .returning("*");
+  }
+  return {
+    user: sanitizeUser(user),
+    tokens: signTokens(user),
+    provider: "hospital-sso-demo"
+  };
+}
+
 export async function loginUser(email, password) {
   const user = await db("users").where({ email, is_active: true }).first();
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
     throw new ApiError(401, "INVALID_CREDENTIALS", "Credenciais invalidas");
   }
+  return {
+    user: sanitizeUser(user),
+    tokens: signTokens(user)
+  };
+}
+
+export async function requestPasswordReset(email) {
+  const user = await db("users").where({ email, is_active: true }).first();
+  const response = {
+    message: "Se o e-mail estiver cadastrado, as instrucoes de redefinicao serao geradas."
+  };
+
+  if (!user) return response;
+
+  const token = crypto.randomBytes(18).toString("hex");
+  passwordResetTokens.set(token, {
+    userId: user.id,
+    expiresAt: Date.now() + 15 * 60 * 1000
+  });
+
+  if (env.NODE_ENV === "development") {
+    response.resetToken = token;
+  }
+
+  return response;
+}
+
+export async function confirmPasswordReset(token, password) {
+  const reset = passwordResetTokens.get(token);
+  if (!reset || reset.expiresAt < Date.now()) {
+    passwordResetTokens.delete(token);
+    throw new ApiError(400, "INVALID_RESET_TOKEN", "Token de redefinicao invalido ou expirado");
+  }
+
+  const [user] = await db("users")
+    .where({ id: reset.userId, is_active: true })
+    .update({ password_hash: await bcrypt.hash(password, 10), updated_at: db.fn.now() })
+    .returning("*");
+
+  passwordResetTokens.delete(token);
+  if (!user) throw new ApiError(404, "USER_NOT_FOUND", "Usuario nao encontrado");
+
   return {
     user: sanitizeUser(user),
     tokens: signTokens(user)
