@@ -5,7 +5,7 @@
 O backend espera PostgreSQL em:
 
 ```env
-postgresql://postgres:postgres@localhost:5432/gemeo_digital
+postgresql://gemeo_user:gemeo_pass@localhost:5432/gemeo_digital
 ```
 
 Com Docker instalado:
@@ -24,6 +24,12 @@ cd backend
 npm install
 npm run migrate
 npm run seed
+```
+
+No Windows, voce tambem pode preparar tudo com:
+
+```bat
+setup-db.cmd
 ```
 
 ## 3. Subir API

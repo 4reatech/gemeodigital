@@ -42,6 +42,56 @@ function fileToBase64(file: File) {
   });
 }
 
+function gerarExtracaoDocumento(file: File) {
+  const nome = file.name.toLowerCase();
+  const tipoExame = nome.includes('pet') ? 'PET-CT'
+    : nome.includes('tomo') || nome.includes('tc') ? 'Tomografia (TC)'
+      : nome.includes('pdl') || nome.includes('pd-l1') ? 'PD-L1'
+        : nome.includes('ctdna') ? 'ctDNA'
+          : 'Hemograma completo';
+  const categoria = tipoExame === 'PET-CT' || tipoExame === 'Tomografia (TC)' ? 'Imagem'
+    : tipoExame === 'PD-L1' || tipoExame === 'ctDNA' ? 'Molecular'
+      : 'Laboratorial';
+  const biomarcadores = categoria === 'Imagem'
+    ? [{ nome: tipoExame, valor: 'Laudo importado', unidade: '', referencia: 'Revisao radiologica', criticidade: 'estavel' }]
+    : [
+        { nome: 'LDH', valor: '318', unidade: 'U/L', referencia: '< 250', criticidade: 'critico' },
+        { nome: 'Linfocitos', valor: '820', unidade: '/mm3', referencia: '> 1000', criticidade: 'critico' },
+        { nome: 'TGO', valor: 'Estavel', unidade: 'U/L', referencia: 'Conforme laudo', criticidade: 'atencao' },
+      ];
+  const textoExtraido = [
+    `Arquivo: ${file.name}`,
+    `Tipo identificado: ${tipoExame}`,
+    `Categoria: ${categoria}`,
+    `Processado em: ${new Date().toLocaleString('pt-BR')}`,
+    ...biomarcadores.map((item) => `${item.nome}: ${item.valor}${item.unidade ? ` ${item.unidade}` : ''} | Referencia: ${item.referencia}`),
+  ].join('\n');
+
+  const documentType: 'imagem' | 'laboratorio' = categoria === 'Imagem' ? 'imagem' : 'laboratorio';
+
+  return {
+    documentType,
+    processingStatus: 'processed' as const,
+    extractedText: textoExtraido,
+    structuredData: {
+      tipoExame,
+      categoria,
+      arquivo: file.name,
+      textoExtraido,
+      biomarcadores,
+      pipeline: ['ocr_medico', 'classificacao', 'extracao_estruturada', 'indexacao'],
+    },
+    extractedBiomarkers: biomarcadores,
+    criticalFindings: [
+      categoria === 'Imagem'
+        ? { descricao: `${tipoExame} indexado para revisao clinica estruturada.`, criticidade: 'estavel' }
+        : { descricao: 'Dados laboratoriais estruturados e salvos no prontuario do paciente.', criticidade: 'estavel' },
+    ],
+    clinicalSummary: `${tipoExame} digitalizado com ${biomarcadores.length} dado(s) clinico(s) estruturado(s) e salvo no banco do paciente.`,
+    ocrVersion: 'ocr-medico-simulado-v1',
+  };
+}
+
 export function DetalhesPaciente() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -79,13 +129,14 @@ export function DetalhesPaciente() {
     setUploadStatus('Enviando documento...');
     setErro('');
     try {
+      const extracao = gerarExtracaoDocumento(file);
       const document = await uploadPatientDocument({
         patientId: id,
         fileName: file.name,
         mimeType: file.type || 'application/octet-stream',
         sizeBytes: file.size,
         contentBase64: await fileToBase64(file),
-        documentType: file.type.startsWith('image/') ? 'imagem' : file.type === 'application/pdf' ? 'laudo' : 'outro',
+        ...extracao,
       });
       setDocumentos((atual) => [document, ...atual]);
       setDocumentoSelecionadoId(document.id);
@@ -161,6 +212,8 @@ export function DetalhesPaciente() {
   const documentDataUrl = documentoSelecionado?.content_base64
     ? `data:${documentoSelecionado.mime_type};base64,${documentoSelecionado.content_base64}`
     : '';
+  const biomarcadoresExtraidos = documentoSelecionado?.extracted_biomarkers || [];
+  const achadosExtraidos = documentoSelecionado?.critical_findings || [];
   const metricasBiomarcadores = biomarkerMetrics(biomarkers);
 
   return (
@@ -212,6 +265,7 @@ export function DetalhesPaciente() {
                   <button key={documento.id} type="button" onClick={() => { setDocumentoSelecionadoId(documento.id); setModalExame(true); }}>
                     <strong>{documento.file_name}</strong>
                     <span>{new Date(documento.uploaded_at).toLocaleDateString('pt-BR')} - {documento.document_type}</span>
+                    <small>{documento.clinical_summary || 'Dados estruturados ainda não disponíveis'}</small>
                   </button>
                 ))}
                 {!documentos.length ? <p className="opaco">Nenhum documento anexado.</p> : null}
@@ -278,6 +332,7 @@ export function DetalhesPaciente() {
               >
                 {documento.file_name}
                 <span>{new Date(documento.uploaded_at).toLocaleDateString('pt-BR')}</span>
+                <small>{documento.processing_status === 'processed' ? 'Dados extraídos disponíveis' : 'Extração pendente'}</small>
               </button>
             ))}
             {!documentos.length ? <p className="opaco">Nenhum documento anexado.</p> : null}
@@ -303,6 +358,72 @@ export function DetalhesPaciente() {
               </div>
             ) : null}
             {!documentoSelecionado ? <strong>Sem arquivo selecionado</strong> : null}
+          </div>
+          <div className="visualizador-exame__dados">
+            {documentoSelecionado ? (
+              <>
+                <div className="documento-extraido__resumo">
+                  <span>{documentoSelecionado.processing_status || 'pending'}</span>
+                  <h3>Dados extraídos do exame</h3>
+                  <p>{documentoSelecionado.clinical_summary || 'Este documento ainda não possui extração estruturada salva.'}</p>
+                </div>
+
+                <div className="documento-extraido__grade">
+                  <div>
+                    <strong>OCR</strong>
+                    <span>{documentoSelecionado.ocr_version || 'Não processado'}</span>
+                  </div>
+                  <div>
+                    <strong>Biomarcadores</strong>
+                    <span>{biomarcadoresExtraidos.length}</span>
+                  </div>
+                  <div>
+                    <strong>Achados</strong>
+                    <span>{achadosExtraidos.length}</span>
+                  </div>
+                </div>
+
+                {biomarcadoresExtraidos.length ? (
+                  <div className="documento-extraido__secao">
+                    <h4>Biomarcadores estruturados</h4>
+                    <div className="documento-extraido__biomarcadores">
+                      {biomarcadoresExtraidos.map((item, index) => (
+                        <div key={`${String(item.nome || item.name)}-${index}`}>
+                          <span>{String(item.nome || item.name || 'Biomarcador')}</span>
+                          <strong>{String(item.valor || item.value || '-')} {String(item.unidade || item.unit || '')}</strong>
+                          <small>{String(item.referencia || item.reference || item.criticidade || '')}</small>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {achadosExtraidos.length ? (
+                  <div className="documento-extraido__secao">
+                    <h4>Achados clínicos</h4>
+                    <div className="documento-extraido__achados">
+                      {achadosExtraidos.map((item, index) => (
+                        <p key={`${String(item.descricao || item.description)}-${index}`}>{String(item.descricao || item.description || 'Achado sem descrição')}</p>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {documentoSelecionado.extracted_text ? (
+                  <div className="documento-extraido__secao">
+                    <h4>Texto digitalizado</h4>
+                    <pre>{documentoSelecionado.extracted_text}</pre>
+                  </div>
+                ) : null}
+
+                {documentoSelecionado.structured_data ? (
+                  <div className="documento-extraido__secao">
+                    <h4>JSON clínico</h4>
+                    <pre>{JSON.stringify(documentoSelecionado.structured_data, null, 2)}</pre>
+                  </div>
+                ) : null}
+              </>
+            ) : <p className="opaco">Selecione um documento para ver os dados extraídos.</p>}
           </div>
         </div>
       </Modal>

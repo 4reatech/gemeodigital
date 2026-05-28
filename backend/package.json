@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node --watch server.js",
     "start": "node server.js",
-    "migrate": "knex migrate:latest",
+    "migrate": "node scripts/ensure-schema.js && knex migrate:latest",
     "rollback": "knex migrate:rollback",
     "seed": "knex seed:run",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand",

@@ -1,5 +1,6 @@
 ﻿node_modules/
 dist/
+backend/.pgdata/
 .vite/
 .vscode/
 .claude/

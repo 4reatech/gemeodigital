@@ -41,7 +41,28 @@ export async function listPatientDocuments(doctorId, patientId) {
   await getPatient(doctorId, patientId);
   return db("patient_documents")
     .where({ patient_id: patientId, doctor_id: doctorId })
-    .select("id", "patient_id", "doctor_id", "file_name", "document_type", "mime_type", "size_bytes", "content_base64", "notes", "uploaded_at", "created_at", "updated_at")
+    .select(
+      "id",
+      "patient_id",
+      "doctor_id",
+      "file_name",
+      "document_type",
+      "mime_type",
+      "size_bytes",
+      "content_base64",
+      "notes",
+      "processing_status",
+      "extracted_text",
+      "structured_data",
+      "extracted_biomarkers",
+      "critical_findings",
+      "clinical_summary",
+      "ocr_version",
+      "processed_at",
+      "uploaded_at",
+      "created_at",
+      "updated_at"
+    )
     .orderBy("uploaded_at", "desc");
 }
 
@@ -56,9 +77,37 @@ export async function createPatientDocument(doctorId, patientId, input) {
       mime_type: input.mime_type,
       size_bytes: input.size_bytes || 0,
       content_base64: input.content_base64,
-      notes: input.notes || null
+      notes: input.notes || null,
+      processing_status: input.processing_status || "pending",
+      extracted_text: input.extracted_text || null,
+      structured_data: input.structured_data ? JSON.stringify(input.structured_data) : null,
+      extracted_biomarkers: input.extracted_biomarkers ? JSON.stringify(input.extracted_biomarkers) : null,
+      critical_findings: input.critical_findings ? JSON.stringify(input.critical_findings) : null,
+      clinical_summary: input.clinical_summary || null,
+      ocr_version: input.ocr_version || null,
+      processed_at: input.processing_status === "processed" ? db.fn.now() : null
     })
-    .returning(["id", "patient_id", "doctor_id", "file_name", "document_type", "mime_type", "size_bytes", "notes", "uploaded_at", "created_at", "updated_at"]);
+    .returning([
+      "id",
+      "patient_id",
+      "doctor_id",
+      "file_name",
+      "document_type",
+      "mime_type",
+      "size_bytes",
+      "notes",
+      "processing_status",
+      "extracted_text",
+      "structured_data",
+      "extracted_biomarkers",
+      "critical_findings",
+      "clinical_summary",
+      "ocr_version",
+      "processed_at",
+      "uploaded_at",
+      "created_at",
+      "updated_at"
+    ]);
   return document;
 }
 

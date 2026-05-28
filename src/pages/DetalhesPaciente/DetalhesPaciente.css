@@ -94,6 +94,15 @@
   font-size: 0.75rem;
 }
 
+.grade-exames small,
+.visualizador-exame__lista small {
+  display: block;
+  margin-top: 6px;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
 /* linha-tempo e linha-tempo__item definidos em global.css */
 
 /* Pílulas de sintomas — botões arredondados para seleção */
@@ -137,7 +146,7 @@
 /* Visualizador de exames — lista lateral e painel de prévia */
 .visualizador-exame {
   display: grid;
-  grid-template-columns: 230px 1fr;
+  grid-template-columns: 230px minmax(360px, 1fr) minmax(320px, 0.9fr);
   gap: 16px;
 }
 
@@ -184,6 +193,147 @@
   min-width: 52px;
   text-align: center;
   font-weight: 900;
+}
+
+.visualizador-exame__dados {
+  max-height: min(72vh, 720px);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: 14px;
+}
+
+.documento-extraido__resumo {
+  border-bottom: 1px solid var(--color-border-divider);
+  padding-bottom: 12px;
+}
+
+.documento-extraido__resumo > span {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--color-icon-success-bg);
+  color: var(--color-success);
+  padding: 4px 9px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.documento-extraido__resumo h3 {
+  margin-top: 10px;
+  font-size: 1rem;
+}
+
+.documento-extraido__resumo p {
+  margin-top: 6px;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.documento-extraido__grade {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.documento-extraido__grade div {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-elevated);
+  padding: 10px;
+}
+
+.documento-extraido__grade strong,
+.documento-extraido__grade span {
+  display: block;
+}
+
+.documento-extraido__grade strong {
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+
+.documento-extraido__grade span {
+  margin-top: 5px;
+  color: var(--color-text);
+  font-weight: 900;
+}
+
+.documento-extraido__secao {
+  margin-top: 14px;
+}
+
+.documento-extraido__secao h4 {
+  margin-bottom: 8px;
+  font-size: 0.88rem;
+}
+
+.documento-extraido__biomarcadores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.documento-extraido__biomarcadores div {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+  padding: 10px;
+}
+
+.documento-extraido__biomarcadores span,
+.documento-extraido__biomarcadores strong,
+.documento-extraido__biomarcadores small {
+  display: block;
+}
+
+.documento-extraido__biomarcadores span {
+  color: var(--color-muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.documento-extraido__biomarcadores strong {
+  margin-top: 4px;
+  color: var(--color-text);
+  font-size: 1rem;
+}
+
+.documento-extraido__biomarcadores small {
+  margin-top: 4px;
+  color: var(--color-muted);
+  font-size: 0.72rem;
+}
+
+.documento-extraido__achados {
+  display: grid;
+  gap: 8px;
+}
+
+.documento-extraido__achados p {
+  border-left: 3px solid var(--color-primary);
+  background: var(--color-critical-soft);
+  padding: 9px 10px;
+  color: var(--color-text);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+.documento-extraido__secao pre {
+  max-height: 230px;
+  overflow: auto;
+  border-radius: var(--radius-sm);
+  background: #111827;
+  color: #e5e7eb;
+  padding: 12px;
+  font-size: 0.74rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
 }
 
 .registro-destacado {
@@ -275,15 +425,25 @@
 }
 
 /* Responsividade: empilha o herói e o visualizador em telas menores */
+@media (max-width: 1180px) {
+  .visualizador-exame {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 860px) {
   .heroi-paciente,
   .visualizador-exame {
-    grid-template-columns: 1fr;
     flex-direction: column;
     align-items: flex-start;
   }
 
   .grade-exames {
+    grid-template-columns: 1fr;
+  }
+
+  .documento-extraido__grade,
+  .documento-extraido__biomarcadores {
     grid-template-columns: 1fr;
   }
 }
