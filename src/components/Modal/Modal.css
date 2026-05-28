@@ -47,6 +47,10 @@
   animation: janela-modal-entrada 240ms ease forwards;
 }
 
+.janela-modal:has(.visualizador-exame) {
+  width: min(1280px, 100%);
+}
+
 .janela-modal:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;

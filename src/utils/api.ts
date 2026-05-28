@@ -24,6 +24,14 @@ export type DocumentoPacienteApi = {
   mime_type: string;
   size_bytes: number;
   content_base64?: string;
+  processing_status?: 'pending' | 'processing' | 'processed' | 'error';
+  extracted_text?: string | null;
+  structured_data?: Record<string, unknown> | null;
+  extracted_biomarkers?: Array<Record<string, unknown>> | null;
+  critical_findings?: Array<Record<string, unknown>> | null;
+  clinical_summary?: string | null;
+  ocr_version?: string | null;
+  processed_at?: string | null;
   uploaded_at: string;
   notes?: string | null;
 };
@@ -84,6 +92,13 @@ type UploadDocumentInput = {
   contentBase64: string;
   documentType: 'imagem' | 'laboratorio' | 'laudo' | 'outro';
   notes?: string;
+  processingStatus?: 'pending' | 'processing' | 'processed' | 'error';
+  extractedText?: string;
+  structuredData?: Record<string, unknown>;
+  extractedBiomarkers?: Array<Record<string, unknown>>;
+  criticalFindings?: Array<Record<string, unknown>>;
+  clinicalSummary?: string;
+  ocrVersion?: string;
 };
 
 function authHeaders(): Record<string, string> {
@@ -253,7 +268,14 @@ export async function uploadPatientDocument(input: UploadDocumentInput) {
       size_bytes: input.sizeBytes,
       content_base64: input.contentBase64,
       document_type: input.documentType,
-      notes: input.notes
+      notes: input.notes,
+      processing_status: input.processingStatus,
+      extracted_text: input.extractedText,
+      structured_data: input.structuredData,
+      extracted_biomarkers: input.extractedBiomarkers,
+      critical_findings: input.criticalFindings,
+      clinical_summary: input.clinicalSummary,
+      ocr_version: input.ocrVersion
     })
   });
   return payload.data;

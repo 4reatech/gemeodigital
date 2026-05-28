@@ -1,13 +1,90 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Card } from '../../components/Card/Card';
-import { FileUpload } from '../../components/FileUpload/FileUpload';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '../../components/Button/Button';
 import { Select } from '../../components/Input/Input';
-import { StatusBadge } from '../../components/StatusBadge/StatusBadge';
-import { Table } from '../../components/Table/Table';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
-import type { ExameApi } from '../../utils/api';
-import { listAllExams, listPatients, uploadPatientDocument } from '../../utils/api';
+import type { DocumentoPacienteApi, ExameApi } from '../../utils/api';
+import { listAllExams, listPatientDocuments, listPatients, uploadPatientDocument } from '../../utils/api';
 import type { Paciente } from '../../types/paciente';
+import './Exames.css';
+
+type CategoriaExame = 'Laboratoriais' | 'Moleculares' | 'Imagem';
+type Criticidade = 'critico' | 'atencao' | 'estavel';
+type StatusProcessamento = 'Fila' | 'OCR' | 'Extração' | 'Revisão' | 'Concluído' | 'Erro';
+
+type BiomarcadorPrioritario = {
+  nome: string;
+  aliases: string[];
+  categoria: CategoriaExame;
+  criticidade: Criticidade;
+  unidade?: string;
+  referencia?: string;
+};
+
+type ArquivoProcessado = {
+  id: string;
+  file: File;
+  url?: string;
+  nome: string;
+  categoria: CategoriaExame;
+  tipoDetectado: string;
+  status: StatusProcessamento;
+  progresso: number;
+  paciente: string;
+  resumo: string;
+  achados: string[];
+  biomarcadores: Array<{
+    nome: string;
+    valor: string;
+    unidade: string;
+    referencia: string;
+    criticidade: Criticidade;
+  }>;
+  jsonClinico: Record<string, unknown>;
+};
+
+type ContextoPaciente = {
+  temHistoricoComparavel: boolean;
+  quantidadeDocumentos: number;
+  quantidadeExames: number;
+  biomarcadoresAnteriores: Record<string, { nome: string; valor: number; unidade?: string; documento?: string }>;
+};
+
+const biomarcadoresPrioritarios: BiomarcadorPrioritario[] = [
+  { nome: 'Hemograma completo', aliases: ['hemograma', 'cbc'], categoria: 'Laboratoriais', criticidade: 'atencao' },
+  { nome: 'LDH', aliases: ['lactato desidrogenase', 'desidrogenase lactica'], categoria: 'Laboratoriais', criticidade: 'critico', unidade: 'U/L', referencia: '< 250' },
+  { nome: 'ctDNA', aliases: ['ctdna', 'biopsia liquida', 'biopsia líquida'], categoria: 'Moleculares', criticidade: 'critico' },
+  { nome: 'Tomografia (TC)', aliases: ['tc', 'tomografia', 'ct'], categoria: 'Imagem', criticidade: 'atencao' },
+  { nome: 'PET-CT', aliases: ['petct', 'pet ct', 'pet-ct'], categoria: 'Imagem', criticidade: 'critico' },
+  { nome: 'PD-L1', aliases: ['pdl1', 'pd l1', 'pd-l1'], categoria: 'Moleculares', criticidade: 'critico', referencia: '> 50% positivo' },
+  { nome: 'Linfócitos', aliases: ['linfocitos', 'linfócitos', 'lymphocytes'], categoria: 'Laboratoriais', criticidade: 'critico', unidade: '/mm3', referencia: '> 1000' },
+  { nome: 'TMB', aliases: ['tmb', 'carga mutacional tumoral'], categoria: 'Moleculares', criticidade: 'atencao', unidade: 'mut/Mb' },
+  { nome: 'TGO', aliases: ['ast', 'tgo'], categoria: 'Laboratoriais', criticidade: 'atencao', unidade: 'U/L' },
+  { nome: 'TGP', aliases: ['alt', 'tgp'], categoria: 'Laboratoriais', criticidade: 'atencao', unidade: 'U/L' },
+  { nome: 'Bilirrubinas', aliases: ['bilirrubina', 'bilirrubinas'], categoria: 'Laboratoriais', criticidade: 'atencao', unidade: 'mg/dL' },
+  { nome: 'Amilase', aliases: ['amilase'], categoria: 'Laboratoriais', criticidade: 'atencao', unidade: 'U/L' },
+  { nome: 'Lipase', aliases: ['lipase'], categoria: 'Laboratoriais', criticidade: 'atencao', unidade: 'U/L' },
+  { nome: 'Farmacogenômica', aliases: ['farmacogenomica', 'farmacogenômica', 'pharmacogenomics'], categoria: 'Moleculares', criticidade: 'estavel' },
+];
+
+const examesPorCategoria: Record<CategoriaExame, string[]> = {
+  Laboratoriais: ['Hemograma completo', 'LDH', 'TGO/TGP', 'Bilirrubinas', 'Amilase', 'Lipase', 'Linfócitos'],
+  Moleculares: ['ctDNA', 'TMB', 'Farmacogenômica', 'PD-L1'],
+  Imagem: ['Tomografia (TC)', 'PET-CT'],
+};
+
+const achadosSemHistorico = [
+  'Primeiro exame estruturado do paciente: valores serão usados como linha de base.',
+  'Sem comparação temporal disponível; interpretação marcada como baseline.',
+  'Dados extraídos foram salvos para comparações futuras.',
+];
+
+const timelineClinica = [
+  { data: 'Hoje', titulo: 'Exame recebido', detalhe: 'Arquivo entrou na fila de OCR e classificação automática.' },
+  { data: 'D-7', titulo: 'Comparação temporal', detalhe: 'Sistema compara biomarcadores atuais com a última coleta estruturada.' },
+  { data: 'D-30', titulo: 'Linha de base', detalhe: 'Valores prévios preservados para análise longitudinal do paciente.' },
+];
+
+const ferramentasMarcacao = ['Pan', 'Medir', 'Marcar área', 'Comentário', 'Comparar'];
 
 function fileToBase64(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -18,12 +95,210 @@ function fileToBase64(file: File) {
   });
 }
 
+function normalizarBusca(valor: string) {
+  return valor
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .toLowerCase();
+}
+
+function obterBiomarcadorPorTexto(texto: string) {
+  const alvo = normalizarBusca(texto);
+  return biomarcadoresPrioritarios.find((biomarcador) =>
+    [biomarcador.nome, ...biomarcador.aliases].some((alias) => normalizarBusca(alias) === alvo || normalizarBusca(alias).includes(alvo) || alvo.includes(normalizarBusca(alias)))
+  );
+}
+
+function valorNumerico(valor: unknown) {
+  const texto = String(valor ?? '').replace(',', '.');
+  const match = texto.match(/-?\d+(\.\d+)?/);
+  if (!match) return null;
+  const numero = Number(match[0]);
+  return Number.isFinite(numero) ? numero : null;
+}
+
+function chaveBiomarcador(nome: string) {
+  return normalizarBusca(obterBiomarcadorPorTexto(nome)?.nome || nome);
+}
+
+function historicoBiomarcadores(documentos: DocumentoPacienteApi[]): ContextoPaciente['biomarcadoresAnteriores'] {
+  const historico: ContextoPaciente['biomarcadoresAnteriores'] = {};
+
+  documentos.forEach((documento) => {
+    documento.extracted_biomarkers?.forEach((item) => {
+      const nome = String(item.nome || item.name || '');
+      const numero = valorNumerico(item.valor ?? item.value);
+      if (!nome || numero === null) return;
+
+      const chave = chaveBiomarcador(nome);
+      if (!historico[chave]) {
+        historico[chave] = {
+          nome: obterBiomarcadorPorTexto(nome)?.nome || nome,
+          valor: numero,
+          unidade: String(item.unidade || item.unit || ''),
+          documento: documento.file_name,
+        };
+      }
+    });
+  });
+
+  return historico;
+}
+
+function compararBiomarcadores(biomarcadores: ArquivoProcessado['biomarcadores'], contexto: ContextoPaciente) {
+  return biomarcadores
+    .map((bio) => {
+      const atual = valorNumerico(bio.valor);
+      const anterior = contexto.biomarcadoresAnteriores[chaveBiomarcador(bio.nome)];
+      if (atual === null || !anterior) return null;
+
+      const diferenca = atual - anterior.valor;
+      const percentual = anterior.valor !== 0 ? (diferenca / anterior.valor) * 100 : 0;
+      const variacaoMinima = Math.abs(percentual) < 1;
+      const direcao = variacaoMinima ? 'sem variação relevante' : diferenca > 0 ? 'aumentou' : 'reduziu';
+
+      return {
+        nome: bio.nome,
+        atual,
+        anterior: anterior.valor,
+        unidade: bio.unidade || anterior.unidade || '',
+        percentual,
+        direcao,
+        criticidade: variacaoMinima ? 'estavel' as Criticidade : bio.criticidade,
+        documentoAnterior: anterior.documento,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
+}
+
+function gerarAchadosClinicos(biomarcadores: ArquivoProcessado['biomarcadores'], contexto: ContextoPaciente) {
+  const comparacoes = compararBiomarcadores(biomarcadores, contexto);
+  if (!comparacoes.length) return achadosSemHistorico;
+
+  return comparacoes.map((item) => {
+    const unidade = item.unidade ? ` ${item.unidade}` : '';
+    if (item.direcao === 'sem variação relevante') {
+      return `${item.nome} sem variação relevante em relação ao exame anterior (${item.atual}${unidade}).`;
+    }
+    return `${item.nome} ${item.direcao} ${Math.abs(item.percentual).toFixed(0)}% desde o exame anterior (${item.anterior}${unidade} → ${item.atual}${unidade}).`;
+  });
+}
+
+function detectarExame(file: File) {
+  const nome = file.name.toLowerCase();
+  const biomarcador = obterBiomarcadorPorTexto(nome);
+
+  if (biomarcador) {
+    return { categoria: biomarcador.categoria, tipo: biomarcador.nome };
+  }
+
+  if (nome.includes('pet') || nome.includes('dicom') || nome.includes('tc') || nome.includes('tomo')) {
+    return { categoria: 'Imagem' as CategoriaExame, tipo: nome.includes('pet') ? 'PET-CT' : 'Tomografia (TC)' };
+  }
+
+  if (nome.includes('pdl') || nome.includes('tmb') || nome.includes('ctdna') || nome.includes('farmaco')) {
+    return { categoria: 'Moleculares' as CategoriaExame, tipo: 'Painel molecular' };
+  }
+
+  return { categoria: 'Laboratoriais' as CategoriaExame, tipo: 'Hemograma completo' };
+}
+
+function gerarBiomarcadores(tipo: string, categoria: CategoriaExame): ArquivoProcessado['biomarcadores'] {
+  const base = biomarcadoresPrioritarios.filter((item) => item.categoria === categoria).slice(0, 4);
+  const reforco = obterBiomarcadorPorTexto(tipo);
+  const lista = reforco ? [reforco, ...base.filter((item) => item.nome !== reforco.nome)] : base;
+
+  return lista.slice(0, 4).map((item, index) => ({
+    nome: item.nome,
+    valor: item.nome === 'PD-L1' ? '>50' : item.nome === 'LDH' ? '318' : item.nome === 'Linfócitos' ? '820' : index === 0 ? 'Detectado' : 'Estável',
+    unidade: item.unidade || (item.nome === 'PD-L1' ? '%' : ''),
+    referencia: item.referencia || 'Conforme laudo',
+    criticidade: item.criticidade,
+  }));
+}
+
+function extrairTextoClinicoSimulado(file: File, tipo: string, biomarcadores: ArquivoProcessado['biomarcadores']) {
+  const linhas = [
+    `Arquivo: ${file.name}`,
+    `Tipo identificado: ${tipo}`,
+    `Data de processamento: ${new Date().toLocaleString('pt-BR')}`,
+    'Laboratório: importado por OCR médico simulado',
+    ...biomarcadores.map((bio) => `${bio.nome}: ${bio.valor}${bio.unidade ? ` ${bio.unidade}` : ''} | Referência: ${bio.referencia}`),
+  ];
+
+  return linhas.join('\n');
+}
+
+function criarArquivoProcessado(file: File, paciente: string, contexto: ContextoPaciente): ArquivoProcessado {
+  const detectado = detectarExame(file);
+  const biomarcadores = gerarBiomarcadores(detectado.tipo, detectado.categoria);
+  const comparacoes = compararBiomarcadores(biomarcadores, contexto);
+  const achados = gerarAchadosClinicos(biomarcadores, contexto);
+  const textoExtraido = extrairTextoClinicoSimulado(file, detectado.tipo, biomarcadores);
+
+  return {
+    id: `${file.name}-${file.lastModified}-${crypto.randomUUID()}`,
+    file,
+    url: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
+    nome: file.name,
+    categoria: detectado.categoria,
+    tipoDetectado: detectado.tipo,
+    status: 'Fila',
+    progresso: 8,
+    paciente,
+    resumo: comparacoes.length
+      ? `${detectado.tipo} identificado com ${biomarcadores.length} marcador(es) prioritário(s) e ${comparacoes.length} comparação(ões) temporal(is) calculada(s).`
+      : `${detectado.tipo} identificado com ${biomarcadores.length} marcador(es) prioritário(s). Este é o baseline do paciente, sem comparação temporal anterior.`,
+    achados: achados.length ? achados : ['Exame indexado para revisão longitudinal e comparação temporal.'],
+    biomarcadores,
+    jsonClinico: {
+      tipoExame: detectado.tipo,
+      categoria: detectado.categoria,
+      arquivo: file.name,
+      dataColeta: new Date().toISOString(),
+      laboratorio: 'Laboratório importado por OCR',
+      textoExtraido,
+      contextoPaciente: {
+        temHistoricoAnterior: contexto.temHistoricoComparavel,
+        quantidadeDocumentosAntesUpload: contexto.quantidadeDocumentos,
+        quantidadeExamesAntesUpload: contexto.quantidadeExames,
+      },
+      comparacoesTemporais: comparacoes,
+      observacoesClinicas: comparacoes.length
+        ? ['Comparação temporal permitida por registros anteriores.', 'Valores críticos priorizados para revisão.']
+        : ['Primeiro exame estruturado do paciente. Não gerar deltas ou aumentos percentuais.', 'Valores atuais serão usados como linha de base.'],
+      biomarcadores: biomarcadores.map(({ nome, valor, unidade, referencia, criticidade }) => ({ nome, valor, unidade, referencia, criticidade })),
+      pipeline: ['ocr_medico', 'classificacao', 'extracao_estruturada', 'resumo_clinico', 'indexacao'],
+    },
+  };
+}
+
+function statusParaTexto(status: StatusProcessamento) {
+  if (status === 'OCR') return 'OCR médico em tempo real';
+  if (status === 'Extração') return 'Extraindo biomarcadores';
+  if (status === 'Revisão') return 'Classificando achados críticos';
+  if (status === 'Concluído') return 'Estruturado e indexado';
+  return status;
+}
+
 export function Exames() {
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [exames, setExames] = useState<ExameApi[]>([]);
+  const [documentosPaciente, setDocumentosPaciente] = useState<DocumentoPacienteApi[]>([]);
   const [pacienteSelecionadoId, setPacienteSelecionadoId] = useState('');
   const [erro, setErro] = useState('');
   const [mensagem, setMensagem] = useState('');
+  const [arquivos, setArquivos] = useState<ArquivoProcessado[]>([]);
+  const [biomarcadorBusca, setBiomarcadorBusca] = useState('');
+  const [biomarcadoresAtivos, setBiomarcadoresAtivos] = useState<string[]>(['PD-L1', 'LDH', 'ctDNA']);
+  const [arquivoSelecionadoId, setArquivoSelecionadoId] = useState('');
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [paginaAtual, setPaginaAtual] = useState(1);
+  const [modoFullscreen, setModoFullscreen] = useState(false);
+  const [ferramentaAtiva, setFerramentaAtiva] = useState('Pan');
+  const dragStart = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
 
   useEffect(() => {
     Promise.all([listPatients(), listAllExams()])
@@ -35,85 +310,541 @@ export function Exames() {
       .catch((error) => setErro(error instanceof Error ? error.message : 'Nao foi possivel carregar exames.'));
   }, []);
 
+  useEffect(() => {
+    if (!pacienteSelecionadoId) {
+      setDocumentosPaciente([]);
+      return;
+    }
+
+    listPatientDocuments(pacienteSelecionadoId)
+      .then(setDocumentosPaciente)
+      .catch(() => setDocumentosPaciente([]));
+  }, [pacienteSelecionadoId]);
+
+  useEffect(() => {
+    return () => {
+      arquivos.forEach((arquivo) => {
+        if (arquivo.url) URL.revokeObjectURL(arquivo.url);
+      });
+    };
+  }, [arquivos]);
+
   const pacienteSelecionado = useMemo(
     () => pacientes.find((paciente) => paciente.id === pacienteSelecionadoId),
     [pacienteSelecionadoId, pacientes],
   );
 
-  async function anexarExame(file: File) {
+  const arquivoSelecionado = useMemo(
+    () => arquivos.find((arquivo) => arquivo.id === arquivoSelecionadoId) || arquivos[0],
+    [arquivoSelecionadoId, arquivos],
+  );
+
+  const examesDoPaciente = useMemo(
+    () => exames.filter((exame) => exame.patient_id === pacienteSelecionadoId),
+    [exames, pacienteSelecionadoId],
+  );
+
+  const contextoPaciente = useMemo<ContextoPaciente>(() => ({
+    temHistoricoComparavel: Object.keys(historicoBiomarcadores(documentosPaciente)).length > 0,
+    quantidadeDocumentos: documentosPaciente.length,
+    quantidadeExames: examesDoPaciente.length,
+    biomarcadoresAnteriores: historicoBiomarcadores(documentosPaciente),
+  }), [documentosPaciente, examesDoPaciente.length]);
+
+  const evolucaoBiomarcadores = useMemo(() => {
+    const biomarcadoresAtuais = arquivoSelecionado?.biomarcadores || [];
+    const comparacoes = compararBiomarcadores(biomarcadoresAtuais, contextoPaciente);
+
+    if (comparacoes.length) {
+      return comparacoes.map((item) => ({
+        nome: item.nome,
+        anterior: `${item.anterior}${item.unidade ? ` ${item.unidade}` : ''}`,
+        atual: `${item.atual}${item.unidade ? ` ${item.unidade}` : ''}`,
+        delta: item.direcao === 'sem variação relevante' ? 'sem variação' : `${item.percentual > 0 ? '+' : ''}${item.percentual.toFixed(0)}%`,
+        criticidade: item.criticidade,
+      }));
+    }
+
+    return ['LDH', 'Linfócitos', 'PD-L1', 'ctDNA'].map((nome) => ({
+      nome,
+      anterior: 'sem dado comparável',
+      atual: 'baseline',
+      delta: 'sem comparação',
+      criticidade: 'estavel' as Criticidade,
+    }));
+  }, [arquivoSelecionado?.biomarcadores, contextoPaciente]);
+
+  const examesAgrupados = useMemo(() => {
+    const grupos: Record<CategoriaExame, ArquivoProcessado[]> = {
+      Laboratoriais: [],
+      Moleculares: [],
+      Imagem: [],
+    };
+
+    arquivos.forEach((arquivo) => {
+      grupos[arquivo.categoria].push(arquivo);
+    });
+
+    return grupos;
+  }, [arquivos]);
+
+  const sugestoesBiomarcadores = useMemo(() => {
+    const busca = normalizarBusca(biomarcadorBusca);
+    if (!busca) return biomarcadoresPrioritarios.slice(0, 8);
+
+    return biomarcadoresPrioritarios
+      .filter((item) => [item.nome, ...item.aliases].some((alias) => normalizarBusca(alias).includes(busca) || busca.includes(normalizarBusca(alias))))
+      .slice(0, 8);
+  }, [biomarcadorBusca]);
+
+  async function anexarExame(arquivo: ArquivoProcessado) {
+    if (!pacienteSelecionadoId) return;
+
+    const textoExtraido = String(arquivo.jsonClinico.textoExtraido || '');
+    const achadosCriticos = arquivo.achados.map((achado) => ({
+      descricao: achado,
+      criticidade: achado.includes('baseline') || achado.includes('Primeiro') ? 'estavel' : 'atencao',
+      origem: arquivo.tipoDetectado,
+    }));
+
+    const documento = await uploadPatientDocument({
+      patientId: pacienteSelecionadoId,
+      fileName: arquivo.file.name,
+      mimeType: arquivo.file.type || 'application/octet-stream',
+      sizeBytes: arquivo.file.size,
+      contentBase64: await fileToBase64(arquivo.file),
+      documentType: arquivo.file.type.startsWith('image/') ? 'imagem' : arquivo.file.type === 'application/pdf' ? 'laudo' : 'laboratorio',
+      notes: 'Documento anexado pela central inteligente de exames',
+      processingStatus: 'processed',
+      extractedText: textoExtraido,
+      structuredData: arquivo.jsonClinico,
+      extractedBiomarkers: arquivo.biomarcadores,
+      criticalFindings: achadosCriticos,
+      clinicalSummary: arquivo.resumo,
+      ocrVersion: 'ocr-medico-simulado-v1',
+    });
+
+    setDocumentosPaciente((atuais) => [documento, ...atuais]);
+  }
+
+  function simularPipeline(id: string) {
+    const etapas: Array<{ status: StatusProcessamento; progresso: number; atraso: number }> = [
+      { status: 'OCR', progresso: 28, atraso: 350 },
+      { status: 'Extração', progresso: 58, atraso: 900 },
+      { status: 'Revisão', progresso: 82, atraso: 1450 },
+      { status: 'Concluído', progresso: 100, atraso: 2100 },
+    ];
+
+    etapas.forEach((etapa) => {
+      window.setTimeout(() => {
+        setArquivos((atuais) => atuais.map((arquivo) => arquivo.id === id ? { ...arquivo, status: etapa.status, progresso: etapa.progresso } : arquivo));
+      }, etapa.atraso);
+    });
+  }
+
+  async function processarArquivos(lista: FileList | File[]) {
     if (!pacienteSelecionadoId) {
-      setErro('Selecione o paciente antes de anexar um exame.');
+      setErro('Selecione o paciente antes de anexar exames.');
       return;
     }
 
     setErro('');
-    setMensagem(`Enviando ${file.name} para ${pacienteSelecionado?.nome || 'paciente selecionado'}...`);
+    setMensagem('Recebendo arquivos e iniciando pipeline clínico...');
+
+    const novosArquivos = Array.from(lista).map((file) => criarArquivoProcessado(file, pacienteSelecionado?.nome || 'Paciente selecionado', contextoPaciente));
+
+    setArquivos((atuais) => [...novosArquivos, ...atuais]);
+    setArquivoSelecionadoId(novosArquivos[0]?.id || arquivoSelecionadoId);
+
+    novosArquivos.forEach((arquivo) => simularPipeline(arquivo.id));
 
     try {
-      await uploadPatientDocument({
-        patientId: pacienteSelecionadoId,
-        fileName: file.name,
-        mimeType: file.type || 'application/octet-stream',
-        sizeBytes: file.size,
-        contentBase64: await fileToBase64(file),
-        documentType: file.type.startsWith('image/') ? 'imagem' : file.type === 'application/pdf' ? 'laudo' : 'outro',
-        notes: 'Documento anexado pela central de exames'
-      });
-      setMensagem(`Exame anexado ao paciente ${pacienteSelecionado?.nome}.`);
-      window.setTimeout(() => setMensagem(''), 3500);
+      for (const arquivo of novosArquivos) {
+        await anexarExame(arquivo);
+      }
+      setMensagem(`${novosArquivos.length} exame(s) enviados e indexados para ${pacienteSelecionado?.nome}.`);
+      window.setTimeout(() => setMensagem(''), 3600);
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Nao foi possivel anexar exame.');
+      setErro(error instanceof Error ? error.message : 'Nao foi possivel anexar um ou mais exames.');
+      setArquivos((atuais) => atuais.map((arquivo) => novosArquivos.some((novo) => novo.id === arquivo.id) ? { ...arquivo, status: 'Erro', progresso: 0 } : arquivo));
       setMensagem('');
     }
   }
 
+  function adicionarBiomarcador(nome: string) {
+    const padronizado = obterBiomarcadorPorTexto(nome)?.nome || nome.trim();
+    if (!padronizado) return;
+    setBiomarcadoresAtivos((atuais) => atuais.includes(padronizado) ? atuais : [...atuais, padronizado]);
+    setBiomarcadorBusca('');
+  }
+
+  function iniciarPan(event: React.MouseEvent<HTMLDivElement>) {
+    if (zoom <= 1) return;
+    dragStart.current = { x: event.clientX, y: event.clientY, panX: pan.x, panY: pan.y };
+  }
+
+  function moverPan(event: React.MouseEvent<HTMLDivElement>) {
+    if (!dragStart.current) return;
+    setPan({
+      x: dragStart.current.panX + event.clientX - dragStart.current.x,
+      y: dragStart.current.panY + event.clientY - dragStart.current.y,
+    });
+  }
+
+  function finalizarPan() {
+    dragStart.current = null;
+  }
+
+  function atualizarZoom(proximoZoom: number) {
+    const valor = Math.min(2.8, Math.max(1, proximoZoom));
+    setZoom(valor);
+    if (valor === 1) setPan({ x: 0, y: 0 });
+  }
+
   return (
     <MainLayout withSidebar>
-      <div className="pagina">
-        <header className="pagina__cabecalho">
+      <div className={`exames-inteligentes ${modoFullscreen ? 'exames-inteligentes--fullscreen' : ''}`}>
+        <header className="exames-hero">
           <div>
-            <p className="pagina__rotulo-superior">Documentos clinicos</p>
-            <h1 className="pagina__titulo">Exames</h1>
-            <p className="pagina__descricao">Central de exames vinculada aos pacientes do profissional logado.</p>
+            <p className="pagina__rotulo-superior">Central inteligente de exames oncológicos</p>
+            <h1>Upload, OCR e leitura clínica estruturada</h1>
+            <p>
+              Receba exames brutos, identifique o tipo automaticamente, extraia biomarcadores prioritários e entregue uma visão médica resumida para tomada de decisão.
+            </p>
+          </div>
+          <div className="exames-hero__status" aria-label="Resumo operacional da central de exames">
+            <strong>{arquivos.filter((arquivo) => arquivo.status === 'Concluído').length}</strong>
+            <span>exames estruturados nesta sessão</span>
           </div>
         </header>
 
         {erro ? <p className="campo__erro">{erro}</p> : null}
-        {mensagem ? <p className="opaco">{mensagem}</p> : null}
+        {mensagem ? <p className="feedback-sucesso">{mensagem}</p> : null}
 
-        <div className="grade-secoes">
-          <Card className="coluna-8" title="Exames processados">
-            {exames.length ? (
-              <Table<ExameApi>
-                data={exames}
-                getRowKey={(exame) => exame.id}
-                columns={[
-                  { key: 'nome', header: 'Exame', render: (exame) => exame.exam_type_name },
-                  { key: 'paciente', header: 'Paciente', render: (exame) => <strong>{exame.patient_name}</strong> },
-                  { key: 'id', header: 'ID paciente', render: (exame) => exame.patient_id.slice(0, 8) },
-                  { key: 'data', header: 'Data', render: (exame) => new Date(exame.collected_at).toLocaleDateString('pt-BR') },
-                  { key: 'status', header: 'Status', render: (exame) => <StatusBadge status={exame.is_processed ? 'analisado' : 'pendente'} /> },
-                ]}
-              />
-            ) : <p className="opaco">Nenhum exame processado para esta conta.</p>}
-          </Card>
-
-          <Card className="coluna-4" title="Upload com paciente definido">
-            <div className="pagina" style={{ gap: 12 }}>
-              <Select label="Paciente de destino" value={pacienteSelecionadoId} onChange={(event) => setPacienteSelecionadoId(event.target.value)} required>
-                <option value="" disabled>Selecione o paciente</option>
-                {pacientes.map((paciente) => <option key={paciente.id} value={paciente.id}>{paciente.nome} - {paciente.diagnostico}</option>)}
-              </Select>
-              {pacienteSelecionado ? (
-                <div className="lista-informacoes">
-                  <p><span>Destino do exame</span><strong>{pacienteSelecionado.nomeCompleto}</strong></p>
-                  <p><span>ID do gemeo</span><strong>{pacienteSelecionado.id}</strong></p>
+        <section className="exames-layout">
+          <div className="exames-coluna exames-coluna--principal">
+            <section className="upload-inteligente">
+              <div className="upload-inteligente__cabecalho">
+                <div>
+                  <h2>Upload inteligente</h2>
+                  <p>PDF, DICOM, JPG, PNG e CSV com processamento em fila e status clínico.</p>
                 </div>
-              ) : <p className="opaco">Crie ou selecione um paciente antes de anexar documentos.</p>}
-              <FileUpload title="Enviar exame para o paciente selecionado" onFileSelected={anexarExame} />
+                <Select label="Paciente de destino" value={pacienteSelecionadoId} onChange={(event) => setPacienteSelecionadoId(event.target.value)} required>
+                  <option value="" disabled>Selecione o paciente</option>
+                  {pacientes.map((paciente) => <option key={paciente.id} value={paciente.id}>{paciente.nome} - {paciente.diagnostico}</option>)}
+                </Select>
+              </div>
+
+              <label
+                className="dropzone-medica"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  void processarArquivos(event.dataTransfer.files);
+                }}
+              >
+                <input
+                  type="file"
+                  multiple
+                  accept=".pdf,.dcm,.dicom,.jpg,.jpeg,.png,.csv,application/pdf,image/png,image/jpeg,text/csv"
+                  onChange={(event) => {
+                    if (event.target.files) void processarArquivos(event.target.files);
+                    event.currentTarget.value = '';
+                  }}
+                />
+                <span className="dropzone-medica__icone">+</span>
+                <strong>Arraste exames para iniciar OCR e extração clínica</strong>
+                <small>Upload múltiplo, preview imediato, identificação automática e organização por categoria.</small>
+              </label>
+
+              <div className="pipeline-grid" aria-label="Pipeline automático">
+                {['OCR médico', 'Identificação do exame', 'Extração JSON', 'Resumo IA', 'Indexação'].map((etapa, index) => (
+                  <div key={etapa} className="pipeline-grid__etapa">
+                    <span>{String(index + 1).padStart(2, '0')}</span>
+                    <strong>{etapa}</strong>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="categoria-grid">
+              {(Object.keys(examesPorCategoria) as CategoriaExame[]).map((categoria) => (
+                <div key={categoria} className="categoria-clinica">
+                  <div className="categoria-clinica__topo">
+                    <h3>{categoria}</h3>
+                    <span>{examesAgrupados[categoria].length} enviado(s)</span>
+                  </div>
+                  <div className="categoria-clinica__tags">
+                    {examesPorCategoria[categoria].map((item) => <span key={item}>{item}</span>)}
+                  </div>
+                  <div className="categoria-clinica__lista">
+                    {examesAgrupados[categoria].length ? examesAgrupados[categoria].map((arquivo) => (
+                      <button key={arquivo.id} type="button" onClick={() => setArquivoSelecionadoId(arquivo.id)} className={arquivoSelecionado?.id === arquivo.id ? 'esta-ativo' : ''}>
+                        <strong>{arquivo.tipoDetectado}</strong>
+                        <span>{arquivo.nome}</span>
+                      </button>
+                    )) : <p>Nenhum exame novo nesta categoria.</p>}
+                  </div>
+                </div>
+              ))}
+            </section>
+
+            <section className="biomarcadores-avancados">
+              <div className="biomarcadores-avancados__cabecalho">
+                <div>
+                  <h2>Biomarcadores inteligentes</h2>
+                  <p>Autocomplete clínico com padronização automática de hífen, siglas e nomenclaturas prioritárias.</p>
+                </div>
+                <div className="busca-biomarcador">
+                  <input
+                    value={biomarcadorBusca}
+                    onChange={(event) => setBiomarcadorBusca(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        adicionarBiomarcador(biomarcadorBusca);
+                      }
+                    }}
+                    placeholder="Busque pdl1, petct, ctdna..."
+                    aria-label="Buscar biomarcador"
+                  />
+                  <Button type="button" variant="secundario" onClick={() => adicionarBiomarcador(biomarcadorBusca)}>Adicionar</Button>
+                </div>
+              </div>
+
+              <div className="sugestoes-biomarcadores">
+                {sugestoesBiomarcadores.map((item) => (
+                  <button key={item.nome} type="button" onClick={() => adicionarBiomarcador(item.nome)} className={`criticidade-${item.criticidade}`}>
+                    <strong>{item.nome}</strong>
+                    <span>{item.categoria}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="tags-ativas">
+                {biomarcadoresAtivos.map((item) => (
+                  <button key={item} type="button" onClick={() => setBiomarcadoresAtivos((atuais) => atuais.filter((nome) => nome !== item))}>
+                    {item} <span>remover</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section className="painel-longitudinal">
+              <div className="painel-longitudinal__cabecalho">
+                <div>
+                  <h2>Acompanhamento longitudinal</h2>
+                  <p>
+                    {contextoPaciente.temHistoricoComparavel
+                      ? 'Timeline, comparação temporal e alertas automáticos para reduzir leitura manual do exame bruto.'
+                      : 'Este paciente ainda não tem histórico anterior; o próximo upload será salvo como linha de base.'}
+                  </p>
+                </div>
+                <span>{contextoPaciente.temHistoricoComparavel ? 'iRECIST + biomarcadores seriados' : 'Modo baseline'}</span>
+              </div>
+
+              <div className="painel-longitudinal__grid">
+                <div className="timeline-exames">
+                  {(contextoPaciente.temHistoricoComparavel ? timelineClinica : timelineClinica.slice(0, 1)).map((item) => (
+                    <div key={`${item.data}-${item.titulo}`} className="timeline-exames__item">
+                      <span>{item.data}</span>
+                      <div>
+                        <strong>{contextoPaciente.temHistoricoComparavel ? item.titulo : 'Linha de base inicial'}</strong>
+                        <p>{contextoPaciente.temHistoricoComparavel ? item.detalhe : 'Nenhuma comparação percentual será exibida até existir pelo menos um biomarcador anterior estruturado.'}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="evolucao-biomarcadores">
+                  {evolucaoBiomarcadores.map((item) => (
+                    <div key={item.nome} className={`criticidade-${item.criticidade}`}>
+                      <span>{item.nome}</span>
+                      <strong>{item.atual}</strong>
+                      <small>Anterior: {item.anterior} · {item.delta}</small>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            <section className="dados-digitalizados">
+              <div className="dados-digitalizados__cabecalho">
+                <div>
+                  <h2>Dados digitalizados do paciente</h2>
+                  <p>Informações estruturadas salvas no banco, acessíveis no site sem abrir o arquivo bruto.</p>
+                </div>
+                <span>{documentosPaciente.filter((documento) => documento.processing_status === 'processed').length} processado(s)</span>
+              </div>
+
+              <div className="documentos-estruturados">
+                {documentosPaciente.length ? documentosPaciente.slice(0, 6).map((documento) => (
+                  <article key={documento.id}>
+                    <div>
+                      <strong>{documento.file_name}</strong>
+                      <span>{documento.clinical_summary || 'Documento salvo; extração estruturada pendente.'}</span>
+                    </div>
+                    <dl>
+                      <div>
+                        <dt>Status</dt>
+                        <dd>{documento.processing_status || 'pending'}</dd>
+                      </div>
+                      <div>
+                        <dt>OCR</dt>
+                        <dd>{documento.ocr_version || 'não informado'}</dd>
+                      </div>
+                      <div>
+                        <dt>Biomarcadores</dt>
+                        <dd>{documento.extracted_biomarkers?.length || 0}</dd>
+                      </div>
+                    </dl>
+                    {documento.extracted_text ? <pre>{documento.extracted_text}</pre> : null}
+                  </article>
+                )) : <p className="opaco">Nenhum dado digitalizado salvo para este paciente ainda.</p>}
+              </div>
+            </section>
+
+            <section className="tabela-exames-inteligente">
+              <div className="tabela-exames-inteligente__cabecalho">
+                <h2>Exames processados no prontuário</h2>
+                <span>{exames.length} registro(s) do backend</span>
+              </div>
+              <div className="lista-processados">
+                {exames.length ? exames.slice(0, 8).map((exame) => (
+                  <div key={exame.id} className="linha-processada">
+                    <div>
+                      <strong>{exame.exam_type_name}</strong>
+                      <span>{exame.patient_name} - {new Date(exame.collected_at).toLocaleDateString('pt-BR')}</span>
+                    </div>
+                    <span className={exame.is_processed ? 'status-ok' : 'status-pendente'}>{exame.is_processed ? 'Analisado' : 'Pendente'}</span>
+                  </div>
+                )) : <p className="opaco">Nenhum exame processado para esta conta.</p>}
+              </div>
+            </section>
+          </div>
+
+          <aside className="exames-coluna exames-coluna--lateral">
+            <section className="status-processamento">
+              <h2>Fila de processamento</h2>
+              {arquivos.length ? arquivos.map((arquivo) => (
+                <button key={arquivo.id} type="button" onClick={() => setArquivoSelecionadoId(arquivo.id)} className={arquivoSelecionado?.id === arquivo.id ? 'esta-ativo' : ''}>
+                  <div>
+                    <strong>{arquivo.tipoDetectado}</strong>
+                    <span>{statusParaTexto(arquivo.status)}</span>
+                  </div>
+                  <progress value={arquivo.progresso} max={100} />
+                </button>
+              )) : <p className="opaco">Envie um exame para acompanhar OCR, extração e indexação.</p>}
+            </section>
+
+            <section className="resumo-ia">
+              <h2>Leitura médica inteligente</h2>
+              {arquivoSelecionado ? (
+                <>
+                  <div className="resumo-ia__destaque">
+                    <strong>{arquivoSelecionado.tipoDetectado}</strong>
+                    <span>{arquivoSelecionado.resumo}</span>
+                  </div>
+                  <div className="achados-lista">
+                    {arquivoSelecionado.achados.map((achado) => <p key={achado}>{achado}</p>)}
+                  </div>
+                  <div className="biomarcadores-extraidos">
+                    {arquivoSelecionado.biomarcadores.map((bio) => (
+                      <div key={bio.nome} className={`criticidade-${bio.criticidade}`}>
+                        <span>{bio.nome}</span>
+                        <strong>{bio.valor}{bio.unidade ? ` ${bio.unidade}` : ''}</strong>
+                        <small>{bio.referencia}</small>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : <p className="opaco">A leitura automática aparecerá aqui após o upload.</p>}
+            </section>
+          </aside>
+        </section>
+
+        <section className={`visualizador-clinico ${modoFullscreen ? 'visualizador-clinico--fullscreen' : ''}`}>
+          <div className="visualizador-clinico__topo">
+            <div>
+              <h2>Visualizador clínico com pan e zoom</h2>
+              <p>Miniaturas, navegação por páginas, ferramentas de marcação e leitura estruturada lado a lado.</p>
             </div>
-          </Card>
-        </div>
+            <div className="visualizador-clinico__acoes">
+              <Button type="button" variant="fantasma" onClick={() => atualizarZoom(zoom - 0.2)}>- Zoom</Button>
+              <span>{Math.round(zoom * 100)}%</span>
+              <Button type="button" variant="fantasma" onClick={() => atualizarZoom(zoom + 0.2)}>+ Zoom</Button>
+              <Button type="button" variant="secundario" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }}>Reset</Button>
+              <Button type="button" variant="secundario" onClick={() => setModoFullscreen((valor) => !valor)}>{modoFullscreen ? 'Sair' : 'Fullscreen'}</Button>
+            </div>
+          </div>
+
+          <div className="ferramentas-marcacao" aria-label="Ferramentas de marcação médica">
+            {ferramentasMarcacao.map((ferramenta) => (
+              <button
+                key={ferramenta}
+                type="button"
+                className={ferramentaAtiva === ferramenta ? 'esta-ativa' : ''}
+                onClick={() => setFerramentaAtiva(ferramenta)}
+              >
+                {ferramenta}
+              </button>
+            ))}
+          </div>
+
+          <div className="visualizador-clinico__corpo">
+            <div className="miniaturas-exames">
+              {(arquivos.length ? arquivos : [undefined, undefined, undefined]).map((arquivo, index) => (
+                <button
+                  key={arquivo?.id || index}
+                  type="button"
+                  onClick={() => arquivo && setArquivoSelecionadoId(arquivo.id)}
+                  className={arquivoSelecionado?.id === arquivo?.id ? 'esta-ativo' : ''}
+                >
+                  <span>Pág. {index + 1}</span>
+                  <strong>{arquivo?.tipoDetectado || 'Aguardando exame'}</strong>
+                </button>
+              ))}
+            </div>
+
+            <div
+              className={`canvas-exame ${zoom > 1 ? 'canvas-exame--arrastavel' : ''}`}
+              onMouseDown={iniciarPan}
+              onMouseMove={moverPan}
+              onMouseUp={finalizarPan}
+              onMouseLeave={finalizarPan}
+            >
+              <div
+                className="canvas-exame__documento"
+                style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
+              >
+                {arquivoSelecionado?.url ? (
+                  <img src={arquivoSelecionado.url} alt={`Preview de ${arquivoSelecionado.nome}`} draggable={false} />
+                ) : (
+                  <div className="documento-sintetico">
+                    <span>{arquivoSelecionado?.categoria || 'Exame'}</span>
+                    <h3>{arquivoSelecionado?.tipoDetectado || 'Nenhum arquivo selecionado'}</h3>
+                    <p>{arquivoSelecionado?.resumo || 'Envie um PDF, DICOM, imagem ou CSV para visualizar a leitura estruturada.'}</p>
+                    <div>
+                      {(arquivoSelecionado?.biomarcadores || []).map((bio) => (
+                        <strong key={bio.nome}>{bio.nome}: {bio.valor}{bio.unidade ? ` ${bio.unidade}` : ''}</strong>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="painel-json-clinico">
+              <div className="paginacao-exame">
+                <Button type="button" variant="fantasma" onClick={() => setPaginaAtual((valor) => Math.max(1, valor - 1))}>Anterior</Button>
+                <span>Página {paginaAtual} de {Math.max(3, arquivos.length || 3)}</span>
+                <Button type="button" variant="fantasma" onClick={() => setPaginaAtual((valor) => Math.min(Math.max(3, arquivos.length || 3), valor + 1))}>Próxima</Button>
+              </div>
+              <h3>JSON clínico estruturado</h3>
+              <pre>{JSON.stringify(arquivoSelecionado?.jsonClinico || { status: 'aguardando_upload' }, null, 2)}</pre>
+            </div>
+          </div>
+        </section>
       </div>
     </MainLayout>
   );

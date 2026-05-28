@@ -23,7 +23,14 @@ const documentSchema = z.object({
   mime_type: z.string().min(1),
   size_bytes: z.number().int().nonnegative().default(0),
   content_base64: z.string().min(1),
-  notes: z.string().optional()
+  notes: z.string().optional(),
+  processing_status: z.enum(["pending", "processing", "processed", "error"]).optional(),
+  extracted_text: z.string().optional(),
+  structured_data: z.record(z.any()).optional(),
+  extracted_biomarkers: z.array(z.record(z.any())).optional(),
+  critical_findings: z.array(z.record(z.any())).optional(),
+  clinical_summary: z.string().optional(),
+  ocr_version: z.string().optional()
 });
 
 router.get("/patients", validate({ query: paginationQuery }), index);

@@ -62,8 +62,8 @@ export function Navbar() {
           aria-label="Ir para o painel principal"
         >
           <svg className="barra-navegacao__marca-icone" viewBox="0 0 64 64" aria-hidden="true">
-            <circle cx="32" cy="32" r="30" fill="none" stroke="var(--color-primary)" stroke-width="2" opacity="0.8"/>
-            <circle cx="32" cy="32" r="22" fill="none" stroke="var(--color-primary)" stroke-width="1.5" opacity="0.4"/>
+            <circle cx="32" cy="32" r="30" fill="none" stroke="var(--color-primary)" strokeWidth="2" opacity="0.8"/>
+            <circle cx="32" cy="32" r="22" fill="none" stroke="var(--color-primary)" strokeWidth="1.5" opacity="0.4"/>
             <path d="M32 14 C36 14 38 16 38 19 C38 21 37 23 35 24 C37 25 38 27 38 29 C38 33 36 35 32 35 C28 35 26 33 26 29 C26 27 27 25 29 24 C27 23 26 21 26 19 C26 16 28 14 32 14Z" fill="var(--color-primary)" opacity="0.9"/>
             <rect x="20" y="38" width="24" height="4" rx="2" fill="var(--color-primary)"/>
             <rect x="24" y="42" width="16" height="8" rx="2" fill="var(--color-primary)"/>
