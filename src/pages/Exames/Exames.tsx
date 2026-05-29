@@ -4,11 +4,22 @@ import { Select } from '../../components/Input/Input';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
 import type { DocumentoPacienteApi, ExameApi } from '../../utils/api';
 import { listAllExams, listPatientDocuments, listPatients, uploadPatientDocument } from '../../utils/api';
+import {
+  AVISO_ARQUIVO_INVALIDO,
+  processarDocumentoClinico,
+  type CategoriaClinica,
+  type ProcessamentoProgresso,
+  type CriticidadeClinica,
+  type ProcessamentoClinicoValido,
+  type TipoDocumentoClinico,
+} from '../../utils/clinicalDocument';
 import type { Paciente } from '../../types/paciente';
+import { ClinicalExamSections } from '../../components/ClinicalExamSections/ClinicalExamSections';
+import type { SecaoDigitalizada } from '../../utils/clinicalDocument';
 import './Exames.css';
 
-type CategoriaExame = 'Laboratoriais' | 'Moleculares' | 'Imagem';
-type Criticidade = 'critico' | 'atencao' | 'estavel';
+type CategoriaExame = CategoriaClinica;
+type Criticidade = CriticidadeClinica;
 type StatusProcessamento = 'Fila' | 'OCR' | 'Extração' | 'Revisão' | 'Concluído' | 'Erro';
 
 type BiomarcadorPrioritario = {
@@ -27,6 +38,9 @@ type ArquivoProcessado = {
   nome: string;
   categoria: CategoriaExame;
   tipoDetectado: string;
+  documentType: TipoDocumentoClinico;
+  textoExtraido: string;
+  achadosCriticos: Array<Record<string, unknown>>;
   status: StatusProcessamento;
   progresso: number;
   paciente: string;
@@ -40,6 +54,7 @@ type ArquivoProcessado = {
     criticidade: Criticidade;
   }>;
   jsonClinico: Record<string, unknown>;
+  secoesDigitalizadas: SecaoDigitalizada[];
 };
 
 type ContextoPaciente = {
@@ -58,8 +73,8 @@ const biomarcadoresPrioritarios: BiomarcadorPrioritario[] = [
   { nome: 'PD-L1', aliases: ['pdl1', 'pd l1', 'pd-l1'], categoria: 'Moleculares', criticidade: 'critico', referencia: '> 50% positivo' },
   { nome: 'Linfócitos', aliases: ['linfocitos', 'linfócitos', 'lymphocytes'], categoria: 'Laboratoriais', criticidade: 'critico', unidade: '/mm3', referencia: '> 1000' },
   { nome: 'TMB', aliases: ['tmb', 'carga mutacional tumoral'], categoria: 'Moleculares', criticidade: 'atencao', unidade: 'mut/Mb' },
-  { nome: 'TGO', aliases: ['ast', 'tgo'], categoria: 'Laboratoriais', criticidade: 'atencao', unidade: 'U/L' },
-  { nome: 'TGP', aliases: ['alt', 'tgp'], categoria: 'Laboratoriais', criticidade: 'atencao', unidade: 'U/L' },
+  { nome: 'TGO (AST)', aliases: ['ast', 'tgo'], categoria: 'Laboratoriais', criticidade: 'atencao', unidade: 'U/L' },
+  { nome: 'TGP (ALT)', aliases: ['alt', 'tgp'], categoria: 'Laboratoriais', criticidade: 'atencao', unidade: 'U/L' },
   { nome: 'Bilirrubinas', aliases: ['bilirrubina', 'bilirrubinas'], categoria: 'Laboratoriais', criticidade: 'atencao', unidade: 'mg/dL' },
   { nome: 'Amilase', aliases: ['amilase'], categoria: 'Laboratoriais', criticidade: 'atencao', unidade: 'U/L' },
   { nome: 'Lipase', aliases: ['lipase'], categoria: 'Laboratoriais', criticidade: 'atencao', unidade: 'U/L' },
@@ -67,7 +82,7 @@ const biomarcadoresPrioritarios: BiomarcadorPrioritario[] = [
 ];
 
 const examesPorCategoria: Record<CategoriaExame, string[]> = {
-  Laboratoriais: ['Hemograma completo', 'LDH', 'TGO/TGP', 'Bilirrubinas', 'Amilase', 'Lipase', 'Linfócitos'],
+  Laboratoriais: ['Hemograma completo', 'LDH', 'TGO (AST)/TGP (ALT)', 'Bilirrubinas', 'Amilase', 'Lipase', 'Linfócitos'],
   Moleculares: ['ctDNA', 'TMB', 'Farmacogenômica', 'PD-L1'],
   Imagem: ['Tomografia (TC)', 'PET-CT'],
 };
@@ -185,80 +200,48 @@ function gerarAchadosClinicos(biomarcadores: ArquivoProcessado['biomarcadores'],
   });
 }
 
-function detectarExame(file: File) {
-  const nome = file.name.toLowerCase();
-  const biomarcador = obterBiomarcadorPorTexto(nome);
-
-  if (biomarcador) {
-    return { categoria: biomarcador.categoria, tipo: biomarcador.nome };
-  }
-
-  if (nome.includes('pet') || nome.includes('dicom') || nome.includes('tc') || nome.includes('tomo')) {
-    return { categoria: 'Imagem' as CategoriaExame, tipo: nome.includes('pet') ? 'PET-CT' : 'Tomografia (TC)' };
-  }
-
-  if (nome.includes('pdl') || nome.includes('tmb') || nome.includes('ctdna') || nome.includes('farmaco')) {
-    return { categoria: 'Moleculares' as CategoriaExame, tipo: 'Painel molecular' };
-  }
-
-  return { categoria: 'Laboratoriais' as CategoriaExame, tipo: 'Hemograma completo' };
-}
-
-function gerarBiomarcadores(tipo: string, categoria: CategoriaExame): ArquivoProcessado['biomarcadores'] {
-  const base = biomarcadoresPrioritarios.filter((item) => item.categoria === categoria).slice(0, 4);
-  const reforco = obterBiomarcadorPorTexto(tipo);
-  const lista = reforco ? [reforco, ...base.filter((item) => item.nome !== reforco.nome)] : base;
-
-  return lista.slice(0, 4).map((item, index) => ({
+function criarArquivoProcessado(file: File, paciente: string, contexto: ContextoPaciente, processamento: ProcessamentoClinicoValido): ArquivoProcessado {
+  const biomarcadores = processamento.biomarcadores.map((item) => ({
     nome: item.nome,
-    valor: item.nome === 'PD-L1' ? '>50' : item.nome === 'LDH' ? '318' : item.nome === 'Linfócitos' ? '820' : index === 0 ? 'Detectado' : 'Estável',
-    unidade: item.unidade || (item.nome === 'PD-L1' ? '%' : ''),
-    referencia: item.referencia || 'Conforme laudo',
+    valor: item.valor,
+    unidade: item.unidade,
+    referencia: item.referencia,
     criticidade: item.criticidade,
   }));
-}
-
-function extrairTextoClinicoSimulado(file: File, tipo: string, biomarcadores: ArquivoProcessado['biomarcadores']) {
-  const linhas = [
-    `Arquivo: ${file.name}`,
-    `Tipo identificado: ${tipo}`,
-    `Data de processamento: ${new Date().toLocaleString('pt-BR')}`,
-    'Laboratório: importado por OCR médico simulado',
-    ...biomarcadores.map((bio) => `${bio.nome}: ${bio.valor}${bio.unidade ? ` ${bio.unidade}` : ''} | Referência: ${bio.referencia}`),
-  ];
-
-  return linhas.join('\n');
-}
-
-function criarArquivoProcessado(file: File, paciente: string, contexto: ContextoPaciente): ArquivoProcessado {
-  const detectado = detectarExame(file);
-  const biomarcadores = gerarBiomarcadores(detectado.tipo, detectado.categoria);
   const comparacoes = compararBiomarcadores(biomarcadores, contexto);
   const achados = gerarAchadosClinicos(biomarcadores, contexto);
-  const textoExtraido = extrairTextoClinicoSimulado(file, detectado.tipo, biomarcadores);
+  const achadosCriticos = processamento.criticalFindings.map((achado) => ({
+    descricao: achado.descricao,
+    criticidade: achado.criticidade,
+    origem: achado.origem || processamento.tipoExame,
+  }));
 
   return {
     id: `${file.name}-${file.lastModified}-${crypto.randomUUID()}`,
     file,
     url: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
     nome: file.name,
-    categoria: detectado.categoria,
-    tipoDetectado: detectado.tipo,
+    categoria: processamento.categoria,
+    tipoDetectado: processamento.tipoExame,
+    documentType: processamento.documentType,
+    textoExtraido: processamento.extractedText,
+    achadosCriticos,
     status: 'Fila',
     progresso: 8,
     paciente,
     resumo: comparacoes.length
-      ? `${detectado.tipo} identificado com ${biomarcadores.length} marcador(es) prioritário(s) e ${comparacoes.length} comparação(ões) temporal(is) calculada(s).`
-      : `${detectado.tipo} identificado com ${biomarcadores.length} marcador(es) prioritário(s). Este é o baseline do paciente, sem comparação temporal anterior.`,
-    achados: achados.length ? achados : ['Exame indexado para revisão longitudinal e comparação temporal.'],
+      ? `${processamento.tipoExame} identificado por conteúdo clínico com ${biomarcadores.length} marcador(es) e ${comparacoes.length} comparação(ões) temporal(is) calculada(s).`
+      : processamento.clinicalSummary,
+    achados: achadosCriticos.length ? achadosCriticos.map((achado) => String(achado.descricao)) : achados,
     biomarcadores,
     jsonClinico: {
-      tipoExame: detectado.tipo,
-      categoria: detectado.categoria,
+      ...processamento.structuredData,
+      secoes_digitalizadas: processamento.secoesDigitalizadas,
+      tipoExame: processamento.tipoExame,
+      categoria: processamento.categoria,
       arquivo: file.name,
       dataColeta: new Date().toISOString(),
-      laboratorio: 'Laboratório importado por OCR',
-      textoExtraido,
+      textoExtraido: processamento.extractedText,
       contextoPaciente: {
         temHistoricoAnterior: contexto.temHistoricoComparavel,
         quantidadeDocumentosAntesUpload: contexto.quantidadeDocumentos,
@@ -269,16 +252,21 @@ function criarArquivoProcessado(file: File, paciente: string, contexto: Contexto
         ? ['Comparação temporal permitida por registros anteriores.', 'Valores críticos priorizados para revisão.']
         : ['Primeiro exame estruturado do paciente. Não gerar deltas ou aumentos percentuais.', 'Valores atuais serão usados como linha de base.'],
       biomarcadores: biomarcadores.map(({ nome, valor, unidade, referencia, criticidade }) => ({ nome, valor, unidade, referencia, criticidade })),
-      pipeline: ['ocr_medico', 'classificacao', 'extracao_estruturada', 'resumo_clinico', 'indexacao'],
+      achadosCriticos,
+      sinaisValidacao: processamento.sinaisValidacao,
     },
+    secoesDigitalizadas: processamento.secoesDigitalizadas,
   };
 }
 
-function statusParaTexto(status: StatusProcessamento) {
-  if (status === 'OCR') return 'OCR médico em tempo real';
-  if (status === 'Extração') return 'Extraindo biomarcadores';
+function statusParaTexto(arquivo: ArquivoProcessado) {
+  const { status } = arquivo;
+  if (status === 'Fila') return `${arquivo.tipoDetectado} identificado`;
+  if (status === 'OCR') return arquivo.progresso < 30 ? 'Processando…' : 'OCR concluído';
+  if (status === 'Extração') return 'Extraindo biomarcadores…';
   if (status === 'Revisão') return 'Classificando achados críticos';
   if (status === 'Concluído') return 'Estruturado e indexado';
+  if (status === 'Erro') return '⚠️ Arquivo não reconhecido como exame médico';
   return status;
 }
 
@@ -400,28 +388,21 @@ export function Exames() {
   async function anexarExame(arquivo: ArquivoProcessado) {
     if (!pacienteSelecionadoId) return;
 
-    const textoExtraido = String(arquivo.jsonClinico.textoExtraido || '');
-    const achadosCriticos = arquivo.achados.map((achado) => ({
-      descricao: achado,
-      criticidade: achado.includes('baseline') || achado.includes('Primeiro') ? 'estavel' : 'atencao',
-      origem: arquivo.tipoDetectado,
-    }));
-
     const documento = await uploadPatientDocument({
       patientId: pacienteSelecionadoId,
       fileName: arquivo.file.name,
       mimeType: arquivo.file.type || 'application/octet-stream',
       sizeBytes: arquivo.file.size,
       contentBase64: await fileToBase64(arquivo.file),
-      documentType: arquivo.file.type.startsWith('image/') ? 'imagem' : arquivo.file.type === 'application/pdf' ? 'laudo' : 'laboratorio',
+      documentType: arquivo.documentType,
       notes: 'Documento anexado pela central inteligente de exames',
       processingStatus: 'processed',
-      extractedText: textoExtraido,
+      extractedText: arquivo.textoExtraido,
       structuredData: arquivo.jsonClinico,
       extractedBiomarkers: arquivo.biomarcadores,
-      criticalFindings: achadosCriticos,
+      criticalFindings: arquivo.achadosCriticos,
       clinicalSummary: arquivo.resumo,
-      ocrVersion: 'ocr-medico-simulado-v1',
+      ocrVersion: 'tesseract-por-eng-pdfjs-v1',
     });
 
     setDocumentosPaciente((atuais) => [documento, ...atuais]);
@@ -449,9 +430,40 @@ export function Exames() {
     }
 
     setErro('');
-    setMensagem('Recebendo arquivos e iniciando pipeline clínico...');
+    setMensagem('Validando arquivo...');
 
-    const novosArquivos = Array.from(lista).map((file) => criarArquivoProcessado(file, pacienteSelecionado?.nome || 'Paciente selecionado', contextoPaciente));
+    const resultados = await Promise.all(Array.from(lista).map(async (file) => {
+      const resultado = await processarDocumentoClinico(file, (progresso: ProcessamentoProgresso) => {
+        setMensagem(progresso.mensagem);
+      });
+      return { file, resultado };
+    }));
+
+    const rejeitados = resultados.filter((item) => !item.resultado.valido);
+    rejeitados.forEach(({ file, resultado }) => {
+      if (!resultado.valido) {
+        console.warn('[upload-exames] Arquivo rejeitado', {
+          fileName: file.name,
+          mimeType: resultado.mimeType,
+          extensao: resultado.extensao,
+          motivo: resultado.motivo,
+        });
+      }
+    });
+
+    if (rejeitados.length) {
+      const nomes = rejeitados.map(({ file }) => file.name).join(', ');
+      setErro(`${AVISO_ARQUIVO_INVALIDO}\n\nArquivo(s) rejeitado(s): ${nomes}`);
+    }
+
+    const novosArquivos = resultados.flatMap(({ file, resultado }) =>
+      resultado.valido ? [criarArquivoProcessado(file, pacienteSelecionado?.nome || 'Paciente selecionado', contextoPaciente, resultado)] : []
+    );
+
+    if (!novosArquivos.length) {
+      setMensagem('');
+      return;
+    }
 
     setArquivos((atuais) => [...novosArquivos, ...atuais]);
     setArquivoSelecionadoId(novosArquivos[0]?.id || arquivoSelecionadoId);
@@ -462,7 +474,7 @@ export function Exames() {
       for (const arquivo of novosArquivos) {
         await anexarExame(arquivo);
       }
-      setMensagem(`${novosArquivos.length} exame(s) enviados e indexados para ${pacienteSelecionado?.nome}.`);
+      setMensagem(`${novosArquivos.length} exame(s) validado(s), processado(s) e indexado(s) para ${pacienteSelecionado?.nome}.`);
       window.setTimeout(() => setMensagem(''), 3600);
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Nao foi possivel anexar um ou mais exames.');
@@ -518,7 +530,7 @@ export function Exames() {
           </div>
         </header>
 
-        {erro ? <p className="campo__erro">{erro}</p> : null}
+        {erro ? <p className={erro.startsWith('⚠️') ? 'aviso-arquivo-invalido' : 'campo__erro'}>{erro}</p> : null}
         {mensagem ? <p className="feedback-sucesso">{mensagem}</p> : null}
 
         <section className="exames-layout">
@@ -730,7 +742,7 @@ export function Exames() {
                 <button key={arquivo.id} type="button" onClick={() => setArquivoSelecionadoId(arquivo.id)} className={arquivoSelecionado?.id === arquivo.id ? 'esta-ativo' : ''}>
                   <div>
                     <strong>{arquivo.tipoDetectado}</strong>
-                    <span>{statusParaTexto(arquivo.status)}</span>
+                    <span>{statusParaTexto(arquivo)}</span>
                   </div>
                   <progress value={arquivo.progresso} max={100} />
                 </button>
@@ -745,18 +757,22 @@ export function Exames() {
                     <strong>{arquivoSelecionado.tipoDetectado}</strong>
                     <span>{arquivoSelecionado.resumo}</span>
                   </div>
-                  <div className="achados-lista">
-                    {arquivoSelecionado.achados.map((achado) => <p key={achado}>{achado}</p>)}
-                  </div>
-                  <div className="biomarcadores-extraidos">
-                    {arquivoSelecionado.biomarcadores.map((bio) => (
-                      <div key={bio.nome} className={`criticidade-${bio.criticidade}`}>
-                        <span>{bio.nome}</span>
-                        <strong>{bio.valor}{bio.unidade ? ` ${bio.unidade}` : ''}</strong>
-                        <small>{bio.referencia}</small>
-                      </div>
-                    ))}
-                  </div>
+                  {arquivoSelecionado.jsonClinico.comparacoesTemporais &&
+                  Array.isArray(arquivoSelecionado.jsonClinico.comparacoesTemporais) &&
+                  arquivoSelecionado.jsonClinico.comparacoesTemporais.length > 0 ? (
+                    <div className="achados-lista">
+                      {(arquivoSelecionado.jsonClinico.comparacoesTemporais as Array<{ nome: string; direcao: string; percentual: number; atual: number; anterior: number; unidade?: string }>).map((item) => (
+                        <p key={item.nome}>
+                          {item.nome} {item.direcao} {Math.abs(item.percentual).toFixed(0)}% ({item.anterior} → {item.atual}{item.unidade ? ` ${item.unidade}` : ''})
+                        </p>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="achados-lista">
+                      {arquivoSelecionado.achados.map((achado) => <p key={achado}>{achado}</p>)}
+                    </div>
+                  )}
+                  <ClinicalExamSections secoes={arquivoSelecionado.secoesDigitalizadas} />
                 </>
               ) : <p className="opaco">A leitura automática aparecerá aqui após o upload.</p>}
             </section>

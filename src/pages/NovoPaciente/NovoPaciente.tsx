@@ -7,6 +7,7 @@ import { FileUpload } from '../../components/FileUpload/FileUpload';
 import { Input, Select } from '../../components/Input/Input';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
 import { createPatient, uploadPatientDocument } from '../../utils/api';
+import { AVISO_ARQUIVO_INVALIDO, processarDocumentoClinico, type ProcessamentoClinicoValido } from '../../utils/clinicalDocument';
 
 function fileToBase64(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -34,6 +35,7 @@ export function NovoPaciente() {
   const [linhaTratamento, setLinhaTratamento] = useState('');
   const [biomarcadores, setBiomarcadores] = useState('');
   const [admissao, setAdmissao] = useState('');
+  const [statusProcessamento, setStatusProcessamento] = useState('');
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -41,6 +43,27 @@ export function NovoPaciente() {
     setSalvo(true);
 
     try {
+      let extracaoArquivo: ProcessamentoClinicoValido | null = null;
+      if (arquivo) {
+        setStatusProcessamento('Validando arquivo…');
+        const extracao = await processarDocumentoClinico(arquivo, (progresso) => {
+          setStatusProcessamento(progresso.mensagem);
+        });
+        setStatusProcessamento('');
+        if (!extracao.valido) {
+          console.warn('[cadastro-paciente] Arquivo rejeitado', {
+            fileName: arquivo.name,
+            mimeType: extracao.mimeType,
+            extensao: extracao.extensao,
+            motivo: extracao.motivo,
+          });
+          setErro(`${AVISO_ARQUIVO_INVALIDO}\n\nArquivo rejeitado: ${arquivo.name}`);
+          setSalvo(false);
+          return;
+        }
+        extracaoArquivo = extracao;
+      }
+
       const paciente = await createPatient({
         name: nome,
         birth_date: undefined,
@@ -58,15 +81,22 @@ export function NovoPaciente() {
         }
       });
 
-      if (arquivo) {
+      if (arquivo && extracaoArquivo) {
         await uploadPatientDocument({
           patientId: paciente.id,
           fileName: arquivo.name,
           mimeType: arquivo.type || 'application/octet-stream',
           sizeBytes: arquivo.size,
           contentBase64: await fileToBase64(arquivo),
-          documentType: arquivo.type.startsWith('image/') ? 'imagem' : arquivo.type === 'application/pdf' ? 'laudo' : 'outro',
-          notes: 'Documento anexado no cadastro do paciente'
+          documentType: extracaoArquivo.documentType,
+          notes: 'Documento anexado no cadastro do paciente',
+          processingStatus: 'processed',
+          extractedText: extracaoArquivo.extractedText,
+          structuredData: extracaoArquivo.structuredData,
+          extractedBiomarkers: extracaoArquivo.biomarcadores,
+          criticalFindings: extracaoArquivo.criticalFindings,
+          clinicalSummary: extracaoArquivo.clinicalSummary,
+          ocrVersion: extracaoArquivo.ocrVersion,
         });
       }
 
@@ -74,6 +104,7 @@ export function NovoPaciente() {
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Nao foi possivel salvar o paciente.');
       setSalvo(false);
+      setStatusProcessamento('');
     }
   }
 
@@ -89,7 +120,8 @@ export function NovoPaciente() {
           <Button type="submit" disabled={salvo}>{salvo ? 'Salvando...' : 'Salvar informacao'}</Button>
         </header>
 
-        {erro ? <p className="campo__erro">{erro}</p> : null}
+        {erro ? <p className={erro.startsWith('⚠️') ? 'aviso-arquivo-invalido' : 'campo__erro'}>{erro}</p> : null}
+        {statusProcessamento ? <p className="opaco">{statusProcessamento}</p> : null}
 
         <div className="grade-secoes">
           <Card className="coluna-7" title="Informacoes pessoais">

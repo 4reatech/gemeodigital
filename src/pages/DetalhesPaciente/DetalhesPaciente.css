@@ -47,6 +47,18 @@
   gap: 10px;
 }
 
+.aviso-arquivo-invalido {
+  white-space: pre-line;
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  background: var(--color-icon-warning-bg);
+  color: var(--color-warning);
+  padding: 12px 14px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
 /* Lista de informações clínicas em linhas separadas */
 .lista-informacoes {
   display: grid;
@@ -446,4 +458,62 @@
   .documento-extraido__biomarcadores {
     grid-template-columns: 1fr;
   }
+}
+
+.documento-extraido__baseline {
+  margin-top: 12px;
+  font-size: 0.85rem;
+}
+
+.documento-secoes-exame {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.documento-secao-exame {
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--color-surface, #fff);
+}
+
+.documento-secao-exame header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.documento-secao-exame header span {
+  font-size: 0.8rem;
+  color: var(--color-text-muted, #64748b);
+}
+
+.documento-secao-exame ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.documento-secao-exame li {
+  display: grid;
+  gap: 2px;
+}
+
+.documento-secao-exame li span {
+  font-size: 0.85rem;
+  color: var(--color-text-muted, #64748b);
+}
+
+.documento-secao-exame li strong {
+  font-size: 0.95rem;
+}
+
+.documento-secao-exame li small {
+  font-size: 0.75rem;
+  color: var(--color-text-muted, #64748b);
 }
