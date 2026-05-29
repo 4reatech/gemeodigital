@@ -1,0 +1,127 @@
+.clinical-exam-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.clinical-exam-sections__vazio {
+  color: var(--color-text-muted, #64748b);
+  font-size: 0.9rem;
+}
+
+.clinical-exam-sections__comparacao-cabecalho h4 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.clinical-exam-sections__card {
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--color-surface, #fff);
+}
+
+.clinical-exam-sections__card-header {
+  padding: 12px 14px;
+  background: var(--color-surface-muted, #f8fafc);
+  border-bottom: 1px solid var(--color-border, #e2e8f0);
+}
+
+.clinical-exam-sections__card-header strong {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.clinical-exam-sections__categoria {
+  font-size: 0.75rem;
+  color: var(--color-text-muted, #64748b);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.clinical-exam-sections__table-wrap {
+  overflow-x: auto;
+}
+
+.clinical-exam-sections__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.clinical-exam-sections__table th,
+.clinical-exam-sections__table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-border, #e2e8f0);
+}
+
+.clinical-exam-sections__table th {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted, #64748b);
+  background: #fafbfc;
+}
+
+.clinical-exam-sections__table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.clinical-exam-sections__table tr.linha--critica {
+  background: rgba(220, 38, 38, 0.06);
+}
+
+.celula-valor {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.status-pill--abaixo {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.status-pill--acima {
+  background: #ffedd5;
+  color: #c2410c;
+}
+
+.status-pill--normal {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status-pill--identificado {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.variacao-celula {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.variacao-celula span {
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+.variacao-celula small {
+  font-size: 0.72rem;
+  color: var(--color-text-muted, #64748b);
+}
+
+.variacao--subiu span { color: #c2410c; }
+.variacao--desceu span { color: #15803d; }
+.variacao--estavel span { color: #64748b; }
+.variacao--novo span { color: #3730a3; }

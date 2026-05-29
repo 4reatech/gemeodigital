@@ -43,4 +43,5 @@
   color: var(--color-primary);
   font-size: 0.75rem;
   font-weight: 700;
+  white-space: pre-line;
 }

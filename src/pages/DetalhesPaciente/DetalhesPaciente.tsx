@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ClinicalExamSections } from '../../components/ClinicalExamSections/ClinicalExamSections';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Card } from '../../components/Card/Card';
@@ -13,6 +14,8 @@ import type { DocumentoPacienteApi } from '../../utils/api';
 import { getPatient, listPatientDocuments, uploadPatientDocument } from '../../utils/api';
 import { biomarkerMetrics, createClinicalExam, getLatestBiomarkers } from '../../utils/api';
 import type { BiomarkerSnapshot } from '../../utils/api';
+import { AVISO_ARQUIVO_INVALIDO, processarDocumentoClinico } from '../../utils/clinicalDocument';
+import { compararDocumentoComAnterior, secoesDoDocumento } from '../../utils/examComparison';
 import type { Paciente } from '../../types/paciente';
 import './DetalhesPaciente.css';
 
@@ -40,56 +43,6 @@ function fileToBase64(file: File) {
     reader.onerror = () => reject(new Error('Nao foi possivel ler o arquivo.'));
     reader.readAsDataURL(file);
   });
-}
-
-function gerarExtracaoDocumento(file: File) {
-  const nome = file.name.toLowerCase();
-  const tipoExame = nome.includes('pet') ? 'PET-CT'
-    : nome.includes('tomo') || nome.includes('tc') ? 'Tomografia (TC)'
-      : nome.includes('pdl') || nome.includes('pd-l1') ? 'PD-L1'
-        : nome.includes('ctdna') ? 'ctDNA'
-          : 'Hemograma completo';
-  const categoria = tipoExame === 'PET-CT' || tipoExame === 'Tomografia (TC)' ? 'Imagem'
-    : tipoExame === 'PD-L1' || tipoExame === 'ctDNA' ? 'Molecular'
-      : 'Laboratorial';
-  const biomarcadores = categoria === 'Imagem'
-    ? [{ nome: tipoExame, valor: 'Laudo importado', unidade: '', referencia: 'Revisao radiologica', criticidade: 'estavel' }]
-    : [
-        { nome: 'LDH', valor: '318', unidade: 'U/L', referencia: '< 250', criticidade: 'critico' },
-        { nome: 'Linfocitos', valor: '820', unidade: '/mm3', referencia: '> 1000', criticidade: 'critico' },
-        { nome: 'TGO', valor: 'Estavel', unidade: 'U/L', referencia: 'Conforme laudo', criticidade: 'atencao' },
-      ];
-  const textoExtraido = [
-    `Arquivo: ${file.name}`,
-    `Tipo identificado: ${tipoExame}`,
-    `Categoria: ${categoria}`,
-    `Processado em: ${new Date().toLocaleString('pt-BR')}`,
-    ...biomarcadores.map((item) => `${item.nome}: ${item.valor}${item.unidade ? ` ${item.unidade}` : ''} | Referencia: ${item.referencia}`),
-  ].join('\n');
-
-  const documentType: 'imagem' | 'laboratorio' = categoria === 'Imagem' ? 'imagem' : 'laboratorio';
-
-  return {
-    documentType,
-    processingStatus: 'processed' as const,
-    extractedText: textoExtraido,
-    structuredData: {
-      tipoExame,
-      categoria,
-      arquivo: file.name,
-      textoExtraido,
-      biomarcadores,
-      pipeline: ['ocr_medico', 'classificacao', 'extracao_estruturada', 'indexacao'],
-    },
-    extractedBiomarkers: biomarcadores,
-    criticalFindings: [
-      categoria === 'Imagem'
-        ? { descricao: `${tipoExame} indexado para revisao clinica estruturada.`, criticidade: 'estavel' }
-        : { descricao: 'Dados laboratoriais estruturados e salvos no prontuario do paciente.', criticidade: 'estavel' },
-    ],
-    clinicalSummary: `${tipoExame} digitalizado com ${biomarcadores.length} dado(s) clinico(s) estruturado(s) e salvo no banco do paciente.`,
-    ocrVersion: 'ocr-medico-simulado-v1',
-  };
 }
 
 export function DetalhesPaciente() {
@@ -124,19 +77,50 @@ export function DetalhesPaciente() {
 
   const intensidadeOpcoes = useMemo(() => [1, 2, 3, 4, 5], []);
 
+  const comparacaoExame = useMemo(() => {
+    const doc = documentos.find((documento) => documento.id === documentoSelecionadoId) || documentos[0];
+    if (!doc) return { documentoAnterior: null, linhas: [] };
+    return compararDocumentoComAnterior(doc, documentos);
+  }, [documentos, documentoSelecionadoId]);
+
+  const documentoParaSecoes = documentos.find((documento) => documento.id === documentoSelecionadoId) || documentos[0];
+  const secoesDigitalizadas = secoesDoDocumento(documentoParaSecoes);
+
   async function anexarDocumento(file: File) {
     if (!id) return;
-    setUploadStatus('Enviando documento...');
+    setUploadStatus('Validando arquivo...');
     setErro('');
     try {
-      const extracao = gerarExtracaoDocumento(file);
+      const extracao = await processarDocumentoClinico(file, (progresso) => {
+        setUploadStatus(progresso.mensagem);
+      });
+      if (!extracao.valido) {
+        console.warn('[upload-paciente] Arquivo rejeitado', {
+          fileName: file.name,
+          mimeType: extracao.mimeType,
+          extensao: extracao.extensao,
+          motivo: extracao.motivo,
+        });
+        setErro(`${AVISO_ARQUIVO_INVALIDO}\n\nArquivo rejeitado: ${file.name}`);
+        setUploadStatus('');
+        return;
+      }
+
+      setUploadStatus(`${extracao.tipoExame} identificado. Salvando dados estruturados...`);
       const document = await uploadPatientDocument({
         patientId: id,
         fileName: file.name,
         mimeType: file.type || 'application/octet-stream',
         sizeBytes: file.size,
         contentBase64: await fileToBase64(file),
-        ...extracao,
+        documentType: extracao.documentType,
+        processingStatus: 'processed',
+        extractedText: extracao.extractedText,
+        structuredData: extracao.structuredData,
+        extractedBiomarkers: extracao.biomarcadores,
+        criticalFindings: extracao.criticalFindings,
+        clinicalSummary: extracao.clinicalSummary,
+        ocrVersion: extracao.ocrVersion,
       });
       setDocumentos((atual) => [document, ...atual]);
       setDocumentoSelecionadoId(document.id);
@@ -235,7 +219,7 @@ export function DetalhesPaciente() {
           </div>
         </section>
 
-        {erro ? <p className="campo__erro">{erro}</p> : null}
+        {erro ? <p className={erro.startsWith('⚠️') ? 'aviso-arquivo-invalido' : 'campo__erro'}>{erro}</p> : null}
         {uploadStatus ? <p className="opaco">{uploadStatus}</p> : null}
 
         <Tabs tabs={abas} active={aba} onChange={setAba} />
@@ -264,7 +248,11 @@ export function DetalhesPaciente() {
                 {documentos.map((documento) => (
                   <button key={documento.id} type="button" onClick={() => { setDocumentoSelecionadoId(documento.id); setModalExame(true); }}>
                     <strong>{documento.file_name}</strong>
-                    <span>{new Date(documento.uploaded_at).toLocaleDateString('pt-BR')} - {documento.document_type}</span>
+                    <span>
+                      {new Date(documento.uploaded_at).toLocaleDateString('pt-BR')}
+                      {' — '}
+                      {(documento.structured_data as { tipo_exame?: string } | null)?.tipo_exame || documento.document_type}
+                    </span>
                     <small>{documento.clinical_summary || 'Dados estruturados ainda não disponíveis'}</small>
                   </button>
                 ))}
@@ -383,20 +371,17 @@ export function DetalhesPaciente() {
                   </div>
                 </div>
 
-                {biomarcadoresExtraidos.length ? (
-                  <div className="documento-extraido__secao">
-                    <h4>Biomarcadores estruturados</h4>
-                    <div className="documento-extraido__biomarcadores">
-                      {biomarcadoresExtraidos.map((item, index) => (
-                        <div key={`${String(item.nome || item.name)}-${index}`}>
-                          <span>{String(item.nome || item.name || 'Biomarcador')}</span>
-                          <strong>{String(item.valor || item.value || '-')} {String(item.unidade || item.unit || '')}</strong>
-                          <small>{String(item.referencia || item.reference || item.criticidade || '')}</small>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
+                <div className="documento-extraido__secao">
+                  <h4>Dados digitalizados</h4>
+                  <ClinicalExamSections
+                    secoes={secoesDigitalizadas}
+                    comparacoes={comparacaoExame.linhas}
+                    documentoAnteriorNome={comparacaoExame.documentoAnterior?.file_name || null}
+                  />
+                  {!comparacaoExame.documentoAnterior && secoesDigitalizadas.length ? (
+                    <p className="opaco documento-extraido__baseline">Primeiro exame deste tipo para o paciente — valores servirão de linha de base.</p>
+                  ) : null}
+                </div>
 
                 {achadosExtraidos.length ? (
                   <div className="documento-extraido__secao">
@@ -416,12 +401,6 @@ export function DetalhesPaciente() {
                   </div>
                 ) : null}
 
-                {documentoSelecionado.structured_data ? (
-                  <div className="documento-extraido__secao">
-                    <h4>JSON clínico</h4>
-                    <pre>{JSON.stringify(documentoSelecionado.structured_data, null, 2)}</pre>
-                  </div>
-                ) : null}
               </>
             ) : <p className="opaco">Selecione um documento para ver os dados extraídos.</p>}
           </div>

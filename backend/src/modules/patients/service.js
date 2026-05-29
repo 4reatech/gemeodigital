@@ -1,5 +1,105 @@
 import db from "../../config/db.js";
+import { logger } from "../../config/logger.js";
 import { ApiError } from "../../middleware/errorHandler.js";
+
+const INVALID_MEDICAL_DOCUMENT_MESSAGE = "⚠️ Este arquivo não parece ser um exame médico.\nNenhum dado clínico foi identificado no documento enviado.\nPor favor, envie um exame válido (laboratorial, de imagem ou molecular).";
+const medicalUnitsRegex = /(?:\d+(?:[,.]\d+)?\s*(?:mg\/dL|g\/dL|U\/L|UI\/L|mmol\/L|ng\/mL|pg\/mL|mL\/min|mm3|\/mm3|10\^3\/uL|10\^6\/uL|x10\^3\/uL|x10\^6\/uL|mut\/Mb|cm|mm)\b|\d+(?:[,.]\d+)?\s*%)/i;
+const clinicalTermsRegex = /\b(?:hemograma|laudo|resultado|resultados|patient|paciente|specimen|amostra|coleta|laboratorio|laboratório|hospital|oncologia|biopsia|biópsia|tomografia|pet\s*-?\s*ct|dicom|ressonancia|ressonância|imunohistoquimica|imuno-histoquimica|patologia|hematologia|bioquimica|bioquímica|crm|crf|leucocitos|leucócitos|hemoglobina|hematocrito|plaquetas|linfocitos|linfócitos|neutrofilos|neutrófilos|ldh|tgo|tgp|ast|alt|bilirrubina|amilase|lipase|pd\s*-?\s*l1|ctdna|tmb)\b/i;
+const reportStructureRegex = /(?:crm|crf|cnpj|laborat[óo]rio|hospital|cl[ií]nica|material|m[ée]todo|resultado|refer[êe]ncia|valor\s+de\s+refer[êe]ncia|data\s+da\s+coleta|data\s+do\s+resultado)/i;
+
+function textoLegivel(valor) {
+  const limpo = String(valor || "")
+    .replace(/[^\x20-\x7EÀ-ÿ\n\r]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (limpo.length < 3) return "";
+  const letras = (limpo.match(/[A-Za-zÀ-ÿ]/g) || []).length;
+  if (letras / limpo.length < 0.35) return "";
+  return limpo;
+}
+
+function extrairTextoPdf(buffer) {
+  const textoBruto = buffer.toString("latin1");
+  const partes = [];
+
+  for (const match of textoBruto.matchAll(/\(([^()\\]{2,})\)/g)) {
+    const texto = textoLegivel(match[1].replace(/\\\(|\\\)/g, "").replace(/\\r|\\n/g, " "));
+    if (texto) partes.push(texto);
+  }
+
+  for (const match of textoBruto.matchAll(/<([0-9A-Fa-f\s]{8,})>/g)) {
+    const hex = match[1].replace(/\s/g, "");
+    let decodificado = "";
+    for (let i = 0; i + 1 < hex.length; i += 2) {
+      const code = Number.parseInt(hex.slice(i, i + 2), 16);
+      if (Number.isFinite(code) && ((code >= 32 && code <= 126) || code === 10 || code === 13)) {
+        decodificado += String.fromCharCode(code);
+      }
+    }
+    const texto = textoLegivel(decodificado);
+    if (texto) partes.push(texto);
+  }
+
+  for (const match of textoBruto.matchAll(/\/(?:Title|Subject|Keywords|Author)\s*\(([^)]+)\)/gi)) {
+    const texto = textoLegivel(match[1]);
+    if (texto) partes.push(texto);
+  }
+
+  return [...new Set(partes)].join(" ").trim();
+}
+
+function decodeBase64Sample(content, fileName = "", mimeType = "") {
+  try {
+    const buffer = Buffer.from(content || "", "base64").subarray(0, 2 * 1024 * 1024);
+    const extensao = String(fileName).split(".").pop()?.toLowerCase() || "";
+    const ehPdf = mimeType === "application/pdf" || extensao === "pdf";
+    if (ehPdf) return extrairTextoPdf(buffer);
+    return buffer.toString("utf8");
+  } catch {
+    return "";
+  }
+}
+
+function hasDicomMetadata(input) {
+  try {
+    const bytes = Buffer.from(input.content_base64 || "", "base64");
+    const hasMagic = bytes.length > 132 && bytes.subarray(128, 132).toString("ascii") === "DICM";
+    const hasDicomType = /dicom|dcm/i.test(`${input.mime_type} ${input.file_name}`);
+    return hasMagic && hasDicomType;
+  } catch {
+    return false;
+  }
+}
+
+function validateMedicalDocumentUpload(input) {
+  const decodedText = decodeBase64Sample(input.content_base64, input.file_name, input.mime_type);
+  const searchableText = [
+    input.extracted_text,
+    JSON.stringify(input.structured_data || {}),
+    JSON.stringify(input.extracted_biomarkers || []),
+    JSON.stringify(input.critical_findings || []),
+    decodedText,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const signals = [
+    medicalUnitsRegex.test(searchableText) ? "valores laboratoriais com unidades médicas" : null,
+    clinicalTermsRegex.test(searchableText) ? "termos clínicos reconhecidos" : null,
+    reportStructureRegex.test(searchableText) ? "estrutura de relatório médico" : null,
+    hasDicomMetadata(input) ? "metadados DICOM" : null,
+  ].filter(Boolean);
+
+  if (signals.length) return;
+
+  const reason = "Nenhum valor laboratorial, termo clínico, metadado DICOM ou estrutura de relatório médico foi identificado.";
+  logger.warn("Rejected non-medical patient document upload", {
+    fileName: input.file_name,
+    mimeType: input.mime_type,
+    documentType: input.document_type,
+    reason,
+  });
+  throw new ApiError(400, "INVALID_MEDICAL_DOCUMENT", INVALID_MEDICAL_DOCUMENT_MESSAGE);
+}
 
 export async function listPatients(doctorId, { limit, offset }) {
   const rows = await db("patients").where({ doctor_id: doctorId }).orderBy("created_at", "desc").limit(limit).offset(offset);
@@ -68,6 +168,7 @@ export async function listPatientDocuments(doctorId, patientId) {
 
 export async function createPatientDocument(doctorId, patientId, input) {
   await getPatient(doctorId, patientId);
+  validateMedicalDocumentUpload(input);
   const [document] = await db("patient_documents")
     .insert({
       patient_id: patientId,

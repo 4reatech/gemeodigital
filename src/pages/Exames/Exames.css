@@ -55,6 +55,18 @@
   line-height: 1.35;
 }
 
+.aviso-arquivo-invalido {
+  white-space: pre-line;
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-sm);
+  background: var(--color-icon-warning-bg);
+  color: var(--color-warning);
+  padding: 12px 14px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
 .exames-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(320px, 390px);
