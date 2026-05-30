@@ -48,7 +48,23 @@
 }
 
 .janela-modal:has(.visualizador-exame) {
-  width: min(1280px, 100%);
+  width: min(96vw, 1320px);
+  max-height: min(94vh, 920px);
+  display: flex;
+  flex-direction: column;
+}
+
+.janela-modal:has(.visualizador-exame) .janela-modal__corpo {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.janela-modal:has(.visualizador-exame) .visualizador-exame {
+  flex: 1;
+  min-height: 0;
 }
 
 .janela-modal:focus-visible {

@@ -23,7 +23,40 @@
 /* Cores do avatar por status clínico */
 .heroi-paciente__avatar--critico { background: var(--color-icon-critical-bg); color: var(--color-critical); }
 .heroi-paciente__avatar--atencao { background: var(--color-icon-warning-bg); color: var(--color-warning); }
-.heroi-paciente__avatar--estavel { background: var(--color-icon-success-bg); color: var(--color-success); }
+.heroi-paciente__avatar--monitoramento { background: #e8f1ff; color: #2563eb; }
+.heroi-paciente__avatar--risco-biologico { background: #fff1e6; color: #c2410c; }
+.heroi-paciente__avatar--sem-dados { background: #eef1f5; color: #64748b; }
+
+.documento-alerta {
+  display: block;
+  margin-top: 0.25rem;
+  font-style: normal;
+  font-size: 0.78rem;
+  color: var(--color-critical);
+  font-weight: 700;
+}
+
+.biomarcadores-selecao {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.5rem;
+}
+
+.biomarcadores-selecao label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border: 1px solid var(--color-border, #d8dee9);
+  border-radius: 8px;
+  padding: 0.45rem 0.55rem;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.biomarcadores-selecao label.esta-selecionado {
+  border-color: var(--color-info, #2563eb);
+  background: #eef4ff;
+}
 
 /* Bloco de informações textuais do herói */
 .heroi-paciente__informacoes {
@@ -155,16 +188,32 @@
   cursor: not-allowed;
 }
 
-/* Visualizador de exames — lista lateral e painel de prévia */
+/* Visualizador de exames — seletor horizontal + viewer em largura total */
 .visualizador-exame {
-  display: grid;
-  grid-template-columns: 230px minmax(360px, 1fr) minmax(320px, 0.9fr);
-  gap: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  min-height: min(72vh, 780px);
 }
 
 .visualizador-exame__lista {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 10px;
+  flex-shrink: 0;
+}
+
+.visualizador-exame__lista button {
+  flex: 1 1 200px;
+  max-width: 320px;
+  min-height: auto;
+}
+
+.visualizador-exame > .visualizador-clinico-duplo,
+.visualizador-exame > p.opaco {
+  flex: 1;
+  min-height: min(68vh, 720px);
 }
 
 /* Prévia do exame selecionado */

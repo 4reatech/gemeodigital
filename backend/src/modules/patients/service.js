@@ -1,6 +1,8 @@
 import db from "../../config/db.js";
 import { logger } from "../../config/logger.js";
 import { ApiError } from "../../middleware/errorHandler.js";
+import { classificarExameMedico, deveRejeitarUpload } from "../documents/medicalExamClassifier.js";
+import { sincronizarDocumentoComPipeline } from "../documents/documentSync.js";
 
 const INVALID_MEDICAL_DOCUMENT_MESSAGE = "⚠️ Este arquivo não parece ser um exame médico.\nNenhum dado clínico foi identificado no documento enviado.\nPor favor, envie um exame válido (laboratorial, de imagem ou molecular).";
 const medicalUnitsRegex = /(?:\d+(?:[,.]\d+)?\s*(?:mg\/dL|g\/dL|U\/L|UI\/L|mmol\/L|ng\/mL|pg\/mL|mL\/min|mm3|\/mm3|10\^3\/uL|10\^6\/uL|x10\^3\/uL|x10\^6\/uL|mut\/Mb|cm|mm)\b|\d+(?:[,.]\d+)?\s*%)/i;
@@ -71,8 +73,9 @@ function hasDicomMetadata(input) {
   }
 }
 
-function validateMedicalDocumentUpload(input) {
+async function validateMedicalDocumentUpload(input) {
   const decodedText = decodeBase64Sample(input.content_base64, input.file_name, input.mime_type);
+  const extensao = String(input.file_name).split(".").pop()?.toLowerCase() || "";
   const searchableText = [
     input.extracted_text,
     JSON.stringify(input.structured_data || {}),
@@ -82,6 +85,7 @@ function validateMedicalDocumentUpload(input) {
   ]
     .filter(Boolean)
     .join(" ");
+
   const signals = [
     medicalUnitsRegex.test(searchableText) ? "valores laboratoriais com unidades médicas" : null,
     clinicalTermsRegex.test(searchableText) ? "termos clínicos reconhecidos" : null,
@@ -89,14 +93,28 @@ function validateMedicalDocumentUpload(input) {
     hasDicomMetadata(input) ? "metadados DICOM" : null,
   ].filter(Boolean);
 
-  if (signals.length) return;
+  if (signals.length >= 2) return;
 
-  const reason = "Nenhum valor laboratorial, termo clínico, metadado DICOM ou estrutura de relatório médico foi identificado.";
+  const sinaisCliente = input.structured_data?.sinais_validacao;
+  const classificacao = await classificarExameMedico({
+    fileName: input.file_name,
+    mimeType: input.mime_type,
+    extensao,
+    extractedText: searchableText,
+    dicom: hasDicomMetadata(input),
+    sinaisValidacao: Array.isArray(sinaisCliente) ? sinaisCliente : signals,
+    biomarcadores: input.extracted_biomarkers,
+    structuredData: input.structured_data,
+  });
+
+  if (!deveRejeitarUpload(classificacao)) return;
+
   logger.warn("Rejected non-medical patient document upload", {
     fileName: input.file_name,
     mimeType: input.mime_type,
     documentType: input.document_type,
-    reason,
+    agente: classificacao.agente,
+    motivo: classificacao.motivo,
   });
   throw new ApiError(400, "INVALID_MEDICAL_DOCUMENT", INVALID_MEDICAL_DOCUMENT_MESSAGE);
 }
@@ -168,7 +186,7 @@ export async function listPatientDocuments(doctorId, patientId) {
 
 export async function createPatientDocument(doctorId, patientId, input) {
   await getPatient(doctorId, patientId);
-  validateMedicalDocumentUpload(input);
+  await validateMedicalDocumentUpload(input);
   const [document] = await db("patient_documents")
     .insert({
       patient_id: patientId,
@@ -209,6 +227,13 @@ export async function createPatientDocument(doctorId, patientId, input) {
       "created_at",
       "updated_at"
     ]);
+  if (input.processing_status === "processed" && input.extracted_biomarkers?.length) {
+    try {
+      await sincronizarDocumentoComPipeline(patientId, input);
+    } catch (erro) {
+      logger.warn("Failed to sync document to exam pipeline", { patientId, error: erro.message });
+    }
+  }
   return document;
 }
 

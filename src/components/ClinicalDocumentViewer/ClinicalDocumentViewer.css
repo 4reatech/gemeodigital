@@ -1,0 +1,209 @@
+.visualizador-clinico-duplo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem;
+  width: 100%;
+  min-height: min(68vh, 720px);
+  height: 100%;
+  align-items: stretch;
+}
+
+.visualizador-clinico-duplo__meta-grid {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.85rem 1.1rem 0;
+}
+
+.visualizador-clinico-duplo__meta-linha {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.visualizador-clinico-duplo__meta-linha span {
+  opacity: 0.72;
+}
+
+.visualizador-clinico-duplo__resumo {
+  padding: 0.75rem 1.1rem 0;
+  margin: 0;
+  line-height: 1.45;
+  font-size: 0.88rem;
+  color: var(--color-muted, #5c6570);
+}
+
+.visualizador-clinico-duplo__tabela-bio {
+  margin: 0.85rem 1.1rem 0;
+  border: 1px solid var(--cor-borda, #d8dee9);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.visualizador-clinico-duplo__tabela-cabecalho,
+.visualizador-clinico-duplo__tabela-linha {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.86rem;
+  align-items: center;
+}
+
+.visualizador-clinico-duplo__tabela-cabecalho {
+  background: #eef2f7;
+  font-weight: 600;
+}
+
+.visualizador-clinico-duplo__tabela-linha {
+  border-top: 1px solid var(--cor-borda, #e8ecf1);
+}
+
+.visualizador-clinico-duplo__tabela-linha:nth-child(even) {
+  background: #fafbfc;
+}
+
+.visualizador-clinico-duplo__valor--abaixo {
+  color: #c62828;
+}
+
+.visualizador-clinico-duplo__valor--acima {
+  color: #e65100;
+}
+
+.visualizador-clinico-duplo__imagem-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  border: 0;
+  background: transparent;
+  padding: 0.5rem;
+  cursor: zoom-in;
+}
+
+.visualizador-clinico-duplo__nome-arquivo {
+  font-size: 0.78rem;
+  opacity: 0.75;
+  max-width: 55%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.visualizador-clinico-duplo__modal {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(10, 15, 25, 0.88);
+  display: flex;
+  flex-direction: column;
+}
+
+.visualizador-clinico-duplo__modal-barra {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  color: #fff;
+}
+
+.visualizador-clinico-duplo__modal-barra button {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: transparent;
+  color: #fff;
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem;
+  cursor: pointer;
+}
+
+.visualizador-clinico-duplo__modal-corpo {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  cursor: zoom-out;
+}
+
+.visualizador-clinico-duplo__modal-corpo img {
+  max-width: min(95vw, 1200px);
+  transform-origin: center center;
+  transition: transform 0.15s ease;
+  cursor: default;
+}
+
+.visualizador-clinico-duplo__arquivo,
+.visualizador-clinico-duplo__metadados {
+  border: 1px solid var(--cor-borda, #d8dee9);
+  border-radius: 12px;
+  background: var(--cor-superficie, #fff);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.visualizador-clinico-duplo__arquivo header,
+.visualizador-clinico-duplo__metadados header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--cor-borda, #d8dee9);
+  flex-shrink: 0;
+}
+
+.visualizador-clinico-duplo__metadados {
+  overflow: auto;
+}
+
+.visualizador-clinico-duplo__viewport {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  background: #f4f6f8;
+  min-height: 280px;
+}
+
+.visualizador-clinico-duplo__imagem {
+  display: block;
+  max-width: 100%;
+  max-height: min(62vh, 640px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  margin: 0 auto;
+}
+
+.visualizador-clinico-duplo__pdf {
+  width: 100%;
+  flex: 1;
+  min-height: 420px;
+  border: 0;
+  background: #fff;
+}
+
+.visualizador-clinico-duplo__texto-extraido {
+  margin: 0.85rem 1.1rem 0.75rem;
+}
+
+.visualizador-clinico-duplo__texto-extraido pre {
+  max-height: 160px;
+  overflow: auto;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 960px) {
+  .visualizador-clinico-duplo {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+}

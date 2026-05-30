@@ -135,7 +135,7 @@ async function latestPreviousLDH(patientId, examId, fallback) {
     .where("e.patient_id", patientId)
     .whereNot("e.id", examId)
     .whereIn("et.code", ["ldh", "hemograma", "laboratorio_externo"])
-    .whereRaw("(e.values ? 'ldh')")
+    .whereRaw("e.values::text ilike ?", ['%"ldh"%'])
     .orderBy("e.collected_at", "desc")
     .select("e.values", "e.collected_at")
     .first();

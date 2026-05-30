@@ -742,6 +742,14 @@
   transform-origin: center center;
 }
 
+.canvas-exame__documento .canvas-exame__pdf,
+.canvas-exame__documento iframe {
+  width: 100%;
+  min-height: 480px;
+  border: 0;
+  background: #fff;
+}
+
 .canvas-exame__documento img {
   max-width: 100%;
   max-height: 520px;

@@ -1,3 +1,6 @@
+import { arquivoExameSuportado, ehDocxExame, extensaoArquivoNome } from '../constants/examFileFormats';
+import { classifyMedicalExam, type ClassificacaoExameMedicoApi } from './api';
+import { extrairBiomarcadoresLaudo, extrairMetadadosLaudo, extrairValorProximoAlias, normalizarTextoLaudo, resumoClinicoLimpo } from './labReportParser';
 import { CATALOGO_EXAMES } from './examCatalog';
 
 export const AVISO_ARQUIVO_INVALIDO = `⚠️ Este arquivo não parece ser um exame médico.
@@ -87,7 +90,7 @@ type TextoExtraido = {
   paginasOcr?: number;
 };
 
-const OCR_VERSION = 'tesseract-por-eng-pdfjs-v1';
+const OCR_VERSION = 'pdfjs-text-tesseract-por-eng-v2';
 
 type ClassificacaoExame = {
   tipoExame: string;
@@ -133,7 +136,15 @@ const definicoesBiomarcadores: DefinicaoBiomarcador[] = [
 ];
 
 function extensaoArquivo(file: File) {
-  return file.name.split('.').pop()?.toLowerCase() || '';
+  return extensaoArquivoNome(file.name);
+}
+
+function extrairTextoDocx(bytes: Uint8Array) {
+  const bruto = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
+  const fragmentos = Array.from(bruto.matchAll(/<w:t[^>]*>([^<]+)<\/w:t>/g))
+    .map((match) => textoLegivel(match[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')))
+    .filter(Boolean);
+  return limparTextoExtraido(fragmentos.join(' '));
 }
 
 function normalizarTexto(valor: string) {
@@ -309,13 +320,32 @@ async function extrairTextoArquivo(
     };
   }
 
-  if (file.type.startsWith('image/')) {
+  if (file.type.startsWith('image/') || ['tif', 'tiff', 'bmp', 'webp', 'gif'].includes(extensao)) {
     const { texto, fonte, paginasOcr } = await aplicarOcrSeNecessario(file, '', 'imagem', onProgress);
     return { texto, dicom: false, extensao, fonte, paginasOcr };
   }
 
+  if (ehDocxExame(file) || extensao === 'docx' || extensao === 'doc') {
+    const textoDocx = extrairTextoDocx(bytes);
+    if (textoClinicoSuficiente(textoDocx)) {
+      return { texto: textoDocx, dicom: false, extensao, fonte: 'nativo' };
+    }
+    return { texto: textoDocx, dicom: false, extensao, fonte: 'nativo' };
+  }
+
   if (ehPdf) {
-    const textoNativo = extrairTextoPdf(bytes);
+    let textoNativo = '';
+    try {
+      const { extrairTextoPdfNativo } = await import('./medicalOcr');
+      const resultadoPdf = await extrairTextoPdfNativo(file, mapProgressoOcr(onProgress));
+      textoNativo = resultadoPdf.texto;
+    } catch (erro) {
+      console.warn('[clinical-document] Falha na camada de texto do PDF; tentando extração legada', {
+        fileName: file.name,
+        erro: erro instanceof Error ? erro.message : erro,
+      });
+      textoNativo = extrairTextoPdf(bytes);
+    }
     const { texto, fonte, paginasOcr } = await aplicarOcrSeNecessario(file, textoNativo, 'pdf', onProgress);
     return { texto, dicom: false, extensao, fonte, paginasOcr };
   }
@@ -377,7 +407,7 @@ function arquivoMedicoValido(texto: string, dicom: boolean, fonte: FonteTexto) {
   if (dicom) return true;
   if (!textoClinicoSuficiente(texto)) return false;
   const fortes = contagemSinaisFortes(texto, dicom);
-  if (fonte === 'ocr' || fonte === 'misto') return fortes >= 2;
+  if (fonte === 'ocr' || fonte === 'misto') return fortes >= 1;
   return fortes >= 1;
 }
 
@@ -503,14 +533,80 @@ function statusBiomarcador(valor: number | null, definicao: DefinicaoBiomarcador
 }
 
 function valorProximoAoAlias(texto: string, aliases: string[]) {
-  const aliasPattern = aliases.map(escaparRegex).join('|');
-  const padrao = new RegExp(`(?:${aliasPattern})[^\\n\\r\\d<>]{0,45}([<>]?\\s*\\d+(?:[,.]\\d+)?)\\s*([a-zA-ZÀ-ÿ/%0-9^]+(?:/[a-zA-ZÀ-ÿ0-9]+)?)?`, 'i');
-  const match = texto.match(padrao);
-  if (!match) return null;
-  return {
-    valor: match[1].replace(/\s+/g, ''),
-    unidade: match[2] || '',
-  };
+  const def = definicoesBiomarcadores.find((d) => d.aliases.some((a) => aliases.includes(a)));
+  const extraido = extrairValorProximoAlias(texto, aliases, {
+    unidadePadrao: def?.unidade,
+    escalaMil: ['Leucócitos', 'Neutrófilos', 'Linfócitos', 'Plaquetas'].includes(def?.nome || ''),
+  });
+  if (!extraido) return null;
+  return { valor: extraido.valor, unidade: extraido.unidade, referencia: extraido.referencia };
+}
+
+function extrairBiomarcadoresEstruturados(texto: string) {
+  const parseados = extrairBiomarcadoresLaudo(texto);
+  if (!parseados.length) return null;
+
+  return parseados.map((item) => {
+    const definicao = definicoesBiomarcadores.find((d) => d.nome === item.nome);
+    const numero = item.valorNumerico;
+    const statusParser = item.status as BiomarcadorClinico['status'] | undefined;
+    const status = statusParser && statusParser !== 'IDENTIFICADO'
+      ? { status: statusParser, critico: statusParser !== 'NORMAL' && (definicao?.criticidade !== 'estavel') }
+      : definicao
+        ? statusBiomarcador(numero, definicao)
+        : { status: 'IDENTIFICADO' as const, critico: false };
+    return {
+      nome: item.nome,
+      valor: item.valor,
+      unidade: item.unidade || definicao?.unidade || '',
+      referencia: item.referencia || definicao?.referencia || 'Conforme laudo',
+      criticidade: definicao?.criticidade || 'atencao',
+      referencia_min: definicao?.referenciaMin,
+      referencia_max: definicao?.referenciaMax,
+      status: status.status,
+      critico: status.critico,
+    } satisfies BiomarcadorClinico;
+  });
+}
+
+function categoriaAgente(categoria?: string | null): CategoriaClinica | null {
+  if (!categoria) return null;
+  const normalizada = normalizarTexto(categoria);
+  if (normalizada.includes('imagem')) return 'Imagem';
+  if (normalizada.includes('molecular')) return 'Moleculares';
+  if (normalizada.includes('laborator')) return 'Laboratoriais';
+  return null;
+}
+
+function classificacaoDoAgente(classificacao?: ClassificacaoExameMedicoApi | null): ClassificacaoExame | null {
+  if (!classificacao?.ehExameMedico || !classificacao.tipoExame) return null;
+  const categoria = categoriaAgente(classificacao.categoria);
+  if (!categoria) return null;
+  return { tipoExame: classificacao.tipoExame, categoria };
+}
+
+function biomarcadoresDoAgente(classificacao?: ClassificacaoExameMedicoApi | null): BiomarcadorClinico[] {
+  if (!classificacao?.ehExameMedico || !Array.isArray(classificacao.biomarcadores)) return [];
+
+  const biomarcadores: BiomarcadorClinico[] = [];
+  for (const item of classificacao.biomarcadores) {
+    const nome = String(item.nome || '').trim();
+    const valor = String(item.valor || '').trim();
+    if (!nome || !valor) continue;
+    const status = item.status || 'IDENTIFICADO';
+    biomarcadores.push({
+      nome,
+      valor,
+      unidade: item.unidade || '',
+      referencia: item.referencia || 'Conforme laudo',
+      criticidade: (item.criticidade as CriticidadeClinica) || (status === 'NORMAL' ? 'estavel' : 'atencao'),
+      referencia_min: item.referencia_min,
+      referencia_max: item.referencia_max,
+      status,
+      critico: item.critico ?? (status === 'ABAIXO' || status === 'ACIMA'),
+    });
+  }
+  return biomarcadores;
 }
 
 function extrairBiomarcadores(texto: string, classificacao: ClassificacaoExame, dicom: boolean): BiomarcadorClinico[] {
@@ -530,6 +626,9 @@ function extrairBiomarcadores(texto: string, classificacao: ClassificacaoExame, 
   }
 
   const normalizado = normalizarTexto(texto);
+  const estruturados = extrairBiomarcadoresEstruturados(texto);
+  if (estruturados?.length) return estruturados;
+
   const biomarcadores = definicoesBiomarcadores.flatMap((definicao) => {
     const detectado = definicao.aliases.some((alias) => contemTermoClinico(normalizado, alias));
     if (!detectado) return [];
@@ -543,7 +642,7 @@ function extrairBiomarcadores(texto: string, classificacao: ClassificacaoExame, 
       nome: definicao.nome,
       valor,
       unidade: extraido?.unidade || definicao.unidade || '',
-      referencia: definicao.referencia || 'Conforme laudo',
+      referencia: extraido?.referencia || definicao.referencia || 'Conforme laudo',
       criticidade: definicao.criticidade,
       referencia_min: definicao.referenciaMin,
       referencia_max: definicao.referenciaMax,
@@ -566,12 +665,13 @@ function extrairBiomarcadores(texto: string, classificacao: ClassificacaoExame, 
 }
 
 function extrairData(texto: string) {
-  return texto.match(/\b(\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})\b/)?.[1] || null;
+  const meta = extrairMetadadosLaudo(texto);
+  return meta.dataColeta || meta.dataResultado || texto.match(/\b(\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})\b/)?.[1] || null;
 }
 
 function extrairLaboratorio(texto: string) {
-  const match = texto.match(/(?:laborat[óo]rio|hospital|cl[ií]nica)\s*[:\-]?\s*([A-ZÀ-ÿ0-9 .&-]{3,80})/i);
-  return match?.[1]?.trim() || null;
+  const meta = extrairMetadadosLaudo(texto);
+  return meta.laboratorio || texto.match(/(?:laborat[óo]rio|hospital|cl[ií]nica)\s*[:\-]?\s*([A-ZÀ-ÿ0-9 .&-]{3,80})/i)?.[1]?.trim() || null;
 }
 
 function gerarAchadosCriticos(biomarcadores: BiomarcadorClinico[], classificacao: ClassificacaoExame): AchadoClinico[] {
@@ -636,12 +736,12 @@ function digitalizarSecoesExame(
 
   const secoes: SecaoDigitalizada[] = [];
 
-  const itensHemograma = bio(['Hemoglobina', 'Leucócitos', 'Neutrófilos', 'Linfócitos', 'Plaquetas']).map(itemDeBiomarcador);
+  const itensHemograma = bio(['Hemoglobina', 'Leucócitos', 'Neutrófilos', 'Neutrófilos (abs.)', 'Linfócitos', 'Linfócitos (abs.)', 'Plaquetas']).map(itemDeBiomarcador);
   if (itensHemograma.length >= 2 || termo(['hemograma', 'cbc', 'complete blood count'])) {
     secoes.push(secaoPorCodigo('hemograma_completo', 'Hemograma completo', 'Laboratorial', itensHemograma));
   }
 
-  const itensLinf = bio(['Linfócitos']).map(itemDeBiomarcador);
+  const itensLinf = bio(['Linfócitos', 'Linfócitos (abs.)']).map(itemDeBiomarcador);
   if (itensLinf.length && !secoes.some((s) => s.codigo === 'hemograma_completo')) {
     secoes.push(secaoPorCodigo('linfocitos', 'Linfócitos (contagem isolada)', 'Laboratorial', itensLinf));
   } else if (itensLinf.length && termo(['linfocitos isolad', 'contagem de linfocitos'])) {
@@ -726,72 +826,162 @@ function gerarResumo(classificacao: ClassificacaoExame, biomarcadores: Biomarcad
   return `${classificacao.tipoExame} identificado com ${biomarcadores.length} dado(s) clínico(s) estruturado(s), sem achado crítico automático.`;
 }
 
+async function validarComAgente(
+  file: File,
+  extracao: TextoExtraido,
+  sinais: string[],
+  biomarcadoresParciais: BiomarcadorClinico[] = [],
+) {
+  try {
+    return await classifyMedicalExam({
+      fileName: file.name,
+      mimeType: file.type || 'application/octet-stream',
+      extensao: extracao.extensao,
+      extractedText: extracao.texto,
+      dicom: extracao.dicom,
+      fonteTexto: extracao.fonte,
+      sinaisValidacao: sinais,
+      biomarcadores: biomarcadoresParciais,
+    });
+  } catch (erro) {
+    console.warn('[clinical-document] Agente de classificação indisponível', erro);
+    return null;
+  }
+}
+
 export async function processarDocumentoClinico(
   file: File,
   onProgress?: (progresso: ProcessamentoProgresso) => void,
 ): Promise<ProcessamentoClinicoValido | ProcessamentoClinicoInvalido> {
+
+  if (!arquivoExameSuportado(file)) {
+    return {
+      valido: false,
+      aviso: AVISO_ARQUIVO_INVALIDO,
+      motivo: 'Formato de arquivo não suportado. Envie PDF, imagem (JPG/PNG/TIFF), DICOM, DOCX ou CSV de laudo.',
+      mimeType: file.type || 'application/octet-stream',
+      extensao: extensaoArquivo(file),
+      extractedText: '',
+    };
+  }
+
   const extracao = await extrairTextoArquivo(file, onProgress);
 
   onProgress?.({ etapa: 'validacao', mensagem: 'Validando arquivo…' });
 
-  const sinais = sinaisDeArquivoMedico(file, extracao.texto, extracao.dicom, extracao.fonte);
+  let sinais = sinaisDeArquivoMedico(file, extracao.texto, extracao.dicom, extracao.fonte);
   if (extracao.fonte === 'ocr' || extracao.fonte === 'misto') {
     sinais.push('texto obtido por OCR médico (Tesseract)');
   }
 
+  const classificacaoLocal = classificarExame(extracao.texto, extracao.dicom);
+  const biomarcadoresLocais = extrairBiomarcadores(extracao.texto, classificacaoLocal, extracao.dicom);
+
+  onProgress?.({ etapa: 'validacao', mensagem: 'Agente local/Ollama interpretando conteúdo clínico…' });
+  const classificacaoAgente = await validarComAgente(file, extracao, sinais, biomarcadoresLocais);
+  const biomarcadoresAgente = biomarcadoresDoAgente(classificacaoAgente);
+
   if (!sinais.length) {
-    const motivoPdf = (file.type === 'application/pdf' || extracao.extensao === 'pdf') && !textoClinicoSuficiente(extracao.texto)
-      ? 'Texto clínico insuficiente após OCR (PDF possivelmente em branco, ilegível ou corrompido).'
-      : file.type.startsWith('image/')
-        ? 'Imagem sem conteúdo clínico legível após OCR.'
-        : 'Nenhum valor laboratorial, termo clínico, metadado DICOM ou estrutura de relatório médico foi identificado.';
+    const rejeitar = classificacaoAgente
+      ? !classificacaoAgente.ehExameMedico && classificacaoAgente.confianca >= 0.55
+      : !extracao.dicom && !textoClinicoSuficiente(extracao.texto);
 
-    console.warn('[clinical-document] Arquivo rejeitado na validação', {
-      fileName: file.name,
-      mimeType: file.type || 'application/octet-stream',
-      extensao: extracao.extensao,
-      motivo: motivoPdf,
-      textoExtraidoChars: extracao.texto.length,
-    });
+    if (rejeitar) {
+      const motivoPdf = classificacaoAgente?.motivo || ((file.type === 'application/pdf' || extracao.extensao === 'pdf') && !textoClinicoSuficiente(extracao.texto)
+        ? 'Texto clínico insuficiente após OCR (PDF possivelmente em branco, ilegível ou corrompido).'
+        : file.type.startsWith('image/')
+          ? 'Imagem sem conteúdo clínico legível após OCR.'
+          : 'Nenhum valor laboratorial, termo clínico, metadado DICOM ou estrutura de relatório médico foi identificado.');
 
-    return {
-      valido: false,
-      aviso: AVISO_ARQUIVO_INVALIDO,
-      motivo: motivoPdf,
-      mimeType: file.type || 'application/octet-stream',
-      extensao: extracao.extensao,
-      extractedText: extracao.texto,
-    };
+      console.warn('[clinical-document] Arquivo rejeitado na validação', {
+        fileName: file.name,
+        mimeType: file.type || 'application/octet-stream',
+        extensao: extracao.extensao,
+        motivo: motivoPdf,
+        agente: classificacaoAgente?.agente,
+        textoExtraidoChars: extracao.texto.length,
+      });
+
+      return {
+        valido: false,
+        aviso: AVISO_ARQUIVO_INVALIDO,
+        motivo: motivoPdf,
+        mimeType: file.type || 'application/octet-stream',
+        extensao: extracao.extensao,
+        extractedText: extracao.texto,
+      };
+    }
+
+    if (classificacaoAgente?.ehExameMedico) {
+      sinais = [
+        'classificação por agente local/Ollama',
+        ...(classificacaoAgente.criteriosAtendidos || []),
+      ];
+    } else if (extracao.dicom || textoClinicoSuficiente(extracao.texto)) {
+      sinais = ['conteúdo clínico em formato de exame'];
+    }
   }
 
   onProgress?.({ etapa: 'classificacao', mensagem: 'Identificando tipo de exame…' });
 
-  const classificacao = classificarExame(extracao.texto, extracao.dicom);
-  const biomarcadores = extrairBiomarcadores(extracao.texto, classificacao, extracao.dicom);
-  const secoesDigitalizadas = digitalizarSecoesExame(extracao.texto, biomarcadores, classificacao, extracao.dicom);
+  const classificacao = classificacaoDoAgente(classificacaoAgente) || classificacaoLocal;
+  let biomarcadores = biomarcadoresAgente.length ? biomarcadoresAgente : biomarcadoresLocais;
+  let secoesDigitalizadas = digitalizarSecoesExame(extracao.texto, biomarcadores, classificacao, extracao.dicom);
 
   if (!biomarcadores.length && !secoesDigitalizadas.length) {
-    console.warn('[clinical-document] Arquivo rejeitado: sem dados estruturados confiáveis', {
-      fileName: file.name,
-      tipoExame: classificacao.tipoExame,
-    });
-    return {
-      valido: false,
-      aviso: AVISO_ARQUIVO_INVALIDO,
-      motivo: 'Não foi possível extrair dados clínicos estruturados com confiança a partir deste arquivo.',
-      mimeType: file.type || 'application/octet-stream',
-      extensao: extracao.extensao,
-      extractedText: extracao.texto,
-    };
+    const agenteAceita = classificacaoAgente?.ehExameMedico && classificacaoAgente.confianca >= 0.35;
+
+    if (!agenteAceita && !extracao.dicom) {
+      console.warn('[clinical-document] Arquivo rejeitado: sem dados estruturados confiáveis', {
+        fileName: file.name,
+        tipoExame: classificacao.tipoExame,
+        agente: classificacaoAgente?.agente,
+      });
+      return {
+        valido: false,
+        aviso: AVISO_ARQUIVO_INVALIDO,
+        motivo: classificacaoAgente?.motivo || 'Não foi possível extrair dados clínicos estruturados com confiança a partir deste arquivo.',
+        mimeType: file.type || 'application/octet-stream',
+        extensao: extracao.extensao,
+        extractedText: extracao.texto,
+      };
+    }
+
+    if (agenteAceita) {
+      sinais.push('confirmado por agente local/Ollama');
+      biomarcadores = [{
+        nome: classificacao.tipoExame,
+        valor: 'Laudo identificado (agente local/Ollama)',
+        unidade: '',
+        referencia: 'Revisão médica',
+        criticidade: classificacao.categoria === 'Moleculares' ? 'critico' : 'atencao',
+        status: 'IDENTIFICADO',
+        critico: false,
+      }];
+      secoesDigitalizadas = [{
+        codigo: 'geral',
+        nome: classificacao.tipoExame,
+        categoria: classificacao.categoria === 'Imagem' ? 'Imagem' : 'Laboratorial',
+        detectado: true,
+        itens: biomarcadores.map((item) => ({
+          nome: item.nome,
+          valor: item.valor,
+          unidade: item.unidade,
+          referencia: item.referencia,
+          status: item.status,
+          critico: item.critico,
+        })),
+      }];
+    }
   }
   const biomarcadoresPersistencia = biomarcadoresParaPersistencia(secoesDigitalizadas, biomarcadores);
   const criticalFindings = gerarAchadosCriticos(biomarcadores, classificacao);
   const clinicalSummary = gerarResumo(classificacao, biomarcadores, criticalFindings);
-  const resumoSecoes = secoesDigitalizadas.length
-    ? `${secoesDigitalizadas.length} parte(s) do exame digitalizada(s): ${secoesDigitalizadas.map((s) => s.nome).join(', ')}.`
-    : clinicalSummary;
+  const resumoSecoes = resumoClinicoLimpo(clinicalSummary, classificacao.tipoExame) || clinicalSummary;
   const dataColeta = extrairData(extracao.texto);
   const laboratorio = extrairLaboratorio(extracao.texto);
+  const metadadosLaudo = extrairMetadadosLaudo(extracao.texto);
+  const textoNormalizado = normalizarTextoLaudo(extracao.texto);
 
   console.info('[clinical-document] Exame classificado', {
     fileName: file.name,
@@ -809,20 +999,26 @@ export async function processarDocumentoClinico(
     tipoExame: classificacao.tipoExame,
     categoria: classificacao.categoria,
     documentType: documentTypePorCategoria(classificacao.categoria),
-    extractedText: extracao.texto,
+    extractedText: textoNormalizado,
     structuredData: {
       tipo_exame: classificacao.tipoExame,
       tipoExame: classificacao.tipoExame,
       categoria: categoriaJson(classificacao.categoria),
       data_coleta: dataColeta,
-      data_resultado: dataColeta,
+      data_resultado: metadadosLaudo.dataResultado || dataColeta,
       laboratorio,
+      medico_responsavel: metadadosLaudo.medico || null,
+      crm: metadadosLaudo.crm || null,
+      convenio: metadadosLaudo.convenio || null,
+      paciente_laudo: metadadosLaudo.paciente || null,
+      metadados_laudo: metadadosLaudo,
       biomarcadores,
       secoes_digitalizadas: secoesDigitalizadas,
       catalogo_exames: CATALOGO_EXAMES.map((e) => ({ codigo: e.codigo, nome: e.nome, categoria: e.categoria })),
       resumo_ia: resumoSecoes,
       achados_criticos: criticalFindings.map((achado) => achado.descricao),
       sinais_validacao: sinais,
+      classificacao_agente: sinais.includes('classificação por agente local/Ollama') || sinais.includes('confirmado por agente local/Ollama'),
       fonte_texto: extracao.fonte,
       paginas_ocr: extracao.paginasOcr ?? null,
       pipeline: [

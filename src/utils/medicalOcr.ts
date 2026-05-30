@@ -18,18 +18,47 @@ export type ResultadoOcr = {
 
 const MAX_OCR_BYTES = 22 * 1024 * 1024;
 const MAX_PAGINAS_OCR = 8;
+const MAX_PAGINAS_TEXTO_PDF = 30;
 const ESCALA_RENDER = 2;
 const LIMIAR_CONFIANCA_MEDIA = 42;
+const UNIDADES_OCR = String.raw`(?:g\s*\/\s*dL|mg\s*\/\s*dL|U\s*\/\s*L|UI\s*\/\s*L|ng\s*\/\s*mL|pg\s*\/\s*mL|\/\s*mm(?:3|³)|mm(?:3|³)|10\^?[36]\s*\/\s*(?:u|µ)?L|x10\^?[36]\s*\/\s*(?:u|µ)?L|mut\s*\/\s*Mb|%)`;
 
 let workerOcr: import('tesseract.js').Worker | null = null;
 let workerOcrPromise: Promise<import('tesseract.js').Worker> | null = null;
 let pdfjsModulo: typeof import('pdfjs-dist') | null = null;
 
+function normalizarLinhaOcr(linha: string) {
+  return linha
+    .replace(/[|¦]{2,}/g, ' ')
+    .replace(/(\d)\s+(\d{3})(?=\D|$)/g, '$1.$2')
+    .replace(new RegExp(`(\\d)\\s*(${UNIDADES_OCR})`, 'gi'), '$1 $2')
+    .replace(new RegExp(`(${UNIDADES_OCR})(?=\\d)`, 'gi'), '$1 ')
+    .replace(/(\d)\s*%/g, '$1 %')
+    .replace(/\b(mn3|mn|mm\s*3)\b/gi, 'mm3')
+    .replace(/(?:^|\s)[|Il]{1}(?=\s|$)/g, ' ')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+}
+
+function removerLinhasLixo(linhas: string[]) {
+  return linhas.filter((linha) => {
+    if (!linha) return false;
+    if (/^[A-Za-z|Il]{1,2}$/.test(linha)) return false;
+    if (/^[^\dA-Za-zÀ-ÿ]{1,4}$/.test(linha)) return false;
+    return true;
+  });
+}
+
 function limparTextoOcr(texto: string) {
-  return texto
+  const linhas = texto
     .replace(/\f/g, '\n')
-    .replace(/[|]{2,}/g, ' ')
+    .replace(/\r\n/g, '\n')
     .replace(/[^\S\r\n]+/g, ' ')
+    .split('\n')
+    .map(normalizarLinhaOcr);
+
+  return removerLinhasLixo(linhas)
+    .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -43,6 +72,65 @@ async function obterPdfJs() {
     ).href;
   }
   return pdfjsModulo;
+}
+
+function textoDeItensPdf(items: unknown[]) {
+  const linhas: Array<{ y: number; textos: string[] }> = [];
+
+  for (const item of items) {
+    const pdfItem = item as { str?: unknown; transform?: unknown; hasEOL?: unknown };
+    const str = typeof pdfItem.str === 'string' ? pdfItem.str.trim() : '';
+    if (!str) continue;
+
+    const transform = Array.isArray(pdfItem.transform) ? pdfItem.transform : [];
+    const y = typeof transform[5] === 'number' ? transform[5] : Number.NaN;
+    const ultima = linhas[linhas.length - 1];
+
+    if (!ultima || !Number.isFinite(y) || Math.abs(ultima.y - y) > 3 || pdfItem.hasEOL) {
+      linhas.push({ y: Number.isFinite(y) ? y : (ultima?.y ?? 0) - 10, textos: [str] });
+    } else {
+      ultima.textos.push(str);
+    }
+  }
+
+  return linhas.map((linha) => linha.textos.join(' ')).join('\n');
+}
+
+export async function extrairTextoPdfNativo(
+  file: File,
+  onProgress?: (progresso: OcrProgresso) => void,
+): Promise<ResultadoOcr> {
+  if (file.size > MAX_OCR_BYTES) {
+    throw new Error('PDF muito grande para extração no navegador (limite 22 MB).');
+  }
+
+  onProgress?.({ fase: 'preparando', mensagem: 'Lendo camada de texto do PDF…' });
+
+  const pdfjs = await obterPdfJs();
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const documento = await pdfjs.getDocument({ data: bytes, useSystemFonts: true }).promise;
+  const totalPaginas = Math.min(documento.numPages, MAX_PAGINAS_TEXTO_PDF);
+  const partes: string[] = [];
+
+  for (let numero = 1; numero <= totalPaginas; numero += 1) {
+    onProgress?.({
+      fase: 'preparando',
+      paginaAtual: numero,
+      totalPaginas,
+      percentual: Math.round((numero / totalPaginas) * 20),
+      mensagem: `Extraindo texto do PDF: página ${numero} de ${totalPaginas}…`,
+    });
+
+    const pagina = await documento.getPage(numero);
+    const conteudo = await pagina.getTextContent();
+    const textoPagina = limparTextoOcr(textoDeItensPdf(conteudo.items as unknown[]));
+    if (textoPagina) partes.push(textoPagina);
+  }
+
+  return {
+    texto: limparTextoOcr(partes.join('\n\n')),
+    paginasProcessadas: totalPaginas,
+  };
 }
 
 async function obterWorkerOcr() {

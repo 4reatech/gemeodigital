@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ClinicalExamSections } from '../../components/ClinicalExamSections/ClinicalExamSections';
+import { ClinicalDocumentViewerFromApi } from '../../components/ClinicalDocumentViewer/ClinicalDocumentViewer';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Card } from '../../components/Card/Card';
@@ -12,10 +13,11 @@ import { MainLayout } from '../../layouts/MainLayout/MainLayout';
 import { useSessaoSimulacao } from '../../contexts/SessaoSimulacaoContext';
 import type { DocumentoPacienteApi } from '../../utils/api';
 import { getPatient, listPatientDocuments, uploadPatientDocument } from '../../utils/api';
-import { biomarkerMetrics, createClinicalExam, getLatestBiomarkers } from '../../utils/api';
+import { createClinicalExam, getLatestBiomarkers } from '../../utils/api';
 import type { BiomarkerSnapshot } from '../../utils/api';
 import { AVISO_ARQUIVO_INVALIDO, processarDocumentoClinico } from '../../utils/clinicalDocument';
 import { compararDocumentoComAnterior, secoesDoDocumento } from '../../utils/examComparison';
+import { calcularSaudePaciente, resumoDocumentoCard } from '../../utils/patientHealth';
 import type { Paciente } from '../../types/paciente';
 import './DetalhesPaciente.css';
 
@@ -58,7 +60,6 @@ export function DetalhesPaciente() {
   const [uploadStatus, setUploadStatus] = useState('');
   const [biomarkers, setBiomarkers] = useState<BiomarkerSnapshot | null>(null);
   const [biomarkerForm, setBiomarkerForm] = useState({ neutrophils: '', lymphocytes: '', ldh: '', ldh_ref: '250', pd_l1: '', ctdna: '' });
-  const [zoom, setZoom] = useState(1);
   const [sintomaSelecionado, setSintomaSelecionado] = useState<string | null>(null);
   const [painelIntensidadeAberto, setPainelIntensidadeAberto] = useState(false);
   const [registrosRecentes, setRegistrosRecentes] = useState<RegistroSintoma[]>([]);
@@ -75,13 +76,15 @@ export function DetalhesPaciente() {
       .catch((error) => setErro(error instanceof Error ? error.message : 'Paciente nao encontrado.'));
   }, [id]);
 
-  const intensidadeOpcoes = useMemo(() => [1, 2, 3, 4, 5], []);
-
   const comparacaoExame = useMemo(() => {
     const doc = documentos.find((documento) => documento.id === documentoSelecionadoId) || documentos[0];
     if (!doc) return { documentoAnterior: null, linhas: [] };
     return compararDocumentoComAnterior(doc, documentos);
   }, [documentos, documentoSelecionadoId]);
+
+  const saudeCalculada = useMemo(() => calcularSaudePaciente(biomarkers, documentos), [biomarkers, documentos]);
+
+  const intensidadeOpcoes = useMemo(() => [1, 2, 3, 4, 5], []);
 
   const documentoParaSecoes = documentos.find((documento) => documento.id === documentoSelecionadoId) || documentos[0];
   const secoesDigitalizadas = secoesDoDocumento(documentoParaSecoes);
@@ -124,8 +127,12 @@ export function DetalhesPaciente() {
       });
       setDocumentos((atual) => [document, ...atual]);
       setDocumentoSelecionadoId(document.id);
-      setUploadStatus('Documento anexado ao paciente.');
-      window.setTimeout(() => setUploadStatus(''), 3000);
+      setUploadStatus('Documento anexado. Recalculando biomarcadores…');
+      window.setTimeout(async () => {
+        setBiomarkers(await getLatestBiomarkers(id));
+        setUploadStatus('Documento anexado ao paciente.');
+        window.setTimeout(() => setUploadStatus(''), 3000);
+      }, 1200);
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Nao foi possivel anexar documento.');
       setUploadStatus('');
@@ -193,24 +200,21 @@ export function DetalhesPaciente() {
   }
 
   const documentoSelecionado = documentos.find((documento) => documento.id === documentoSelecionadoId) || documentos[0];
-  const documentDataUrl = documentoSelecionado?.content_base64
-    ? `data:${documentoSelecionado.mime_type};base64,${documentoSelecionado.content_base64}`
-    : '';
   const biomarcadoresExtraidos = documentoSelecionado?.extracted_biomarkers || [];
   const achadosExtraidos = documentoSelecionado?.critical_findings || [];
-  const metricasBiomarcadores = biomarkerMetrics(biomarkers);
+  const metricasBiomarcadores = saudeCalculada.metricas;
 
   return (
     <MainLayout withSidebar>
       <div className="pagina detalhe-paciente">
         <section className="heroi-paciente">
-          <div className={`heroi-paciente__avatar heroi-paciente__avatar--${paciente.status}`}>{paciente.nome.slice(0, 2)}</div>
+          <div className={`heroi-paciente__avatar heroi-paciente__avatar--${saudeCalculada.statusBadge === 'sem-dados' ? 'estavel' : saudeCalculada.statusBadge}`}>{paciente.nome.slice(0, 2)}</div>
           <div className="heroi-paciente__informacoes">
             <div className="barra-ferramentas">
               <h1>{paciente.nome}</h1>
-              <StatusBadge status={paciente.status} />
+              <StatusBadge status={saudeCalculada.statusBadge}>{saudeCalculada.rotulo}</StatusBadge>
             </div>
-            <p>ID #{paciente.id} - {paciente.diagnostico} - Estagio {paciente.estagio} - {paciente.idade || 'idade nao informada'}</p>
+            <p>ID #{paciente.id} - {paciente.diagnostico} - Estágio {paciente.estagio} - {paciente.idade || 'idade não informada'}</p>
           </div>
           <div className="heroi-paciente__acoes">
             <Button variant="fantasma" onClick={() => setModalExame(true)}>Ver documentos</Button>
@@ -236,26 +240,28 @@ export function DetalhesPaciente() {
               </div>
             </Card>
             <Card className="coluna-5" title="Alertas ativos do paciente">
-              <div className="alerta-paciente"><strong>{paciente.resumo}</strong><span>Atualizado pelo banco de dados</span></div>
+              <div className="alerta-paciente"><strong>{saudeCalculada.resumo}</strong><span>Calculado a partir dos exames digitalizados e do motor NLR/SIRI/Z-Score</span></div>
             </Card>
-            <Card className="coluna-7" title="Metricas atuais">
+            <Card className="coluna-7" title="Métricas atuais">
               {metricasBiomarcadores.length ? (
                 <div className="grade-metricas">{metricasBiomarcadores.map((metric) => <MetricCard key={metric.nome} metric={metric} />)}</div>
-              ) : <p className="opaco">Ainda nao ha snapshots de biomarcadores para este paciente.</p>}
+              ) : (
+                <p className="opaco">{saudeCalculada.status === 'sem-dados' ? 'Sem dados suficientes — faça upload de um hemograma ou laudo laboratorial.' : 'Aguardando processamento dos biomarcadores.'}</p>
+              )}
             </Card>
             <Card className="coluna-5" title="Documentos recentes" actions={<Button variant="fantasma" onClick={() => setModalExame(true)}>Abrir galeria</Button>}>
               <div className="grade-exames">
-                {documentos.map((documento) => (
-                  <button key={documento.id} type="button" onClick={() => { setDocumentoSelecionadoId(documento.id); setModalExame(true); }}>
-                    <strong>{documento.file_name}</strong>
-                    <span>
-                      {new Date(documento.uploaded_at).toLocaleDateString('pt-BR')}
-                      {' — '}
-                      {(documento.structured_data as { tipo_exame?: string } | null)?.tipo_exame || documento.document_type}
-                    </span>
-                    <small>{documento.clinical_summary || 'Dados estruturados ainda não disponíveis'}</small>
-                  </button>
-                ))}
+                {documentos.map((documento) => {
+                  const resumo = resumoDocumentoCard(documento);
+                  return (
+                    <button key={documento.id} type="button" onClick={() => { setDocumentoSelecionadoId(documento.id); setModalExame(true); }}>
+                      <strong>{resumo.tipo || documento.file_name}</strong>
+                      <span>{new Date(documento.uploaded_at).toLocaleDateString('pt-BR')} — {documento.file_name}</span>
+                      <small>{resumo.biomarcadores || documento.clinical_summary || 'Sem valores extraídos'}</small>
+                      {resumo.alertas > 0 ? <em className="documento-alerta">{resumo.alertas} alerta(s) clínico(s)</em> : null}
+                    </button>
+                  );
+                })}
                 {!documentos.length ? <p className="opaco">Nenhum documento anexado.</p> : null}
               </div>
             </Card>
@@ -325,85 +331,47 @@ export function DetalhesPaciente() {
             ))}
             {!documentos.length ? <p className="opaco">Nenhum documento anexado.</p> : null}
           </div>
-          <div className="visualizador-exame__previa">
-            {documentoSelecionado?.mime_type.startsWith('image/') && documentDataUrl ? (
-              <div className="visualizador-exame__zoom">
-                <div className="visualizador-exame__controles">
-                  <Button type="button" variant="fantasma" onClick={() => setZoom((value) => Math.max(0.5, Number((value - 0.25).toFixed(2))))}>-</Button>
-                  <span>{Math.round(zoom * 100)}%</span>
-                  <Button type="button" variant="fantasma" onClick={() => setZoom((value) => Math.min(3, Number((value + 0.25).toFixed(2))))}>+</Button>
+          {documentoSelecionado ? (
+            <ClinicalDocumentViewerFromApi documento={documentoSelecionado}>
+              <div className="documento-extraido__grade">
+                <div>
+                  <strong>OCR</strong>
+                  <span>{documentoSelecionado.ocr_version || 'Não processado'}</span>
                 </div>
-                <img src={documentDataUrl} alt={documentoSelecionado.file_name} style={{ width: `${zoom * 100}%`, maxWidth: 'none', objectFit: 'contain' }} />
+                <div>
+                  <strong>Biomarcadores</strong>
+                  <span>{biomarcadoresExtraidos.length}</span>
+                </div>
+                <div>
+                  <strong>Achados</strong>
+                  <span>{achadosExtraidos.length}</span>
+                </div>
               </div>
-            ) : null}
-            {documentoSelecionado?.mime_type === 'application/pdf' && documentDataUrl ? (
-              <iframe title={documentoSelecionado.file_name} src={documentDataUrl} style={{ width: '100%', minHeight: 420, border: 0 }} />
-            ) : null}
-            {documentoSelecionado && !documentoSelecionado.mime_type.startsWith('image/') && documentoSelecionado.mime_type !== 'application/pdf' ? (
-              <div>
-                <strong>{documentoSelecionado.file_name}</strong>
-                <p className="opaco">{documentoSelecionado.mime_type} - {Math.round(documentoSelecionado.size_bytes / 1024)} KB</p>
+              <div className="documento-extraido__secao">
+                <h4>Dados digitalizados</h4>
+                <ClinicalExamSections
+                  secoes={secoesDigitalizadas}
+                  comparacoes={comparacaoExame.linhas}
+                  documentoAnteriorNome={comparacaoExame.documentoAnterior?.file_name || null}
+                />
+                {!comparacaoExame.documentoAnterior && secoesDigitalizadas.length ? (
+                  <p className="opaco documento-extraido__baseline">Primeiro exame deste tipo para o paciente — valores servirão de linha de base.</p>
+                ) : null}
               </div>
-            ) : null}
-            {!documentoSelecionado ? <strong>Sem arquivo selecionado</strong> : null}
-          </div>
-          <div className="visualizador-exame__dados">
-            {documentoSelecionado ? (
-              <>
-                <div className="documento-extraido__resumo">
-                  <span>{documentoSelecionado.processing_status || 'pending'}</span>
-                  <h3>Dados extraídos do exame</h3>
-                  <p>{documentoSelecionado.clinical_summary || 'Este documento ainda não possui extração estruturada salva.'}</p>
-                </div>
-
-                <div className="documento-extraido__grade">
-                  <div>
-                    <strong>OCR</strong>
-                    <span>{documentoSelecionado.ocr_version || 'Não processado'}</span>
-                  </div>
-                  <div>
-                    <strong>Biomarcadores</strong>
-                    <span>{biomarcadoresExtraidos.length}</span>
-                  </div>
-                  <div>
-                    <strong>Achados</strong>
-                    <span>{achadosExtraidos.length}</span>
-                  </div>
-                </div>
-
+              {achadosExtraidos.length ? (
                 <div className="documento-extraido__secao">
-                  <h4>Dados digitalizados</h4>
-                  <ClinicalExamSections
-                    secoes={secoesDigitalizadas}
-                    comparacoes={comparacaoExame.linhas}
-                    documentoAnteriorNome={comparacaoExame.documentoAnterior?.file_name || null}
-                  />
-                  {!comparacaoExame.documentoAnterior && secoesDigitalizadas.length ? (
-                    <p className="opaco documento-extraido__baseline">Primeiro exame deste tipo para o paciente — valores servirão de linha de base.</p>
-                  ) : null}
+                  <h4>Achados clínicos</h4>
+                  <div className="documento-extraido__achados">
+                    {achadosExtraidos.map((item, index) => (
+                      <p key={`${String(item.descricao || item.description)}-${index}`}>{String(item.descricao || item.description || 'Achado sem descrição')}</p>
+                    ))}
+                  </div>
                 </div>
-
-                {achadosExtraidos.length ? (
-                  <div className="documento-extraido__secao">
-                    <h4>Achados clínicos</h4>
-                    <div className="documento-extraido__achados">
-                      {achadosExtraidos.map((item, index) => (
-                        <p key={`${String(item.descricao || item.description)}-${index}`}>{String(item.descricao || item.description || 'Achado sem descrição')}</p>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-
-                {documentoSelecionado.extracted_text ? (
-                  <div className="documento-extraido__secao">
-                    <h4>Texto digitalizado</h4>
-                    <pre>{documentoSelecionado.extracted_text}</pre>
-                  </div>
-                ) : null}
-
-              </>
-            ) : <p className="opaco">Selecione um documento para ver os dados extraídos.</p>}
-          </div>
+              ) : null}
+            </ClinicalDocumentViewerFromApi>
+          ) : (
+            <p className="opaco">Selecione um documento para ver o arquivo original e os dados extraídos.</p>
+          )}
         </div>
       </Modal>
 

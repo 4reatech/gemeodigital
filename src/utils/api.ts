@@ -259,6 +259,56 @@ export async function listPatientDocuments(patientId: string) {
   return payload.data;
 }
 
+export type ClassificacaoExameMedicoApi = {
+  ehExameMedico: boolean;
+  confianca: number;
+  motivo: string;
+  criteriosAtendidos: string[];
+  agente: string;
+  tipoExame?: string;
+  categoria?: string;
+  biomarcadores?: Array<{
+    nome: string;
+    valor: string;
+    unidade?: string;
+    referencia?: string;
+    status?: 'ABAIXO' | 'ACIMA' | 'NORMAL' | 'IDENTIFICADO';
+    critico?: boolean;
+    criticidade?: string;
+    referencia_min?: number;
+    referencia_max?: number;
+  }>;
+  structuredData?: Record<string, unknown>;
+};
+
+export async function classifyMedicalExam(input: {
+  fileName: string;
+  mimeType?: string;
+  extensao?: string;
+  extractedText?: string;
+  dicom?: boolean;
+  fonteTexto?: string;
+  sinaisValidacao?: string[];
+  biomarcadores?: Array<Record<string, unknown>>;
+  structuredData?: Record<string, unknown>;
+}) {
+  const payload = await apiRequest<{ data: ClassificacaoExameMedicoApi }>('/api/documents/classify-medical-exam', {
+    method: 'POST',
+    body: JSON.stringify({
+      file_name: input.fileName,
+      mime_type: input.mimeType,
+      extensao: input.extensao,
+      extracted_text: input.extractedText,
+      dicom: input.dicom,
+      fonte_texto: input.fonteTexto,
+      sinais_validacao: input.sinaisValidacao,
+      biomarcadores: input.biomarcadores,
+      structured_data: input.structuredData,
+    }),
+  });
+  return payload.data;
+}
+
 export async function uploadPatientDocument(input: UploadDocumentInput) {
   const payload = await apiRequest<{ data: DocumentoPacienteApi }>(`/api/patients/${input.patientId}/documents`, {
     method: 'POST',

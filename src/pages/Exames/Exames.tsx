@@ -15,6 +15,8 @@ import {
 } from '../../utils/clinicalDocument';
 import type { Paciente } from '../../types/paciente';
 import { ClinicalExamSections } from '../../components/ClinicalExamSections/ClinicalExamSections';
+import { ClinicalDocumentViewerFromApi } from '../../components/ClinicalDocumentViewer/ClinicalDocumentViewer';
+import { ACCEPT_EXAME_CLINICO, ROTULO_FORMATOS_EXAME, ehImagemExame, ehPdfExame } from '../../constants/examFileFormats';
 import type { SecaoDigitalizada } from '../../utils/clinicalDocument';
 import './Exames.css';
 
@@ -200,6 +202,13 @@ function gerarAchadosClinicos(biomarcadores: ArquivoProcessado['biomarcadores'],
   });
 }
 
+function urlPreviewArquivo(file: File) {
+  if (ehImagemExame(file) || ehPdfExame(file)) {
+    return URL.createObjectURL(file);
+  }
+  return undefined;
+}
+
 function criarArquivoProcessado(file: File, paciente: string, contexto: ContextoPaciente, processamento: ProcessamentoClinicoValido): ArquivoProcessado {
   const biomarcadores = processamento.biomarcadores.map((item) => ({
     nome: item.nome,
@@ -219,7 +228,7 @@ function criarArquivoProcessado(file: File, paciente: string, contexto: Contexto
   return {
     id: `${file.name}-${file.lastModified}-${crypto.randomUUID()}`,
     file,
-    url: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
+    url: urlPreviewArquivo(file),
     nome: file.name,
     categoria: processamento.categoria,
     tipoDetectado: processamento.tipoExame,
@@ -286,6 +295,7 @@ export function Exames() {
   const [paginaAtual, setPaginaAtual] = useState(1);
   const [modoFullscreen, setModoFullscreen] = useState(false);
   const [ferramentaAtiva, setFerramentaAtiva] = useState('Pan');
+  const [documentoSalvoId, setDocumentoSalvoId] = useState('');
   const dragStart = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
 
   useEffect(() => {
@@ -325,6 +335,11 @@ export function Exames() {
   const arquivoSelecionado = useMemo(
     () => arquivos.find((arquivo) => arquivo.id === arquivoSelecionadoId) || arquivos[0],
     [arquivoSelecionadoId, arquivos],
+  );
+
+  const documentoSalvoSelecionado = useMemo(
+    () => documentosPaciente.find((doc) => doc.id === documentoSalvoId) || documentosPaciente[0],
+    [documentoSalvoId, documentosPaciente],
   );
 
   const examesDoPaciente = useMemo(
@@ -388,12 +403,13 @@ export function Exames() {
   async function anexarExame(arquivo: ArquivoProcessado) {
     if (!pacienteSelecionadoId) return;
 
+    const base64 = await fileToBase64(arquivo.file);
     const documento = await uploadPatientDocument({
       patientId: pacienteSelecionadoId,
       fileName: arquivo.file.name,
       mimeType: arquivo.file.type || 'application/octet-stream',
       sizeBytes: arquivo.file.size,
-      contentBase64: await fileToBase64(arquivo.file),
+      contentBase64: base64,
       documentType: arquivo.documentType,
       notes: 'Documento anexado pela central inteligente de exames',
       processingStatus: 'processed',
@@ -405,7 +421,8 @@ export function Exames() {
       ocrVersion: 'tesseract-por-eng-pdfjs-v1',
     });
 
-    setDocumentosPaciente((atuais) => [documento, ...atuais]);
+    setDocumentosPaciente((atuais) => [{ ...documento, content_base64: base64 }, ...atuais]);
+    setDocumentoSalvoId(documento.id);
   }
 
   function simularPipeline(id: string) {
@@ -539,7 +556,7 @@ export function Exames() {
               <div className="upload-inteligente__cabecalho">
                 <div>
                   <h2>Upload inteligente</h2>
-                  <p>PDF, DICOM, JPG, PNG e CSV com processamento em fila e status clínico.</p>
+                  <p>{ROTULO_FORMATOS_EXAME} com processamento em fila e status clínico.</p>
                 </div>
                 <Select label="Paciente de destino" value={pacienteSelecionadoId} onChange={(event) => setPacienteSelecionadoId(event.target.value)} required>
                   <option value="" disabled>Selecione o paciente</option>
@@ -558,7 +575,7 @@ export function Exames() {
                 <input
                   type="file"
                   multiple
-                  accept=".pdf,.dcm,.dicom,.jpg,.jpeg,.png,.csv,application/pdf,image/png,image/jpeg,text/csv"
+                  accept={ACCEPT_EXAME_CLINICO}
                   onChange={(event) => {
                     if (event.target.files) void processarArquivos(event.target.files);
                     event.currentTarget.value = '';
@@ -684,7 +701,7 @@ export function Exames() {
               <div className="dados-digitalizados__cabecalho">
                 <div>
                   <h2>Dados digitalizados do paciente</h2>
-                  <p>Informações estruturadas salvas no banco, acessíveis no site sem abrir o arquivo bruto.</p>
+                  <p>Arquivo original e metadados lado a lado, como em sistemas de telemedicina.</p>
                 </div>
                 <span>{documentosPaciente.filter((documento) => documento.processing_status === 'processed').length} processado(s)</span>
               </div>
@@ -692,10 +709,10 @@ export function Exames() {
               <div className="documentos-estruturados">
                 {documentosPaciente.length ? documentosPaciente.slice(0, 6).map((documento) => (
                   <article key={documento.id}>
-                    <div>
+                    <button type="button" className={documentoSalvoSelecionado?.id === documento.id ? 'esta-ativo' : ''} onClick={() => setDocumentoSalvoId(documento.id)}>
                       <strong>{documento.file_name}</strong>
                       <span>{documento.clinical_summary || 'Documento salvo; extração estruturada pendente.'}</span>
-                    </div>
+                    </button>
                     <dl>
                       <div>
                         <dt>Status</dt>
@@ -710,10 +727,15 @@ export function Exames() {
                         <dd>{documento.extracted_biomarkers?.length || 0}</dd>
                       </div>
                     </dl>
-                    {documento.extracted_text ? <pre>{documento.extracted_text}</pre> : null}
                   </article>
                 )) : <p className="opaco">Nenhum dado digitalizado salvo para este paciente ainda.</p>}
               </div>
+
+              {documentoSalvoSelecionado?.content_base64 ? (
+                <ClinicalDocumentViewerFromApi documento={documentoSalvoSelecionado} />
+              ) : documentoSalvoSelecionado ? (
+                <p className="opaco">Documento sem conteúdo binário para pré-visualização.</p>
+              ) : null}
             </section>
 
             <section className="tabela-exames-inteligente">
@@ -833,20 +855,24 @@ export function Exames() {
                 className="canvas-exame__documento"
                 style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
               >
-                {arquivoSelecionado?.url ? (
+                {arquivoSelecionado?.url && ehPdfExame(arquivoSelecionado.file) ? (
+                  <iframe title={arquivoSelecionado.nome} src={arquivoSelecionado.url} className="canvas-exame__pdf" />
+                ) : null}
+                {arquivoSelecionado?.url && ehImagemExame(arquivoSelecionado.file) ? (
                   <img src={arquivoSelecionado.url} alt={`Preview de ${arquivoSelecionado.nome}`} draggable={false} />
-                ) : (
+                ) : null}
+                {!arquivoSelecionado?.url ? (
                   <div className="documento-sintetico">
                     <span>{arquivoSelecionado?.categoria || 'Exame'}</span>
                     <h3>{arquivoSelecionado?.tipoDetectado || 'Nenhum arquivo selecionado'}</h3>
-                    <p>{arquivoSelecionado?.resumo || 'Envie um PDF, DICOM, imagem ou CSV para visualizar a leitura estruturada.'}</p>
+                    <p>{arquivoSelecionado?.resumo || `Envie ${ROTULO_FORMATOS_EXAME.toLowerCase()} para visualizar a leitura estruturada.`}</p>
                     <div>
                       {(arquivoSelecionado?.biomarcadores || []).map((bio) => (
                         <strong key={bio.nome}>{bio.nome}: {bio.valor}{bio.unidade ? ` ${bio.unidade}` : ''}</strong>
                       ))}
                     </div>
                   </div>
-                )}
+                ) : null}
               </div>
             </div>
 

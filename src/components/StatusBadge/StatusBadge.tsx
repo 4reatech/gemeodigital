@@ -2,15 +2,17 @@ import './StatusBadge.css';
 
 /* Todos os status possíveis para um emblema de status */
 type PropsEmblemaStatus = {
-  status: 'critico' | 'atencao' | 'estavel' | 'informativo' | 'agendada' | 'realizada' | 'cancelada' | 'pendente' | 'analisado' | 'revisao' | 'ativo' | 'convidado' | 'inativo' | 'rascunho' | 'finalizado';
+  status: 'critico' | 'atencao' | 'estavel' | 'monitoramento' | 'risco-biologico' | 'sem-dados' | 'informativo' | 'agendada' | 'realizada' | 'cancelada' | 'pendente' | 'analisado' | 'revisao' | 'ativo' | 'convidado' | 'inativo' | 'rascunho' | 'finalizado';
   children?: string;
 };
 
-/* Mapeamento de status para rótulo exibido no emblema */
 const rotulos: Record<PropsEmblemaStatus['status'], string> = {
-  critico: 'Crítico',
+  critico: 'Emergência crítica',
   atencao: 'Atenção',
   estavel: 'Estável',
+  monitoramento: 'Em monitoramento',
+  'risco-biologico': 'Risco biológico',
+  'sem-dados': 'Sem dados suficientes',
   informativo: 'Info',
   agendada: 'Agendada',
   realizada: 'Realizada',

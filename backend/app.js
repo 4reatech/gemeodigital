@@ -12,6 +12,7 @@ import biomarkerRoutes from "./src/modules/biomarkers/routes.js";
 import simulationRoutes from "./src/modules/simulation/routes.js";
 import alertRoutes from "./src/modules/alerts/routes.js";
 import therapyRoutes from "./src/modules/therapies/routes.js";
+import documentRoutes from "./src/modules/documents/routes.js";
 
 export const app = express();
 
@@ -45,6 +46,7 @@ app.use("/api", authMiddleware, biomarkerRoutes);
 app.use("/api", authMiddleware, simulationRoutes);
 app.use("/api", authMiddleware, alertRoutes);
 app.use("/api", authMiddleware, therapyRoutes);
+app.use("/api", authMiddleware, documentRoutes);
 app.use(notFound);
 app.use(errorHandler);
 

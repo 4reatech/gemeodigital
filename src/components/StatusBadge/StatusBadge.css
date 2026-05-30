@@ -40,6 +40,21 @@
   color: var(--color-success);
 }
 
+.emblema-status--monitoramento {
+  background: #e8f1ff;
+  color: #2563eb;
+}
+
+.emblema-status--risco-biologico {
+  background: #fff1e6;
+  color: #c2410c;
+}
+
+.emblema-status--sem-dados {
+  background: #eef1f5;
+  color: #64748b;
+}
+
 /* Status informativo — azul */
 .emblema-status--informativo {
   background: var(--color-icon-info-bg);
