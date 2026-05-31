@@ -93,7 +93,7 @@ async function validateMedicalDocumentUpload(input) {
     hasDicomMetadata(input) ? "metadados DICOM" : null,
   ].filter(Boolean);
 
-  if (signals.length >= 2) return;
+  if (hasDicomMetadata(input) || (medicalUnitsRegex.test(searchableText) && clinicalTermsRegex.test(searchableText))) return;
 
   const sinaisCliente = input.structured_data?.sinais_validacao;
   const classificacao = await classificarExameMedico({
@@ -119,10 +119,177 @@ async function validateMedicalDocumentUpload(input) {
   throw new ApiError(400, "INVALID_MEDICAL_DOCUMENT", INVALID_MEDICAL_DOCUMENT_MESSAGE);
 }
 
+function jsonObject(value) {
+  if (!value) return {};
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
+function asArray(value) {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+function criticidadeDeItem(item) {
+  if (typeof item === "string") return "atencao";
+  if (!item || typeof item !== "object") return "";
+  if (item.critico === true || item.critical === true) return "critico";
+  return String(item.criticidade || item.criticality || "").toLowerCase();
+}
+
+function descricaoDeItem(item) {
+  if (typeof item === "string") return item;
+  if (!item || typeof item !== "object") return "";
+  return String(item.descricao || item.description || item.nome || item.name || "").trim();
+}
+
+function biomarcadorAlterado(item) {
+  if (!item || typeof item !== "object") return false;
+  const status = String(item.status || "").toUpperCase();
+  const criticidade = criticidadeDeItem(item);
+  return status === "ABAIXO" || status === "ACIMA" || criticidade === "critico" || criticidade === "atencao";
+}
+
+function calcularRiscoDocumento(input) {
+  const structuredData = jsonObject(input.structured_data);
+  const riscoClinico = jsonObject(structuredData.risco_clinico || structuredData.riscoClinico);
+  const biomarcadores = asArray(input.extracted_biomarkers);
+  const achados = [
+    ...asArray(input.critical_findings),
+    ...asArray(structuredData.achados_criticos)
+  ];
+
+  const alterados = biomarcadores.filter(biomarcadorAlterado);
+  const criticos = [...alterados, ...achados].filter((item) => criticidadeDeItem(item) === "critico");
+  const atencao = [...alterados, ...achados].filter((item) => criticidadeDeItem(item) === "atencao");
+  let nivel = Number(riscoClinico.nivel || 0);
+  if (!Number.isFinite(nivel) || nivel < 0) nivel = 0;
+
+  if (!nivel) {
+    if (criticos.length >= 2) nivel = 3;
+    else if (criticos.length >= 1 || alterados.length >= 2 || atencao.length >= 2) nivel = 2;
+    else if (alterados.length >= 1 || atencao.length >= 1) nivel = 1;
+  }
+
+  nivel = Math.max(0, Math.min(3, Math.round(nivel)));
+  return { nivel, riscoClinico, biomarcadoresAlterados: alterados, achadosRelevantes: achados.filter((item) => criticidadeDeItem(item) || typeof item === "string") };
+}
+
+function contextoAlertaDocumento(input, riscoCalculado) {
+  const structuredData = jsonObject(input.structured_data);
+  const tipo = structuredData.tipo_exame || structuredData.tipoExame || input.document_type || "documento clinico";
+  const resumo = riscoCalculado.riscoClinico.resumo || input.clinical_summary;
+  if (resumo) return `Alerta nivel ${riscoCalculado.nivel} por laudo (${tipo}): ${resumo}`;
+
+  const achado = riscoCalculado.achadosRelevantes.map(descricaoDeItem).find(Boolean);
+  if (achado) return `Alerta nivel ${riscoCalculado.nivel} por laudo (${tipo}): ${achado}`;
+
+  return `Alerta nivel ${riscoCalculado.nivel} por laudo digitalizado (${tipo}).`;
+}
+
+async function criarAlertaDeDocumento(doctorId, patientId, document, input) {
+  const riscoCalculado = calcularRiscoDocumento(input);
+  if (riscoCalculado.nivel < 1) return null;
+
+  const triggerType = riscoCalculado.nivel === 3
+    ? "document_level_3"
+    : riscoCalculado.nivel === 2
+      ? "document_confluence"
+      : "document_isolated_change";
+
+  const [alert] = await db("alerts")
+    .insert({
+      patient_id: patientId,
+      doctor_id: doctorId,
+      biomarker_snapshot_id: null,
+      level: riscoCalculado.nivel,
+      trigger_type: triggerType,
+      trigger_data: JSON.stringify({
+        document_id: document.id,
+        file_name: input.file_name,
+        document_type: input.document_type,
+        tipo_exame: jsonObject(input.structured_data).tipo_exame || jsonObject(input.structured_data).tipoExame || null,
+        risco_clinico: riscoCalculado.riscoClinico,
+        biomarcadores_alterados: riscoCalculado.biomarcadoresAlterados,
+        achados_relevantes: riscoCalculado.achadosRelevantes,
+      }),
+      clinical_context: contextoAlertaDocumento(input, riscoCalculado)
+    })
+    .returning("*");
+
+  return alert;
+}
+
+function numeroNivel(value) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function clinicalStatusFromLevel(patient, level) {
+  if (level >= 3) return "critico";
+  if (level >= 1) return "atencao";
+  if (!patient.is_active) return "estavel";
+  if (Number(patient.ecog || 0) >= 3) return "critico";
+  if (Number(patient.ecog || 0) >= 2) return "atencao";
+  return "estavel";
+}
+
+function riskScoreFromLevel(patient, level, status) {
+  if (level >= 3) return 9;
+  if (level === 2) return 7;
+  if (level === 1) return 5;
+  if (status === "critico") return 8;
+  if (status === "atencao") return 5;
+  return Math.max(1, Math.min(4, Number(patient.ecog || 0) + 2));
+}
+
+async function enriquecerPacienteComEstadoClinico(doctorId, patient) {
+  const [snapshot, activeAlert] = await Promise.all([
+    db("biomarker_snapshots").where({ patient_id: patient.id }).orderBy("calculated_at", "desc").first(),
+    db("alerts")
+      .where({ patient_id: patient.id, doctor_id: doctorId, is_resolved: false })
+      .orderBy("level", "desc")
+      .orderBy("created_at", "desc")
+      .first()
+  ]);
+
+  const level = Math.max(
+    numeroNivel(activeAlert?.level),
+    numeroNivel(snapshot?.overall_alert_level),
+    numeroNivel(snapshot?.nlr_alert_level)
+  );
+  const clinicalStatus = clinicalStatusFromLevel(patient, level);
+  const summary = activeAlert?.clinical_context
+    || (level >= 3 ? "Paciente com alerta nivel 3 ativo." : level >= 1 ? `Paciente com alerta nivel ${level} ativo.` : "Paciente sem alerta critico ativo.");
+
+  return {
+    ...patient,
+    clinical_status: clinicalStatus,
+    risk_score: riskScoreFromLevel(patient, level, clinicalStatus),
+    clinical_summary: summary,
+    latest_alert_level: level
+  };
+}
+
 export async function listPatients(doctorId, { limit, offset }) {
   const rows = await db("patients").where({ doctor_id: doctorId }).orderBy("created_at", "desc").limit(limit).offset(offset);
   const [{ count }] = await db("patients").where({ doctor_id: doctorId }).count();
-  return { rows, total: count };
+  return { rows: await Promise.all(rows.map((patient) => enriquecerPacienteComEstadoClinico(doctorId, patient))), total: count };
 }
 
 export async function createPatient(doctorId, input) {
@@ -134,7 +301,7 @@ export async function createPatient(doctorId, input) {
 export async function getPatient(doctorId, id) {
   const patient = await db("patients").where({ id, doctor_id: doctorId }).first();
   if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente nao encontrado");
-  return patient;
+  return enriquecerPacienteComEstadoClinico(doctorId, patient);
 }
 
 export async function updatePatient(doctorId, id, input) {
@@ -232,6 +399,13 @@ export async function createPatientDocument(doctorId, patientId, input) {
       await sincronizarDocumentoComPipeline(patientId, input);
     } catch (erro) {
       logger.warn("Failed to sync document to exam pipeline", { patientId, error: erro.message });
+    }
+  }
+  if (input.processing_status === "processed") {
+    try {
+      await criarAlertaDeDocumento(doctorId, patientId, document, input);
+    } catch (erro) {
+      logger.warn("Failed to create document alert", { patientId, documentId: document.id, error: erro.message });
     }
   }
   return document;

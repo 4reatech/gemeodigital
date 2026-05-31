@@ -97,6 +97,22 @@ type ClassificacaoExame = {
   categoria: CategoriaClinica;
 };
 
+type SecaoLaudoEstruturado = {
+  codigo: string;
+  titulo: string;
+  texto?: string[];
+  itens?: Array<{ rotulo: string; valor: string; status?: string }>;
+};
+
+type RiscoClinicoDocumento = {
+  nivel: 0 | 1 | 2 | 3;
+  statusPaciente: 'estavel' | 'monitoramento' | 'risco-biologico' | 'critico';
+  rotulo: string;
+  resumo: string;
+  justificativas: string[];
+  recomendacao: string;
+};
+
 type DefinicaoBiomarcador = {
   nome: string;
   aliases: string[];
@@ -139,10 +155,47 @@ function extensaoArquivo(file: File) {
   return extensaoArquivoNome(file.name);
 }
 
-function extrairTextoDocx(bytes: Uint8Array) {
+function decodificarEntidadesXml(valor: string) {
+  return valor
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'");
+}
+
+function extrairTextoWordXml(xml: string) {
+  const paragrafos = xml.split(/<\/w:p>/i)
+    .map((paragrafo) => {
+      const fragmentos = Array.from(paragrafo.matchAll(/<w:t[^>]*>([^<]+)<\/w:t>/g))
+        .map((match) => decodificarEntidadesXml(match[1]))
+        .filter(Boolean);
+      return textoLegivel(fragmentos.join(''));
+    })
+    .filter(Boolean);
+
+  return limparTextoExtraido(paragrafos.join('\n'));
+}
+
+async function extrairTextoDocx(bytes: Uint8Array) {
+  try {
+    const { unzipSync, strFromU8 } = await import('fflate');
+    const arquivos = unzipSync(bytes);
+    const partes = Object.entries(arquivos)
+      .filter(([nome]) =>
+        /^word\/(?:document|header\d*|footer\d*|footnotes|endnotes)\.xml$/i.test(nome),
+      )
+      .map(([, conteudo]) => extrairTextoWordXml(strFromU8(conteudo)))
+      .filter(Boolean);
+
+    if (partes.length) return limparTextoExtraido(partes.join('\n'));
+  } catch (erro) {
+    console.warn('[clinical-document] Falha ao descompactar DOCX; tentando leitura textual simples', erro);
+  }
+
   const bruto = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
   const fragmentos = Array.from(bruto.matchAll(/<w:t[^>]*>([^<]+)<\/w:t>/g))
-    .map((match) => textoLegivel(match[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')))
+    .map((match) => textoLegivel(decodificarEntidadesXml(match[1])))
     .filter(Boolean);
   return limparTextoExtraido(fragmentos.join(' '));
 }
@@ -239,6 +292,28 @@ function pontuarTermos(textoNormalizado: string, termos: string[], pesos?: Recor
   }, 0);
 }
 
+function categoriaCatalogoParaClinica(categoria: string): CategoriaClinica {
+  if (categoria === 'Imagem') return 'Imagem';
+  if (categoria === 'Molecular') return 'Moleculares';
+  return 'Laboratoriais';
+}
+
+function exameCatalogoPorTipo(tipoExame: string, categoria?: CategoriaClinica) {
+  const tipo = normalizarTexto(tipoExame);
+  if (!tipo || tipo === 'laudo medico' || tipo === 'nao identificado') return null;
+
+  return CATALOGO_EXAMES.find((exame) => {
+    const categoriaClinica = categoriaCatalogoParaClinica(exame.categoria);
+    if (categoria && categoriaClinica !== categoria) return false;
+    const candidatos = [exame.codigo, exame.nome, ...exame.aliases].map(normalizarTexto);
+    return candidatos.some((candidato) => candidato === tipo || tipo.includes(candidato) || candidato.includes(tipo));
+  }) || null;
+}
+
+function classificacaoSuportada(classificacao: ClassificacaoExame) {
+  return Boolean(exameCatalogoPorTipo(classificacao.tipoExame, classificacao.categoria));
+}
+
 function textoClinicoSuficiente(texto: string) {
   const limpo = limparTextoExtraido(texto);
   if (limpo.length < MIN_TEXTO_CLINICO_CHARS) return false;
@@ -326,7 +401,7 @@ async function extrairTextoArquivo(
   }
 
   if (ehDocxExame(file) || extensao === 'docx' || extensao === 'doc') {
-    const textoDocx = extrairTextoDocx(bytes);
+    const textoDocx = await extrairTextoDocx(bytes);
     if (textoClinicoSuficiente(textoDocx)) {
       return { texto: textoDocx, dicom: false, extensao, fonte: 'nativo' };
     }
@@ -517,7 +592,7 @@ function classificarExame(texto: string, dicom: boolean): ClassificacaoExame {
     return { categoria: 'Laboratoriais', tipoExame: 'Painel laboratorial' };
   }
 
-  return { categoria: 'Laboratoriais', tipoExame: 'Laudo médico' };
+  return { categoria: 'Laboratoriais', tipoExame: 'Nao identificado' };
 }
 
 function numeroDeTexto(valor: string) {
@@ -582,7 +657,9 @@ function classificacaoDoAgente(classificacao?: ClassificacaoExameMedicoApi | nul
   if (!classificacao?.ehExameMedico || !classificacao.tipoExame) return null;
   const categoria = categoriaAgente(classificacao.categoria);
   if (!categoria) return null;
-  return { tipoExame: classificacao.tipoExame, categoria };
+  const candidato = { tipoExame: classificacao.tipoExame, categoria };
+  if (!classificacaoSuportada(candidato) && !classificacao.biomarcadores?.length) return null;
+  return candidato;
 }
 
 function biomarcadoresDoAgente(classificacao?: ClassificacaoExameMedicoApi | null): BiomarcadorClinico[] {
@@ -653,15 +730,7 @@ function extrairBiomarcadores(texto: string, classificacao: ClassificacaoExame, 
 
   if (biomarcadores.length) return biomarcadores;
 
-  return [{
-    nome: classificacao.tipoExame,
-    valor: 'Dados clínicos identificados',
-    unidade: '',
-    referencia: 'Conforme laudo',
-    criticidade: classificacao.categoria === 'Moleculares' ? 'critico' : 'atencao',
-    status: 'IDENTIFICADO',
-    critico: false,
-  }];
+  return [];
 }
 
 function extrairData(texto: string) {
@@ -826,6 +895,194 @@ function gerarResumo(classificacao: ClassificacaoExame, biomarcadores: Biomarcad
   return `${classificacao.tipoExame} identificado com ${biomarcadores.length} dado(s) clínico(s) estruturado(s), sem achado crítico automático.`;
 }
 
+function textoCurto(valor: string, limite = 900) {
+  const limpo = limparTextoExtraido(valor);
+  if (limpo.length <= limite) return limpo;
+  return `${limpo.slice(0, limite).trim()}...`;
+}
+
+function trechoPorCabecalho(texto: string, atual: RegExp, todos: RegExp[]) {
+  const match = atual.exec(texto);
+  if (!match) return '';
+  const inicio = (match.index ?? 0) + match[0].length;
+  const restante = texto.slice(inicio);
+  const proximos = todos
+    .filter((regex) => regex !== atual)
+    .map((regex) => {
+      regex.lastIndex = 0;
+      const proximo = regex.exec(restante);
+      return proximo?.index ?? -1;
+    })
+    .filter((indice) => indice >= 0);
+  const fim = proximos.length ? Math.min(...proximos) : restante.length;
+  atual.lastIndex = 0;
+  return textoCurto(restante.slice(0, fim));
+}
+
+function gerarLaudoEstruturado(
+  texto: string,
+  classificacao: ClassificacaoExame,
+  biomarcadores: BiomarcadorClinico[],
+  achados: AchadoClinico[],
+  metadados: ReturnType<typeof extrairMetadadosLaudo>,
+  risco: RiscoClinicoDocumento,
+): SecaoLaudoEstruturado[] {
+  const secoes: SecaoLaudoEstruturado[] = [];
+  const identificacao = [
+    { rotulo: 'Tipo de exame', valor: classificacao.tipoExame },
+    { rotulo: 'Categoria', valor: classificacao.categoria },
+    { rotulo: 'Paciente no laudo', valor: metadados.paciente || '' },
+    { rotulo: 'Laboratório/serviço', valor: metadados.laboratorio || '' },
+    { rotulo: 'Data da coleta', valor: metadados.dataColeta || '' },
+    { rotulo: 'Data do resultado', valor: metadados.dataResultado || '' },
+    { rotulo: 'Responsável', valor: metadados.medico || '' },
+    { rotulo: 'CRM', valor: metadados.crm || '' },
+  ].filter((item) => item.valor);
+
+  if (identificacao.length) {
+    secoes.push({ codigo: 'identificacao', titulo: 'Identificação do laudo', itens: identificacao });
+  }
+
+  const textoNormalizado = texto.replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ');
+  const cabecalhos = [
+    { codigo: 'indicacao', titulo: 'Indicação clínica', regex: /\b(?:indica[cç][aã]o(?: cl[ií]nica)?|hist[oó]ria cl[ií]nica|dados cl[ií]nicos|hip[oó]tese diagn[oó]stica)\s*[:\-–]?\s*/i },
+    { codigo: 'material_metodo', titulo: 'Material e método', regex: /\b(?:material|m[eé]todo|metodologia|t[eé]cnica|protocolo)\s*[:\-–]?\s*/i },
+    { codigo: 'achados', titulo: 'Achados descritos', regex: /\b(?:achados|resultado(?:s)?|descri[cç][aã]o|an[aá]lise)\s*[:\-–]?\s*/i },
+    { codigo: 'impressao', titulo: 'Impressão diagnóstica / conclusão', regex: /\b(?:impress[aã]o(?: diagn[oó]stica)?|conclus[aã]o|parecer|diagn[oó]stico)\s*[:\-–]?\s*/i },
+  ];
+  const regexes = cabecalhos.map((item) => item.regex);
+
+  for (const secao of cabecalhos) {
+    const trecho = trechoPorCabecalho(textoNormalizado, secao.regex, regexes);
+    if (trecho) secoes.push({ codigo: secao.codigo, titulo: secao.titulo, texto: [trecho] });
+  }
+
+  if (!secoes.some((secao) => secao.codigo === 'achados')) {
+    const linhas = textoNormalizado
+      .split(/\n|(?<=\.)\s+(?=[A-ZÁÉÍÓÚ])/)
+      .map((linha) => textoCurto(linha, 280))
+      .filter((linha) => linha.length >= 24)
+      .slice(0, 6);
+    if (linhas.length) secoes.push({ codigo: 'achados', titulo: 'Achados descritos', texto: linhas });
+  }
+
+  const itensRisco = [
+    { rotulo: 'Nível', valor: risco.rotulo, status: risco.statusPaciente },
+    { rotulo: 'Recomendação', valor: risco.recomendacao, status: risco.statusPaciente },
+    ...risco.justificativas.map((justificativa) => ({ rotulo: 'Justificativa', valor: justificativa, status: risco.statusPaciente })),
+  ];
+  secoes.push({ codigo: 'risco_clinico', titulo: 'Leitura do Gêmeo Digital', itens: itensRisco });
+
+  if (biomarcadores.length) {
+    secoes.push({
+      codigo: 'dados_extraidos',
+      titulo: 'Dados extraídos',
+      itens: biomarcadores.map((item) => ({
+        rotulo: item.nome,
+        valor: `${item.valor}${item.unidade ? ` ${item.unidade}` : ''} (${item.referencia})`,
+        status: item.status || item.criticidade,
+      })),
+    });
+  }
+
+  if (achados.length) {
+    secoes.push({
+      codigo: 'achados_prioritarios',
+      titulo: 'Achados prioritários',
+      itens: achados.map((achado) => ({
+        rotulo: achado.criticidade === 'critico' ? 'Crítico' : achado.criticidade === 'atencao' ? 'Atenção' : 'Estável',
+        valor: achado.descricao,
+        status: achado.criticidade,
+      })),
+    });
+  }
+
+  return secoes;
+}
+
+function numeroBiomarcador(item: BiomarcadorClinico | undefined) {
+  if (!item) return null;
+  return numeroDeTexto(item.valor);
+}
+
+function biomarcadorPorNome(biomarcadores: BiomarcadorClinico[], nomes: string[]) {
+  const alvos = nomes.map(normalizarTexto);
+  return biomarcadores.find((item) => {
+    const nome = normalizarTexto(item.nome);
+    return alvos.some((alvo) => nome.includes(alvo) || alvo.includes(nome));
+  });
+}
+
+function calcularRiscoClinicoDocumento(
+  classificacao: ClassificacaoExame,
+  biomarcadores: BiomarcadorClinico[],
+  achados: AchadoClinico[],
+  texto: string,
+): RiscoClinicoDocumento {
+  let nivel: 0 | 1 | 2 | 3 = 0;
+  const justificativas: string[] = [];
+  const alterados = biomarcadores.filter((item) => item.status === 'ACIMA' || item.status === 'ABAIXO' || item.critico);
+  const criticos = alterados.filter((item) => item.critico || item.criticidade === 'critico');
+
+  if (alterados.length === 1) {
+    nivel = 1;
+    justificativas.push(`Alteração isolada em ${alterados[0].nome}.`);
+  }
+  if (alterados.length >= 2) {
+    nivel = 2;
+    justificativas.push(`${alterados.length} variáveis alteradas em confluência.`);
+  }
+  if (criticos.length >= 1) {
+    nivel = Math.max(nivel, criticos.length >= 2 ? 3 : 2) as RiscoClinicoDocumento['nivel'];
+    justificativas.push(`${criticos.length} achado(s) crítico(s) em biomarcadores prioritários.`);
+  }
+
+  const neutrofilosAbs = biomarcadorPorNome(biomarcadores, ['neutrófilos (abs.)', 'neutrofilos (abs.)', 'neutrófilos', 'neutrofilos']);
+  const linfocitosAbs = biomarcadorPorNome(biomarcadores, ['linfócitos (abs.)', 'linfocitos (abs.)', 'linfócitos', 'linfocitos']);
+  const neutro = numeroBiomarcador(neutrofilosAbs);
+  const linf = numeroBiomarcador(linfocitosAbs);
+  if (neutro && linf && linf > 0) {
+    const nlr = neutro / linf;
+    if (nlr >= 5) {
+      nivel = 3;
+      justificativas.push(`NLR ${nlr.toFixed(2)} acima do limiar crítico (> 5,0).`);
+    } else if (nlr >= 3) {
+      nivel = Math.max(nivel, 1) as RiscoClinicoDocumento['nivel'];
+      justificativas.push(`NLR ${nlr.toFixed(2)} em faixa de monitoramento (> 3,0).`);
+    }
+  }
+
+  const textoN = normalizarTexto(texto);
+  if (classificacao.categoria === 'Imagem' && /\b(progressao|progressão|nova lesao|nova lesão|aumento|metastase|metástase)\b/i.test(textoN)) {
+    nivel = Math.max(nivel, 2) as RiscoClinicoDocumento['nivel'];
+    justificativas.push('Laudo de imagem sugere progressão ou nova lesão.');
+  }
+  if (/\b(falencia|falência|colapso|urgencia|urgência|emergencia|emergência)\b/i.test(textoN)) {
+    nivel = 3;
+    justificativas.push('Texto do laudo contém sinal de urgência clínica.');
+  }
+
+  const achadosRelevantes = achados.filter((achado) => achado.criticidade !== 'estavel');
+  if (!justificativas.length && achadosRelevantes.length) {
+    nivel = Math.max(nivel, 1) as RiscoClinicoDocumento['nivel'];
+    justificativas.push(`${achadosRelevantes.length} achado(s) relevante(s) para revisão.`);
+  }
+
+  const statusPaciente: RiscoClinicoDocumento['statusPaciente'] =
+    nivel >= 3 ? 'critico' : nivel === 2 ? 'risco-biologico' : nivel === 1 ? 'monitoramento' : 'estavel';
+  const rotulo = nivel === 3 ? 'Nível 3 - emergência crítica'
+    : nivel === 2 ? 'Nível 2 - risco biológico'
+      : nivel === 1 ? 'Nível 1 - alteração isolada'
+        : 'Estável';
+  const recomendacao = nivel === 3 ? 'Revisar conduta e risco de falência em até 72h.'
+    : nivel === 2 ? 'Priorizar revisão clínica por confluência de sinais.'
+      : nivel === 1 ? 'Monitorar tendência e comparar com o próximo exame.'
+        : 'Manter acompanhamento de rotina.';
+  const resumo = justificativas.length ? justificativas.join(' ') : 'Nenhum sinal automático de alerta no laudo digitalizado.';
+
+  return { nivel, statusPaciente, rotulo, resumo, justificativas, recomendacao };
+}
+
 async function validarComAgente(
   file: File,
   extracao: TextoExtraido,
@@ -880,6 +1137,27 @@ export async function processarDocumentoClinico(
   onProgress?.({ etapa: 'validacao', mensagem: 'Agente local/Ollama interpretando conteúdo clínico…' });
   const classificacaoAgente = await validarComAgente(file, extracao, sinais, biomarcadoresLocais);
   const biomarcadoresAgente = biomarcadoresDoAgente(classificacaoAgente);
+  const agenteRejeita = classificacaoAgente && !classificacaoAgente.ehExameMedico && classificacaoAgente.confianca >= 0.55;
+
+  if (agenteRejeita) {
+    console.warn('[clinical-document] Arquivo rejeitado pelo agente local/Ollama', {
+      fileName: file.name,
+      mimeType: file.type || 'application/octet-stream',
+      extensao: extracao.extensao,
+      motivo: classificacaoAgente.motivo,
+      agente: classificacaoAgente.agente,
+      textoExtraidoChars: extracao.texto.length,
+    });
+
+    return {
+      valido: false,
+      aviso: AVISO_ARQUIVO_INVALIDO,
+      motivo: classificacaoAgente.motivo || 'A IA local não identificou um exame suportado para digitalização.',
+      mimeType: file.type || 'application/octet-stream',
+      extensao: extracao.extensao,
+      extractedText: extracao.texto,
+    };
+  }
 
   if (!sinais.length) {
     const rejeitar = classificacaoAgente
@@ -929,7 +1207,10 @@ export async function processarDocumentoClinico(
   let secoesDigitalizadas = digitalizarSecoesExame(extracao.texto, biomarcadores, classificacao, extracao.dicom);
 
   if (!biomarcadores.length && !secoesDigitalizadas.length) {
-    const agenteAceita = classificacaoAgente?.ehExameMedico && classificacaoAgente.confianca >= 0.35;
+    const agenteAceita =
+      classificacaoAgente?.ehExameMedico &&
+      classificacaoAgente.confianca >= 0.35 &&
+      classificacaoSuportada(classificacao);
 
     if (!agenteAceita && !extracao.dicom) {
       console.warn('[clinical-document] Arquivo rejeitado: sem dados estruturados confiáveis', {
@@ -976,12 +1257,21 @@ export async function processarDocumentoClinico(
   }
   const biomarcadoresPersistencia = biomarcadoresParaPersistencia(secoesDigitalizadas, biomarcadores);
   const criticalFindings = gerarAchadosCriticos(biomarcadores, classificacao);
+  const riscoClinico = calcularRiscoClinicoDocumento(classificacao, biomarcadores, criticalFindings, extracao.texto);
   const clinicalSummary = gerarResumo(classificacao, biomarcadores, criticalFindings);
   const resumoSecoes = resumoClinicoLimpo(clinicalSummary, classificacao.tipoExame) || clinicalSummary;
   const dataColeta = extrairData(extracao.texto);
   const laboratorio = extrairLaboratorio(extracao.texto);
   const metadadosLaudo = extrairMetadadosLaudo(extracao.texto);
   const textoNormalizado = normalizarTextoLaudo(extracao.texto);
+  const laudoEstruturado = gerarLaudoEstruturado(
+    extracao.texto,
+    classificacao,
+    biomarcadoresPersistencia,
+    criticalFindings,
+    metadadosLaudo,
+    riscoClinico,
+  );
 
   console.info('[clinical-document] Exame classificado', {
     fileName: file.name,
@@ -1014,6 +1304,8 @@ export async function processarDocumentoClinico(
       metadados_laudo: metadadosLaudo,
       biomarcadores,
       secoes_digitalizadas: secoesDigitalizadas,
+      laudo_estruturado: laudoEstruturado,
+      risco_clinico: riscoClinico,
       catalogo_exames: CATALOGO_EXAMES.map((e) => ({ codigo: e.codigo, nome: e.nome, categoria: e.categoria })),
       resumo_ia: resumoSecoes,
       achados_criticos: criticalFindings.map((achado) => achado.descricao),

@@ -33,6 +33,69 @@
   color: var(--color-muted, #5c6570);
 }
 
+.visualizador-clinico-duplo__laudo {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0.85rem 1.1rem 0;
+}
+
+.visualizador-clinico-duplo__laudo-secao {
+  border: 1px solid var(--cor-borda, #d8dee9);
+  border-radius: 8px;
+  padding: 0.8rem;
+  background: #fff;
+}
+
+.visualizador-clinico-duplo__laudo-secao h4 {
+  margin: 0 0 0.45rem;
+  font-size: 0.9rem;
+}
+
+.visualizador-clinico-duplo__laudo-secao p {
+  margin: 0.35rem 0 0;
+  color: var(--color-muted, #5c6570);
+  line-height: 1.45;
+  font-size: 0.86rem;
+}
+
+.visualizador-clinico-duplo__laudo-itens {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.visualizador-clinico-duplo__laudo-item {
+  display: grid;
+  grid-template-columns: minmax(110px, 0.7fr) minmax(0, 1.3fr);
+  gap: 0.65rem;
+  align-items: start;
+  padding: 0.5rem 0.6rem;
+  border-radius: 6px;
+  background: #f8fafc;
+  font-size: 0.84rem;
+}
+
+.visualizador-clinico-duplo__laudo-item span {
+  color: var(--color-muted, #5c6570);
+}
+
+.visualizador-clinico-duplo__laudo-item strong {
+  line-height: 1.35;
+}
+
+.visualizador-clinico-duplo__laudo-item.status-critico {
+  background: var(--color-icon-critical-bg, #fee2e2);
+}
+
+.visualizador-clinico-duplo__laudo-item.status-atencao,
+.visualizador-clinico-duplo__laudo-item.status-risco-biologico,
+.visualizador-clinico-duplo__laudo-item.status-monitoramento {
+  background: var(--color-icon-warning-bg, #fef3c7);
+}
+
+.visualizador-clinico-duplo__laudo-item.status-estavel {
+  background: var(--color-icon-success-bg, #dcfce7);
+}
+
 .visualizador-clinico-duplo__tabela-bio {
   margin: 0.85rem 1.1rem 0;
   border: 1px solid var(--cor-borda, #d8dee9);
