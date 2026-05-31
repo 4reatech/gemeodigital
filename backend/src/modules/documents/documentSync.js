@@ -14,27 +14,72 @@ const MAPA_NOMES = {
 
 function parseNumero(valor) {
   if (valor == null) return null;
-  const texto = String(valor).replace(/\./g, "").replace(",", ".").replace(/[^\d.-]/g, "");
+  const match = String(valor).match(/-?\d[\d.,]*/)?.[0];
+  if (!match) return null;
+  let texto = match;
+  if (texto.includes(",") && texto.includes(".")) {
+    texto = texto.lastIndexOf(",") > texto.lastIndexOf(".")
+      ? texto.replace(/\./g, "").replace(",", ".")
+      : texto.replace(/,/g, "");
+  } else if (texto.includes(",")) {
+    texto = texto.replace(/\./g, "").replace(",", ".");
+  } else if (/^-?\d{1,3}(?:\.\d{3})+$/.test(texto)) {
+    texto = texto.replace(/\./g, "");
+  }
   const n = Number(texto);
   return Number.isFinite(n) ? n : null;
 }
 
-function buscarValor(biomarcadores, chaves) {
+function normalizarTexto(valor) {
+  return String(valor || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function ehPercentual(item) {
+  return String(item.unidade || item.unit || item.valor || item.value || "").includes("%");
+}
+
+function ehAbsoluto(item) {
+  const nome = normalizarTexto(item.nome || item.name);
+  const unidade = normalizarTexto(item.unidade || item.unit);
+  const numero = parseNumero(item.valor ?? item.value);
+  return nome.includes("abs") || unidade.includes("/mm") || unidade.includes("mm3") || unidade.includes("10^") || Boolean(numero && numero > 100);
+}
+
+function buscarValor(biomarcadores, chaves, opcoes = {}) {
   if (!Array.isArray(biomarcadores)) return null;
-  const alvos = chaves.map((k) => k.toLowerCase());
+  const alvos = chaves.map(normalizarTexto);
+  const candidatos = [];
+
   for (const item of biomarcadores) {
-    const nome = String(item.nome || item.name || "").toLowerCase();
-    if (alvos.some((a) => nome.includes(a) || a.includes(nome))) {
-      return parseNumero(item.valor ?? item.value);
-    }
+    const nome = normalizarTexto(item.nome || item.name);
+    if (!nome) continue;
+    if (!alvos.some((a) => nome.includes(a) || a.includes(nome))) continue;
+
+    const absoluto = ehAbsoluto(item);
+    const percentual = ehPercentual(item);
+    let score = 1;
+    if (alvos.some((a) => nome === a)) score += 2;
+    if (absoluto) score += 3;
+    if (percentual) score -= 2;
+    candidatos.push({ item, score });
   }
-  return null;
+
+  if (!candidatos.length) return null;
+  candidatos.sort((a, b) => b.score - a.score);
+  const escolhido = opcoes.preferirAbsoluto
+    ? candidatos.find(({ item }) => ehAbsoluto(item) && !ehPercentual(item))?.item
+    : candidatos[0].item;
+
+  return escolhido ? parseNumero(escolhido.valor ?? escolhido.value) : null;
 }
 
 export async function sincronizarDocumentoComPipeline(patientId, input) {
   const biomarcadores = input.extracted_biomarkers || [];
-  const neutrophils = buscarValor(biomarcadores, MAPA_NOMES.neutrofilos);
-  const lymphocytes = buscarValor(biomarcadores, MAPA_NOMES.lymphocytes);
+  const neutrophils = buscarValor(biomarcadores, MAPA_NOMES.neutrofilos, { preferirAbsoluto: true });
+  const lymphocytes = buscarValor(biomarcadores, MAPA_NOMES.lymphocytes, { preferirAbsoluto: true });
   const ldh = buscarValor(biomarcadores, MAPA_NOMES.ldh);
   const pdL1 = buscarValor(biomarcadores, MAPA_NOMES.pd_l1);
   const ctdna = buscarValor(biomarcadores, MAPA_NOMES.ctdna);

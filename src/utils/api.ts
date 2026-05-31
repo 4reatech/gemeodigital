@@ -13,6 +13,10 @@ type BackendPatient = {
   ecog: number;
   is_active: boolean;
   demographics?: Record<string, unknown> | string;
+  clinical_status?: StatusPaciente | null;
+  risk_score?: number | string | null;
+  clinical_summary?: string | null;
+  latest_alert_level?: number | string | null;
   created_at?: string;
 };
 
@@ -51,7 +55,7 @@ export type AlertaApi = {
   patient_id: string;
   level: number;
   trigger_type: string;
-  trigger_data?: Record<string, unknown>;
+  trigger_data?: Record<string, unknown> | string;
   clinical_context: string;
   is_read: boolean;
   is_resolved: boolean;
@@ -140,6 +144,9 @@ function calcularIdade(birthDate?: string | null) {
 }
 
 function statusFromPatient(patient: BackendPatient): StatusPaciente {
+  if (patient.clinical_status === 'critico' || patient.clinical_status === 'atencao' || patient.clinical_status === 'estavel') {
+    return patient.clinical_status;
+  }
   if (!patient.is_active) return 'estavel';
   if (patient.ecog >= 3) return 'critico';
   if (patient.ecog >= 2) return 'atencao';
@@ -150,6 +157,8 @@ export function mapPatient(patient: BackendPatient): Paciente {
   const demographics = parseDemographics(patient.demographics);
   const diagnostico = patient.tumor_type || 'Diagnostico nao informado';
   const status = statusFromPatient(patient);
+  const riskScore = Number(patient.risk_score);
+  const scoreRisco = Number.isFinite(riskScore) ? riskScore : status === 'critico' ? 8 : status === 'atencao' ? 5 : 2;
 
   return {
     id: patient.id,
@@ -163,12 +172,12 @@ export function mapPatient(patient: BackendPatient): Paciente {
     protocolo: patient.treatment_line || 'Linha nao informada',
     ultimaConsulta: patient.created_at ? new Date(patient.created_at).toLocaleDateString('pt-BR') : '-',
     ultimoCiclo: patient.treatment_line || '-',
-    scoreRisco: status === 'critico' ? 8 : status === 'atencao' ? 5 : 2,
+    scoreRisco,
     status,
     tumor: status === 'critico' ? 'progressao' : status === 'atencao' ? 'em-risco' : 'estavel',
     pdL1: String(demographics.pdL1 || demographics.biomarkers || 'Nao informado'),
     ecog: patient.ecog,
-    resumo: status === 'estavel' ? 'Paciente sem alerta critico cadastrado.' : 'Paciente requer acompanhamento proximo.',
+    resumo: patient.clinical_summary || (status === 'estavel' ? 'Paciente sem alerta critico cadastrado.' : 'Paciente requer acompanhamento proximo.'),
     metricas: [],
     historico: [],
     sintomas: [],

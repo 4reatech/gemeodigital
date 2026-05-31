@@ -24,6 +24,20 @@ describe("medicalExamClassifier", () => {
     expect(deveRejeitarUpload(resultado)).toBe(true);
   });
 
+  it("rejeita Word com texto clinico generico sem exame suportado", async () => {
+    const resultado = await classificarExameMedico({
+      fileName: "relatorio.docx",
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      extensao: "docx",
+      extractedText:
+        "Paciente Maria Silva. Relatorio interno para acompanhamento. Ha mencao a consulta, diagnostico e plano terapeutico, mas nao traz resultado numerico, modalidade de imagem ou marcador molecular.",
+    });
+
+    expect(resultado.ehExameMedico).toBe(false);
+    expect(resultado.tipoExame).toBe("Nao identificado");
+    expect(deveRejeitarUpload(resultado)).toBe(true);
+  });
+
   it("normaliza payload snake_case recebido pelo endpoint", async () => {
     const resultado = await classificarExameMedico({
       file_name: "hemograma-imagem.png",

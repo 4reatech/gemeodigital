@@ -10,6 +10,13 @@ import { resumoClinicoLimpo } from '../../utils/labReportParser';
 
 import './ClinicalDocumentViewer.css';
 
+type SecaoLaudoEstruturado = {
+  codigo?: string;
+  titulo?: string;
+  texto?: string[];
+  itens?: Array<{ rotulo?: string; valor?: string; status?: string }>;
+};
+
 type PropsVisualizador = {
   fileName: string;
   mimeType: string;
@@ -54,6 +61,19 @@ function classeStatusValor(item: Record<string, unknown>) {
   return '';
 }
 
+function secoesLaudo(structuredData?: Record<string, unknown> | null): SecaoLaudoEstruturado[] {
+  const secoes = structuredData?.laudo_estruturado;
+  return Array.isArray(secoes) ? secoes as SecaoLaudoEstruturado[] : [];
+}
+
+function classeStatusLaudo(status?: string) {
+  const valor = String(status || 'neutro').toLowerCase();
+  if (valor === 'critico') return 'critico';
+  if (['abaixo', 'acima', 'atencao', 'monitoramento', 'risco-biologico'].includes(valor)) return 'atencao';
+  if (valor === 'normal' || valor === 'estavel') return 'estavel';
+  return 'neutro';
+}
+
 export function ClinicalDocumentViewer({
   fileName,
   mimeType,
@@ -74,6 +94,7 @@ export function ClinicalDocumentViewer({
   const fileLike = { name: fileName, type: mime } as File;
   const url = previewUrl || (contentBase64 ? dataUrlFromBase64(mime, contentBase64) : '');
   const meta = (structuredData?.metadados_laudo as Record<string, string> | undefined) || {};
+  const laudoEstruturado = secoesLaudo(structuredData);
 
   const tipoExame =
     (structuredData?.tipo_exame as string) ||
@@ -132,6 +153,29 @@ export function ClinicalDocumentViewer({
         </div>
 
         {resumoExibicao ? <p className="visualizador-clinico-duplo__resumo">{resumoExibicao}</p> : null}
+
+        {laudoEstruturado.length ? (
+          <div className="visualizador-clinico-duplo__laudo">
+            {laudoEstruturado.map((secao, index) => (
+              <section key={`${secao.codigo || secao.titulo || 'secao'}-${index}`} className="visualizador-clinico-duplo__laudo-secao">
+                <h4>{secao.titulo || 'Seção do laudo'}</h4>
+                {secao.texto?.map((linha, linhaIndex) => (
+                  <p key={`${secao.codigo || index}-texto-${linhaIndex}`}>{linha}</p>
+                ))}
+                {secao.itens?.length ? (
+                  <div className="visualizador-clinico-duplo__laudo-itens">
+                    {secao.itens.map((item, itemIndex) => (
+                      <div key={`${secao.codigo || index}-item-${itemIndex}`} className={`visualizador-clinico-duplo__laudo-item status-${classeStatusLaudo(item.status)}`}>
+                        <span>{item.rotulo || 'Item'}</span>
+                        <strong>{item.valor || '-'}</strong>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </section>
+            ))}
+          </div>
+        ) : null}
 
         {biomarkers && biomarkers.length > 0 ? (
           <div className="visualizador-clinico-duplo__tabela-bio">

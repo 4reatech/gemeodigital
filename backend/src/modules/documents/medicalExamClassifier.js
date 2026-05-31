@@ -46,6 +46,25 @@ const NON_MEDICAL_PATTERNS = [
   { id: "curriculo", pattern: /\b(?:curr[ií]culo|experi[eê]ncia profissional|compet[eê]ncias|linkedin|objetivo profissional)\b/i },
 ];
 
+const TIPO_NAO_IDENTIFICADO = "Nao identificado";
+
+const SUPPORTED_EXAMS = [
+  { code: "hemograma_completo", name: "Hemograma completo", category: "Laboratoriais", aliases: ["hemograma", "hemograma completo", "cbc", "complete blood count"] },
+  { code: "ldh", name: "LDH (Lactato Desidrogenase)", category: "Laboratoriais", aliases: ["ldh", "lactato desidrogenase", "desidrogenase lactica"] },
+  { code: "ctdna", name: "ctDNA", category: "Moleculares", aliases: ["ctdna", "ct dna", "biopsia liquida", "circulating tumor"] },
+  { code: "tomografia", name: "Tomografia (TC)", category: "Imagem", aliases: ["tomografia", "tomografia computadorizada", "tc", "ct scan", "computed tomography"] },
+  { code: "pet_ct", name: "PET-CT", category: "Imagem", aliases: ["pet-ct", "pet ct", "petct", "pet/ct", "pet scan", "fdg", "suv"] },
+  { code: "pd_l1", name: "PD-L1", category: "Moleculares", aliases: ["pd-l1", "pd l1", "pdl1", "programmed death"] },
+  { code: "linfocitos", name: "Linfocitos (contagem isolada)", category: "Laboratoriais", aliases: ["linfocitos", "lymphocytes", "contagem de linfocitos"] },
+  { code: "tmb", name: "TMB", category: "Moleculares", aliases: ["tmb", "carga mutacional", "tumor mutational burden"] },
+  { code: "tgo", name: "TGO (AST)", category: "Laboratoriais", aliases: ["tgo", "ast", "aspartato aminotransferase", "transaminase oxalacetica"] },
+  { code: "tgp", name: "TGP (ALT)", category: "Laboratoriais", aliases: ["tgp", "alt", "alanina aminotransferase", "transaminase piruvica"] },
+  { code: "bilirrubinas", name: "Bilirrubinas", category: "Laboratoriais", aliases: ["bilirrubina", "bilirrubinas", "bilirrubina total", "bilirrubina direta", "bilirrubina indireta"] },
+  { code: "amilase", name: "Amilase", category: "Laboratoriais", aliases: ["amilase"] },
+  { code: "lipase", name: "Lipase", category: "Laboratoriais", aliases: ["lipase"] },
+  { code: "farmacogenomica", name: "Farmacogenomica", category: "Moleculares", aliases: ["farmacogenomica", "pharmacogenomic", "pharmacogenomics"] },
+];
+
 const BIOMARKER_DEFS = [
   {
     nome: "Hemoglobina",
@@ -172,6 +191,24 @@ function normalizarTexto(valor) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+}
+
+function exameSuportadoPorTipo(tipoExame, categoria) {
+  const tipo = normalizarTexto(tipoExame);
+  if (!tipo || tipo === normalizarTexto(TIPO_NAO_IDENTIFICADO) || tipo === "laudo medico") return null;
+
+  const categoriaNormalizada = normalizarTexto(categoria);
+  return SUPPORTED_EXAMS.find((exame) => {
+    if (categoriaNormalizada && normalizarTexto(exame.category) !== categoriaNormalizada) return false;
+    const candidatos = [exame.code, exame.name, ...exame.aliases].map(normalizarTexto);
+    return candidatos.some((candidato) => candidato === tipo || tipo.includes(candidato) || candidato.includes(tipo));
+  }) || null;
+}
+
+function analiseTemExameSuportado(analise, payload = {}) {
+  if (payload.dicom) return true;
+  if (Array.isArray(analise.biomarcadores) && analise.biomarcadores.length > 0) return true;
+  return Boolean(exameSuportadoPorTipo(analise.tipoExame, analise.categoria));
 }
 
 function escaparRegex(valor) {
@@ -454,7 +491,7 @@ function classificarTipo(texto, biomarcadores) {
     return { tipoExame: "Hemograma completo", categoria: "Laboratoriais" };
   }
   if (biomarcadores.length) return { tipoExame: "Painel laboratorial", categoria: "Laboratoriais" };
-  return { tipoExame: "Laudo médico", categoria: "Laboratoriais" };
+  return { tipoExame: TIPO_NAO_IDENTIFICADO, categoria: "Outro" };
 }
 
 function analisarConteudo(payload) {
@@ -503,6 +540,7 @@ function pontuarHeuristica(payload, analise) {
   const sinaisValidacao = Array.isArray(payload.sinaisValidacao) ? payload.sinaisValidacao : [];
   const biomarcadoresEntrada = Array.isArray(payload.biomarcadores) ? payload.biomarcadores : [];
   const negativos = NON_MEDICAL_PATTERNS.filter((item) => item.pattern.test(texto)).map((item) => item.id);
+  const temExameSuportado = analiseTemExameSuportado(analise, payload) || biomarcadoresEntrada.length > 0;
 
   if (payload.dicom) {
     score += 4;
@@ -524,14 +562,19 @@ function pontuarHeuristica(payload, analise) {
     score += 3;
     detalhes.push("biomarcadores_estruturados");
   }
+  if (temExameSuportado) {
+    score += 2;
+    detalhes.push("exame_suportado");
+  }
 
   const criteriosClinicos = detalhes.filter((id) => !["formato_pdf", "formato_imagem"].includes(id));
   const scoreNegativo = negativos.length;
   const ehExame =
-    criteriosClinicos.length >= 2 ||
-    (criteriosClinicos.length >= 1 && score >= 4) ||
-    payload.dicom ||
-    detalhes.includes("biomarcadores_estruturados");
+    temExameSuportado &&
+    (criteriosClinicos.length >= 2 ||
+      (criteriosClinicos.length >= 1 && score >= 4) ||
+      payload.dicom ||
+      detalhes.includes("biomarcadores_estruturados"));
 
   if (!ehExame && scoreNegativo > 0 && criteriosClinicos.length === 0) {
     return montarRespostaBase(
@@ -552,6 +595,19 @@ function pontuarHeuristica(payload, analise) {
         ehExameMedico: false,
         confianca: 0.85,
         motivo: "Nenhum indicador clinico identificado no conteudo analisado.",
+        criteriosAtendidos: detalhes,
+        agente: "heuristica_clinica_semantica",
+      },
+      analise,
+    );
+  }
+
+  if (!ehExame && !temExameSuportado) {
+    return montarRespostaBase(
+      {
+        ehExameMedico: false,
+        confianca: 0.78,
+        motivo: "Conteudo clinico generico encontrado, mas nenhum exame suportado foi identificado para digitalizacao.",
         criteriosAtendidos: detalhes,
         agente: "heuristica_clinica_semantica",
       },
@@ -615,11 +671,18 @@ async function classificarComOllama(payload, analiseLocal) {
   const texto = analiseLocal.texto.slice(0, 9000);
   if (!texto && !payload.dicom) return null;
 
+  const examesSuportados = SUPPORTED_EXAMS.map((exame) => `${exame.name} (${exame.category})`).join("; ");
+
   const prompt = `Voce e um agente gratuito/local de triagem de documentos clinicos oncologicos.
 Responda somente JSON valido no formato:
 {"ehExameMedico":boolean,"confianca":number,"motivo":string,"criteriosAtendidos":string[],"tipoExame":string,"categoria":"Laboratoriais|Moleculares|Imagem|Outro","biomarcadores":[{"nome":string,"valor":string,"unidade":string,"referencia":string,"status":"NORMAL|ABAIXO|ACIMA|IDENTIFICADO"}]}
 
-Aceite exames laboratoriais, moleculares, patologia e imagem. Rejeite contratos, boletos, curriculos e arquivos sem conteudo clinico.
+Voce deve agir como validador estrito antes de digitalizar.
+Aceite somente se o documento for um destes exames suportados: ${examesSuportados}.
+Rejeite arquivos Word/DOCX, PDFs ou imagens que tenham apenas texto generico, historico, contrato, curriculo, anotacao, pedido, receita, relatorio administrativo ou texto medico sem resultado de exame suportado.
+Para Laboratoriais e Moleculares, marque ehExameMedico=true somente quando conseguir extrair pelo menos um biomarcador/resultado real com valor, status textual relevante ou identificacao molecular.
+Para Imagem, aceite somente laudo ou metadados de Tomografia (TC) ou PET-CT com achado/conteudo radiologico reconhecivel.
+Nunca classifique como "Laudo medico" generico. Se nao for um exame suportado, use {"ehExameMedico":false,"categoria":"Outro","tipoExame":"Nao identificado","biomarcadores":[]}.
 Quando houver hemograma, separe porcentual e valor absoluto de linfocitos/neutrofilos quando ambos aparecerem.
 
 Metadados: ${JSON.stringify({
@@ -670,36 +733,52 @@ ${texto}
     categoria: String(parsed.categoria || analiseLocal.categoria),
     biomarcadores: biomarcadoresIa.length ? biomarcadoresIa : analiseLocal.biomarcadores,
   };
+  const iaAceitou = Boolean(parsed.ehExameMedico);
+  const exameSuportado = analiseTemExameSuportado(analise, payload);
+  const exigeDadoEstruturado = analise.categoria !== "Imagem" && !payload.dicom;
+  const temDadoEstruturado = analise.biomarcadores.length > 0 || analise.categoria === "Imagem" || payload.dicom;
+  const aceitaComGuardrails = iaAceitou && exameSuportado && (!exigeDadoEstruturado || temDadoEstruturado);
+  const motivoGuardrail = !exameSuportado
+    ? "Ollama rejeitado pelo guardrail: nenhum exame suportado foi identificado."
+    : exigeDadoEstruturado && !temDadoEstruturado
+      ? "Ollama rejeitado pelo guardrail: exame laboratorial/molecular sem dado estruturado extraivel."
+      : String(parsed.motivo || "Classificacao por Ollama local.");
 
   return montarRespostaBase(
     {
-      ehExameMedico: Boolean(parsed.ehExameMedico),
-      confianca: typeof parsed.confianca === "number" ? parsed.confianca : 0.75,
-      motivo: String(parsed.motivo || "Classificacao por Ollama local."),
-      criteriosAtendidos: Array.isArray(parsed.criteriosAtendidos) ? parsed.criteriosAtendidos : [],
+      ehExameMedico: aceitaComGuardrails,
+      confianca: aceitaComGuardrails
+        ? (typeof parsed.confianca === "number" ? parsed.confianca : 0.75)
+        : Math.max(0.7, typeof parsed.confianca === "number" ? parsed.confianca : 0.75),
+      motivo: motivoGuardrail,
+      criteriosAtendidos: [
+        ...(Array.isArray(parsed.criteriosAtendidos) ? parsed.criteriosAtendidos : []),
+        ...(exameSuportado ? ["exame_suportado"] : ["exame_nao_suportado"]),
+      ],
       agente: "ollama_local",
     },
     analise,
   );
 }
 
-function deveConsultarOllama(classificacaoLocal, analiseLocal) {
+function deveConsultarOllama(classificacaoLocal, analiseLocal, payload) {
   if (classificacaoLocal.agente === "ollama_local") return false;
-  if (classificacaoLocal.confianca < 0.8) return true;
-  if (classificacaoLocal.ehExameMedico && analiseLocal.biomarcadores.length === 0 && analiseLocal.categoria !== "Imagem") return true;
-  return false;
+  if (env.NODE_ENV === "test") return false;
+  if (!env.OLLAMA_BASE_URL || !env.OLLAMA_MODEL) return false;
+  if (!analiseLocal.texto && !payload?.dicom) return false;
+  return true;
 }
 
 /**
  * Agente de classificacao: Ollama local quando disponivel; heuristica clinica semantica como fallback gratuito.
- * So deve bloquear upload quando confirma que NAO e exame.
+ * Com IA ativa, a resposta do agente passa por guardrails de catalogo para evitar "laudo" generico.
  */
 export async function classificarExameMedico(payloadBruto) {
   const payload = normalizarEntrada(payloadBruto);
   const analise = analisarConteudo(payload);
   const heuristica = pontuarHeuristica(payload, analise);
 
-  if (deveConsultarOllama(heuristica, analise)) {
+  if (deveConsultarOllama(heuristica, analise, payload)) {
     try {
       const ia = await classificarComOllama(payload, analise);
       if (ia) return ia;

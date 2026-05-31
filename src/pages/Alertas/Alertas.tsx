@@ -11,9 +11,33 @@ function nivelVisual(level: number): NivelAlerta {
   return 'informativo';
 }
 
+function parseTriggerData(value: AlertaApi['trigger_data']): Record<string, unknown> {
+  if (!value) return {};
+  if (typeof value === 'string') {
+    try {
+      return JSON.parse(value) as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  }
+  return value;
+}
+
+function tituloAlerta(alert: AlertaApi) {
+  if (alert.trigger_type === 'document_level_3') return 'Laudo com nivel 3';
+  if (alert.trigger_type === 'document_confluence') return 'Laudo com confluencia de risco';
+  if (alert.trigger_type === 'document_isolated_change') return 'Laudo com alteracao isolada';
+  return alert.trigger_type || `Alerta nivel ${alert.level}`;
+}
+
 function mapAlert(alert: AlertaApi, patientName: string): Alerta {
-  const triggerData = alert.trigger_data || {};
-  const variaveis = Object.entries(triggerData).slice(0, 4).map(([nome, valor]) => ({
+  const triggerData = parseTriggerData(alert.trigger_data);
+  const camposPrioritarios = ['file_name', 'tipo_exame', 'document_type', 'document_id'];
+  const entradas = [
+    ...camposPrioritarios.flatMap((campo) => triggerData[campo] ? [[campo, triggerData[campo]] as [string, unknown]] : []),
+    ...Object.entries(triggerData).filter(([campo]) => !camposPrioritarios.includes(campo)),
+  ];
+  const variaveis = entradas.slice(0, 4).map(([nome, valor]) => ({
     nome,
     valor: typeof valor === 'object' ? JSON.stringify(valor) : String(valor),
     status: nivelVisual(alert.level) === 'critico' ? 'critico' as const : nivelVisual(alert.level) === 'atencao' ? 'atencao' as const : 'estavel' as const,
@@ -23,7 +47,7 @@ function mapAlert(alert: AlertaApi, patientName: string): Alerta {
     id: alert.id,
     pacienteId: alert.patient_id,
     paciente: patientName,
-    titulo: alert.trigger_type || `Alerta nivel ${alert.level}`,
+    titulo: tituloAlerta(alert),
     descricao: alert.clinical_context,
     nivel: nivelVisual(alert.level),
     tempo: new Date(alert.created_at).toLocaleString('pt-BR'),
