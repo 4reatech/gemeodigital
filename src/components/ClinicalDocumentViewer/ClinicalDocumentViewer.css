@@ -150,10 +150,35 @@
 .visualizador-clinico-duplo__nome-arquivo {
   font-size: 0.78rem;
   opacity: 0.75;
-  max-width: 55%;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.visualizador-clinico-duplo__arquivo-acoes {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.visualizador-clinico-duplo__baixar {
+  flex: 0 0 auto;
+  border: 1px solid var(--cor-borda, #d8dee9);
+  border-radius: 6px;
+  padding: 0.32rem 0.55rem;
+  color: var(--cor-primaria, #1f6feb);
+  background: #fff;
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.visualizador-clinico-duplo__baixar:hover {
+  background: #eef5ff;
 }
 
 .visualizador-clinico-duplo__modal {

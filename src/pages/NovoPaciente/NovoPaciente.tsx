@@ -3,27 +3,15 @@ import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Card } from '../../components/Card/Card';
-import { FileUpload } from '../../components/FileUpload/FileUpload';
 import { Input, Select } from '../../components/Input/Input';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
 import { CATALOGO_TIPOS_CANCER, perfilPorTipoCancer } from '../../data/cancerTypeCatalog';
-import { createPatient, uploadPatientDocument } from '../../utils/api';
-import { AVISO_ARQUIVO_INVALIDO, processarDocumentoClinico, type ProcessamentoClinicoValido } from '../../utils/clinicalDocument';
-
-function fileToBase64(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
-    reader.onerror = () => reject(new Error('Nao foi possivel ler o arquivo.'));
-    reader.readAsDataURL(file);
-  });
-}
+import { createPatient } from '../../utils/api';
 
 export function NovoPaciente() {
   const navigate = useNavigate();
   const [salvo, setSalvo] = useState(false);
   const [erro, setErro] = useState('');
-  const [arquivo, setArquivo] = useState<File | null>(null);
   const [nome, setNome] = useState('');
   const [email, setEmail] = useState('');
   const [cpf, setCpf] = useState('');
@@ -61,21 +49,6 @@ export function NovoPaciente() {
     setSalvo(true);
 
     try {
-      let extracaoArquivo: ProcessamentoClinicoValido | null = null;
-      if (arquivo) {
-        setStatusProcessamento('Validando arquivo…');
-        const extracao = await processarDocumentoClinico(arquivo, (progresso) => {
-          setStatusProcessamento(progresso.mensagem);
-        });
-        setStatusProcessamento('');
-        if (!extracao.valido) {
-          setErro(`${AVISO_ARQUIVO_INVALIDO}\n\nArquivo rejeitado: ${arquivo.name}`);
-          setSalvo(false);
-          return;
-        }
-        extracaoArquivo = extracao;
-      }
-
       const paciente = await createPatient({
         name: nome,
         birth_date: undefined,
@@ -94,25 +67,6 @@ export function NovoPaciente() {
           admission_date: admissao,
         },
       });
-
-      if (arquivo && extracaoArquivo) {
-        await uploadPatientDocument({
-          patientId: paciente.id,
-          fileName: arquivo.name,
-          mimeType: arquivo.type || 'application/octet-stream',
-          sizeBytes: arquivo.size,
-          contentBase64: await fileToBase64(arquivo),
-          documentType: extracaoArquivo.documentType,
-          notes: 'Documento anexado no cadastro do paciente',
-          processingStatus: 'processed',
-          extractedText: extracaoArquivo.extractedText,
-          structuredData: extracaoArquivo.structuredData,
-          extractedBiomarkers: extracaoArquivo.biomarcadores,
-          criticalFindings: extracaoArquivo.criticalFindings,
-          clinicalSummary: extracaoArquivo.clinicalSummary,
-          ocrVersion: extracaoArquivo.ocrVersion,
-        });
-      }
 
       navigate(`/pacientes/${paciente.id}`);
     } catch (error) {
@@ -204,8 +158,8 @@ export function NovoPaciente() {
             </div>
           </Card>
 
-          <Card className="coluna-12" title="Anexar documentos" subtitle="O arquivo será salvo no banco e vinculado ao paciente">
-            <FileUpload title={arquivo ? arquivo.name : 'Arraste exames ou documentos para cá'} onFileSelected={setArquivo} />
+          <Card className="coluna-12" title="Documentos clínicos" subtitle="Salve o paciente primeiro. Em seguida, envie exames no perfil para revisar cada valor antes do processamento.">
+            <p className="opaco">A plataforma não salva biomarcadores automaticamente no cadastro inicial.</p>
           </Card>
         </div>
       </form>

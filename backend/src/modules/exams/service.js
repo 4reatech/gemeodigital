@@ -5,6 +5,9 @@ import { enqueueExamProcessing } from "./pipeline.js";
 export async function createExam(doctorId, patientId, input) {
   const patient = await db("patients").where({ id: patientId, doctor_id: doctorId }).first();
   if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente nao encontrado");
+  if (input.clinical_review?.confirmed !== true) {
+    throw new ApiError(400, "CLINICAL_REVIEW_REQUIRED", "Confirme a revisao clinica dos valores antes de salvar o exame.");
+  }
   const examTypeQuery = db("exam_types");
   if (input.exam_type_code) examTypeQuery.where({ code: input.exam_type_code });
   if (input.exam_type_id) {
@@ -18,7 +21,7 @@ export async function createExam(doctorId, patientId, input) {
       patient_id: patientId,
       exam_type_id: examType.id,
       collected_at: input.collected_at || db.fn.now(),
-      values: JSON.stringify(input.values),
+      values: JSON.stringify({ ...input.values, __clinical_review: input.clinical_review }),
       is_processed: false
     })
     .returning("*");

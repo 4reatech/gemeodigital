@@ -32,7 +32,8 @@ type PropsVisualizador = {
 };
 
 function dataUrlFromBase64(mimeType: string, contentBase64: string) {
-  return `data:${mimeType};base64,${contentBase64}`;
+  const cleanBase64 = contentBase64.replace(/^data:[^,]+,/, '').replace(/\s/g, '');
+  return `data:${mimeType};base64,${cleanBase64}`;
 }
 
 function mimeFromFileName(fileName: string, fallback = 'application/octet-stream') {
@@ -40,8 +41,20 @@ function mimeFromFileName(fileName: string, fallback = 'application/octet-stream
   if (ext === 'pdf') return 'application/pdf';
   if (['jpg', 'jpeg'].includes(ext)) return 'image/jpeg';
   if (ext === 'png') return 'image/png';
+  if (ext === 'webp') return 'image/webp';
+  if (ext === 'gif') return 'image/gif';
+  if (ext === 'bmp') return 'image/bmp';
   if (['tif', 'tiff'].includes(ext)) return 'image/tiff';
   return fallback;
+}
+
+function normalizedMime(fileName: string, mimeType?: string | null) {
+  const mime = String(mimeType || '').trim();
+  const inferred = mimeFromFileName(fileName, mime || 'application/octet-stream');
+  if (!mime || mime === 'application/octet-stream' || (!mime.startsWith('image/') && inferred.startsWith('image/'))) {
+    return inferred;
+  }
+  return mime;
 }
 
 function linhaMetadado(rotulo: string, valor?: string | null) {
@@ -90,7 +103,7 @@ export function ClinicalDocumentViewer({
   const [zoomAberto, setZoomAberto] = useState(false);
   const [zoom, setZoom] = useState(1);
 
-  const mime = mimeType || mimeFromFileName(fileName);
+  const mime = normalizedMime(fileName, mimeType);
   const fileLike = { name: fileName, type: mime } as File;
   const url = previewUrl || (contentBase64 ? dataUrlFromBase64(mime, contentBase64) : '');
   const meta = (structuredData?.metadados_laudo as Record<string, string> | undefined) || {};
@@ -112,7 +125,14 @@ export function ClinicalDocumentViewer({
       <div className="visualizador-clinico-duplo__arquivo">
         <header>
           <strong>Arquivo original</strong>
-          <span className="visualizador-clinico-duplo__nome-arquivo">{fileName}</span>
+          <div className="visualizador-clinico-duplo__arquivo-acoes">
+            <span className="visualizador-clinico-duplo__nome-arquivo">{fileName}</span>
+            {url ? (
+              <a href={url} download={fileName} className="visualizador-clinico-duplo__baixar">
+                Baixar
+              </a>
+            ) : null}
+          </div>
         </header>
         <div className="visualizador-clinico-duplo__viewport">
           {mostraImagem ? (

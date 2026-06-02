@@ -1,0 +1,299 @@
+.revisao-clinica {
+  display: grid;
+  gap: 18px;
+  color: #102033;
+}
+
+.revisao-clinica--com-documento {
+  grid-template-columns: minmax(360px, 0.95fr) minmax(420px, 1.15fr);
+  min-height: min(72vh, 760px);
+}
+
+.revisao-clinica__painel {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow: hidden;
+}
+
+.revisao-clinica__documento {
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid #d7e0ea;
+  border-radius: 8px;
+  background: #f8fbfd;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.revisao-clinica__documento header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border-bottom: 1px solid #d7e0ea;
+  background: #fff;
+}
+
+.revisao-clinica__documento header span {
+  color: #526375;
+  font-size: 0.84rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.revisao-clinica__viewport {
+  flex: 1;
+  min-height: 360px;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: #eef3f8;
+}
+
+.revisao-clinica__viewport img {
+  max-width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(16, 32, 51, 0.14);
+}
+
+.revisao-clinica__viewport iframe {
+  width: 100%;
+  height: 100%;
+  min-height: 620px;
+  border: 0;
+  background: #fff;
+}
+
+.revisao-clinica__viewport pre {
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  margin: 0;
+  white-space: pre-wrap;
+  color: #26384d;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  background: #fff;
+  border: 1px solid #d7e0ea;
+  border-radius: 8px;
+  padding: 14px;
+  overflow: auto;
+}
+
+.revisao-clinica__documento > small {
+  border-top: 1px solid #d7e0ea;
+  padding: 8px 12px;
+  color: #526375;
+  background: #fff;
+}
+
+.revisao-clinica__cabecalho {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-start;
+  border-bottom: 1px solid #d9e2ec;
+  padding-bottom: 14px;
+}
+
+.revisao-clinica__cabecalho h2 {
+  margin: 0 0 6px;
+  font-size: 1.28rem;
+}
+
+.revisao-clinica__cabecalho p {
+  margin: 0;
+  color: #526375;
+  max-width: 760px;
+}
+
+.revisao-clinica__cabecalho span,
+.revisao-clinica__alerta {
+  border: 1px solid #b8c8d8;
+  background: #f3f8fb;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-weight: 700;
+  color: #24445f;
+}
+
+.revisao-clinica__alerta {
+  border-color: #e1c56b;
+  background: #fff8df;
+  color: #6f5210;
+}
+
+.revisao-clinica__lista {
+  display: grid;
+  gap: 12px;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.revisao-campo {
+  border: 1px solid #d7e0ea;
+  border-left: 5px solid #6b8cae;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 14px;
+  display: grid;
+  gap: 12px;
+}
+
+.revisao-campo--atencao {
+  border-left-color: #b7791f;
+  background: #fffaf0;
+}
+
+.revisao-campo--bloqueio {
+  border-left-color: #b42318;
+  background: #fff5f5;
+}
+
+.revisao-campo__topo {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.revisao-campo__topo strong,
+.revisao-campo__topo span,
+.revisao-campo__topo small,
+.revisao-campo__topo em {
+  display: block;
+}
+
+.revisao-campo__topo strong {
+  font-size: 1rem;
+}
+
+.revisao-campo__topo span,
+.revisao-campo__topo small {
+  color: #5f6f80;
+  font-size: 0.88rem;
+}
+
+.revisao-campo__topo em {
+  align-self: start;
+  border-radius: 999px;
+  background: #b7791f;
+  color: #fff;
+  font-style: normal;
+  font-weight: 700;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+
+.revisao-campo__grid,
+.revisao-campo__origem {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.revisao-campo__origem {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.revisao-campo label {
+  display: grid;
+  gap: 6px;
+  color: #405167;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.revisao-campo input,
+.revisao-campo select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #bdc9d7;
+  border-radius: 8px;
+  padding: 10px 11px;
+  background: #fff;
+  color: #102033;
+  font: inherit;
+}
+
+.revisao-campo input[readonly] {
+  background: #eef3f8;
+}
+
+.revisao-campo__trecho {
+  border: 1px dashed #b8c8d8;
+  background: #f8fbfd;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.revisao-campo__trecho span {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #526375;
+  margin-bottom: 4px;
+}
+
+.revisao-campo__trecho p,
+.revisao-campo__bloqueio {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.revisao-campo__bloqueio {
+  color: #9b1c1c;
+  font-weight: 800;
+}
+
+.revisao-clinica__texto {
+  border: 1px solid #d7e0ea;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fbfdff;
+}
+
+.revisao-clinica__texto summary {
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.revisao-clinica__texto pre {
+  max-height: 280px;
+  overflow: auto;
+  white-space: pre-wrap;
+  color: #26384d;
+}
+
+.revisao-clinica__acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #d9e2ec;
+  padding-top: 14px;
+}
+
+@media (max-width: 860px) {
+  .revisao-clinica--com-documento {
+    grid-template-columns: 1fr;
+  }
+
+  .revisao-clinica__cabecalho,
+  .revisao-campo__topo {
+    flex-direction: column;
+  }
+
+  .revisao-campo__grid,
+  .revisao-campo__origem {
+    grid-template-columns: 1fr;
+  }
+}

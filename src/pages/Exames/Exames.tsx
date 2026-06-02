@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../components/Button/Button';
+import { Modal } from '../../components/Modal/Modal';
 import { Select } from '../../components/Input/Input';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
 import type { DocumentoPacienteApi, ExameApi } from '../../utils/api';
@@ -16,6 +17,12 @@ import {
 import type { Paciente } from '../../types/paciente';
 import { ClinicalExamSections } from '../../components/ClinicalExamSections/ClinicalExamSections';
 import { ClinicalDocumentViewerFromApi } from '../../components/ClinicalDocumentViewer/ClinicalDocumentViewer';
+import { ClinicalValueReview } from '../../components/ClinicalValueReview/ClinicalValueReview';
+import {
+  aplicarRevisaoAoProcessamento,
+  criarItensRevisaoDeProcessamento,
+  type ItemRevisaoClinica,
+} from '../../utils/clinicalReview';
 import { ACCEPT_EXAME_CLINICO, ROTULO_FORMATOS_EXAME, ehImagemExame, ehPdfExame } from '../../constants/examFileFormats';
 import type { SecaoDigitalizada } from '../../utils/clinicalDocument';
 import './Exames.css';
@@ -57,6 +64,7 @@ type ArquivoProcessado = {
   }>;
   jsonClinico: Record<string, unknown>;
   secoesDigitalizadas: SecaoDigitalizada[];
+  processamento: ProcessamentoClinicoValido;
 };
 
 type ContextoPaciente = {
@@ -265,6 +273,7 @@ function criarArquivoProcessado(file: File, paciente: string, contexto: Contexto
       sinaisValidacao: processamento.sinaisValidacao,
     },
     secoesDigitalizadas: processamento.secoesDigitalizadas,
+    processamento,
   };
 }
 
@@ -296,6 +305,7 @@ export function Exames() {
   const [modoFullscreen, setModoFullscreen] = useState(false);
   const [ferramentaAtiva, setFerramentaAtiva] = useState('Pan');
   const [documentoSalvoId, setDocumentoSalvoId] = useState('');
+  const [revisaoArquivo, setRevisaoArquivo] = useState<{ arquivo: ArquivoProcessado; itens: ItemRevisaoClinica[] } | null>(null);
   const dragStart = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
 
   useEffect(() => {
@@ -400,29 +410,55 @@ export function Exames() {
       .slice(0, 8);
   }, [biomarcadorBusca]);
 
-  async function anexarExame(arquivo: ArquivoProcessado) {
+  async function anexarExame(arquivo: ArquivoProcessado, itensRevisados: ItemRevisaoClinica[]) {
     if (!pacienteSelecionadoId) return;
 
     const base64 = await fileToBase64(arquivo.file);
+    const processamentoRevisado = aplicarRevisaoAoProcessamento(arquivo.processamento, itensRevisados, 'ia_revisada');
     const documento = await uploadPatientDocument({
       patientId: pacienteSelecionadoId,
       fileName: arquivo.file.name,
       mimeType: arquivo.file.type || 'application/octet-stream',
       sizeBytes: arquivo.file.size,
       contentBase64: base64,
-      documentType: arquivo.documentType,
+      documentType: processamentoRevisado.documentType,
       notes: 'Documento anexado pela central inteligente de exames',
       processingStatus: 'processed',
-      extractedText: arquivo.textoExtraido,
-      structuredData: arquivo.jsonClinico,
-      extractedBiomarkers: arquivo.biomarcadores,
-      criticalFindings: arquivo.achadosCriticos,
-      clinicalSummary: arquivo.resumo,
-      ocrVersion: 'tesseract-por-eng-pdfjs-v1',
+      extractedText: processamentoRevisado.extractedText,
+      structuredData: processamentoRevisado.structuredData,
+      extractedBiomarkers: processamentoRevisado.biomarcadores,
+      criticalFindings: processamentoRevisado.criticalFindings,
+      clinicalSummary: processamentoRevisado.clinicalSummary,
+      ocrVersion: processamentoRevisado.ocrVersion,
     });
 
     setDocumentosPaciente((atuais) => [{ ...documento, content_base64: base64 }, ...atuais]);
     setDocumentoSalvoId(documento.id);
+    setArquivos((atuais) => atuais.map((item) => item.id === arquivo.id ? {
+      ...item,
+      biomarcadores: processamentoRevisado.biomarcadores.map((bio) => ({
+        nome: bio.nome,
+        valor: bio.valor,
+        unidade: bio.unidade,
+        referencia: bio.referencia,
+        criticidade: bio.criticidade,
+      })),
+      jsonClinico: processamentoRevisado.structuredData,
+      status: 'Concluído',
+      progresso: 100,
+    } : item));
+  }
+
+  async function confirmarRevisaoArquivo(itens: ItemRevisaoClinica[]) {
+    if (!revisaoArquivo) return;
+    try {
+      await anexarExame(revisaoArquivo.arquivo, itens);
+      setRevisaoArquivo(null);
+      setMensagem(`Exame revisado e salvo para ${pacienteSelecionado?.nome}.`);
+      window.setTimeout(() => setMensagem(''), 3600);
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : 'Nao foi possivel salvar o exame revisado.');
+    }
   }
 
   function simularPipeline(id: string) {
@@ -487,17 +523,11 @@ export function Exames() {
 
     novosArquivos.forEach((arquivo) => simularPipeline(arquivo.id));
 
-    try {
-      for (const arquivo of novosArquivos) {
-        await anexarExame(arquivo);
-      }
-      setMensagem(`${novosArquivos.length} exame(s) validado(s), processado(s) e indexado(s) para ${pacienteSelecionado?.nome}.`);
-      window.setTimeout(() => setMensagem(''), 3600);
-    } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Nao foi possivel anexar um ou mais exames.');
-      setArquivos((atuais) => atuais.map((arquivo) => novosArquivos.some((novo) => novo.id === arquivo.id) ? { ...arquivo, status: 'Erro', progresso: 0 } : arquivo));
-      setMensagem('');
-    }
+    setRevisaoArquivo({
+      arquivo: novosArquivos[0],
+      itens: criarItensRevisaoDeProcessamento(novosArquivos[0].processamento),
+    });
+    setMensagem(`${novosArquivos.length} exame(s) validado(s). Revise os valores antes de salvar no prontuário.`);
   }
 
   function adicionarBiomarcador(nome: string) {
@@ -595,7 +625,6 @@ export function Exames() {
                 ))}
               </div>
             </section>
-
             <section className="categoria-grid">
               {(Object.keys(examesPorCategoria) as CategoriaExame[]).map((categoria) => (
                 <div key={categoria} className="categoria-clinica">
@@ -887,6 +916,30 @@ export function Exames() {
             </div>
           </div>
         </section>
+
+        <Modal
+          open={Boolean(revisaoArquivo)}
+          onClose={() => setRevisaoArquivo(null)}
+          title="Revisão obrigatória do exame"
+          description="Compare o arquivo original com os dados editáveis antes de salvar no prontuário."
+        >
+          {revisaoArquivo ? (
+            <ClinicalValueReview
+              title={`Revisar ${revisaoArquivo.arquivo.tipoDetectado}`}
+              description="Compare cada valor extraído com o trecho original antes de salvar no prontuário e acionar o pipeline clínico."
+              items={revisaoArquivo.itens}
+              originalText={revisaoArquivo.arquivo.textoExtraido}
+              documentPreview={{
+                fileName: revisaoArquivo.arquivo.file.name,
+                mimeType: revisaoArquivo.arquivo.file.type || 'application/octet-stream',
+                previewUrl: revisaoArquivo.arquivo.url,
+                sizeBytes: revisaoArquivo.arquivo.file.size,
+              }}
+              onCancel={() => setRevisaoArquivo(null)}
+              onConfirm={confirmarRevisaoArquivo}
+            />
+          ) : null}
+        </Modal>
       </div>
     </MainLayout>
   );

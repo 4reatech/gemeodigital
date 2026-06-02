@@ -38,14 +38,16 @@ function normalizarTexto(valor) {
 }
 
 function ehPercentual(item) {
-  return String(item.unidade || item.unit || item.valor || item.value || "").includes("%");
+  return String(`${item.unidade || item.unit || ""} ${item.valor || item.value || ""} ${item.tipo_valor || item.value_type || ""}`).includes("%")
+    || String(item.tipo_valor || item.value_type || "").toLowerCase() === "percentual";
 }
 
 function ehAbsoluto(item) {
   const nome = normalizarTexto(item.nome || item.name);
   const unidade = normalizarTexto(item.unidade || item.unit);
   const numero = parseNumero(item.valor ?? item.value);
-  return nome.includes("abs") || unidade.includes("/mm") || unidade.includes("mm3") || unidade.includes("10^") || Boolean(numero && numero > 100);
+  const tipoValor = normalizarTexto(item.tipo_valor || item.value_type);
+  return tipoValor === "absoluto" || nome.includes("abs") || unidade.includes("/mm") || unidade.includes("mm3") || unidade.includes("10^") || Boolean(numero && numero > 100);
 }
 
 function buscarValor(biomarcadores, chaves, opcoes = {}) {
@@ -77,6 +79,12 @@ function buscarValor(biomarcadores, chaves, opcoes = {}) {
 }
 
 export async function sincronizarDocumentoComPipeline(patientId, input) {
+  const review = input.structured_data?.clinical_review || input.structured_data?.revisao_clinica;
+  if (input.processing_status === "processed" && review?.confirmed !== true) {
+    logger.warn("Document not synced: clinical review missing", { patientId, fileName: input.file_name });
+    return null;
+  }
+
   const biomarcadores = input.extracted_biomarkers || [];
   const neutrophils = buscarValor(biomarcadores, MAPA_NOMES.neutrofilos, { preferirAbsoluto: true });
   const lymphocytes = buscarValor(biomarcadores, MAPA_NOMES.lymphocytes, { preferirAbsoluto: true });
@@ -102,12 +110,19 @@ export async function sincronizarDocumentoComPipeline(patientId, input) {
     return null;
   }
 
-  if (values.neutrophils == null && values.lymphocytes != null) {
-    values.neutrophils = Math.round(values.lymphocytes * 2.5);
+  if (values.neutrophils == null || values.lymphocytes == null) {
+    logger.warn("Document not synced to NLR pipeline: absolute neutrophils and lymphocytes are both required", {
+      patientId,
+      fileName: input.file_name
+    });
+    return null;
   }
-  if (values.lymphocytes == null && values.neutrophils != null) {
-    values.lymphocytes = Math.round(values.neutrophils * 0.35);
-  }
+  values.__clinical_review = {
+    confirmed: true,
+    source_document: input.file_name,
+    source: review?.source || "documento_revisado",
+    confirmed_at: review?.confirmed_at || null,
+  };
 
   const [exam] = await db("exams")
     .insert({

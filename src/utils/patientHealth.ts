@@ -69,14 +69,23 @@ function numeroDeBiomarcador(valor: unknown) {
 }
 
 function ehPercentual(item: Record<string, unknown>) {
-  return String(item.unidade || item.unit || item.valor || item.value || '').includes('%');
+  return String(`${item.unidade || item.unit || ''} ${item.valor || item.value || ''}`).includes('%')
+    || String(item.tipo_valor || item.value_type || '').toLowerCase() === 'percentual';
 }
 
 function ehAbsoluto(item: Record<string, unknown>) {
   const nome = normalizarNome(item.nome || item.name);
   const unidade = normalizarNome(item.unidade || item.unit);
   const numero = numeroDeBiomarcador(item.valor ?? item.value);
-  return nome.includes('abs') || unidade.includes('/mm') || unidade.includes('mm3') || unidade.includes('10^') || Boolean(numero && numero > 100);
+  const tipoValor = normalizarNome(item.tipo_valor || item.value_type);
+  return tipoValor === 'absoluto' || nome.includes('abs') || unidade.includes('/mm') || unidade.includes('mm3') || unidade.includes('10^') || Boolean(numero && numero > 100);
+}
+
+function documentoConfirmado(documento: DocumentoPacienteApi) {
+  const structuredData = parseStructuredData(documento);
+  const review = structuredData.clinical_review || structuredData.revisao_clinica;
+  if (review && typeof review === 'object' && (review as Record<string, unknown>).confirmed === true) return true;
+  return documento.processing_status !== 'processed' ? false : documento.review_status === 'confirmed';
 }
 
 function statusDeBiomarcador(item: Record<string, unknown>, fallback: StatusPaciente = 'estavel'): StatusPaciente {
@@ -96,7 +105,7 @@ function buscarBiomarcadorDocumento(
   const alvos = nomes.map(normalizarNome);
   const candidatos: Array<{ item: BiomarcadorDocumento; score: number }> = [];
 
-  for (const doc of documentos) {
+  for (const doc of documentos.filter(documentoConfirmado)) {
     for (const item of doc.extracted_biomarkers || []) {
       const nome = normalizarNome(item.nome || item.name);
       if (!nome) continue;
@@ -157,6 +166,7 @@ function riscoDoDocumento(documento: DocumentoPacienteApi): RiscoDocumentoCalcul
 
 function riscosDeDocumentos(documentos: DocumentoPacienteApi[]) {
   return documentos
+    .filter(documentoConfirmado)
     .map(riscoDoDocumento)
     .filter((risco): risco is RiscoDocumentoCalculado => Boolean(risco))
     .sort((a, b) => b.nivel - a.nivel);
@@ -169,6 +179,7 @@ function statusNlr(nlr: number): StatusPaciente {
 }
 
 function metricasDeDocumentos(documentos: DocumentoPacienteApi[]): MetricaClinica[] {
+  const documentosConfirmados = documentos.filter(documentoConfirmado);
   const defs: Array<{ nomes: string[]; referencia: string; unidade: string; preferirAbsoluto?: boolean }> = [
     { nomes: ['hemoglobina', 'hb'], referencia: '12,0 - 16,0 g/dL', unidade: 'g/dL' },
     { nomes: ['leucocitos', 'wbc'], referencia: '4.000 - 11.000 /mm3', unidade: '/mm3' },
@@ -179,7 +190,7 @@ function metricasDeDocumentos(documentos: DocumentoPacienteApi[]): MetricaClinic
   ];
 
   const metricas = defs.flatMap((def) => {
-    const item = buscarBiomarcadorDocumento(documentos, def.nomes, { preferirAbsoluto: def.preferirAbsoluto });
+    const item = buscarBiomarcadorDocumento(documentosConfirmados, def.nomes, { preferirAbsoluto: def.preferirAbsoluto });
     if (!item) return [];
     const valor = String(item.valor ?? item.value ?? '-');
     const unidade = String(item.unidade || item.unit || def.unidade);
@@ -204,8 +215,8 @@ function metricasDeDocumentos(documentos: DocumentoPacienteApi[]): MetricaClinic
     }];
   });
 
-  const neutrofilos = buscarBiomarcadorDocumento(documentos, ['neutrofilos (abs.)', 'neutrofilos'], { preferirAbsoluto: true });
-  const linfocitos = buscarBiomarcadorDocumento(documentos, ['linfocitos (abs.)', 'linfocitos'], { preferirAbsoluto: true });
+  const neutrofilos = buscarBiomarcadorDocumento(documentosConfirmados, ['neutrofilos (abs.)', 'neutrofilos'], { preferirAbsoluto: true });
+  const linfocitos = buscarBiomarcadorDocumento(documentosConfirmados, ['linfocitos (abs.)', 'linfocitos'], { preferirAbsoluto: true });
   const neutro = numeroDeBiomarcador(neutrofilos?.valor ?? neutrofilos?.value);
   const linf = numeroDeBiomarcador(linfocitos?.valor ?? linfocitos?.value);
 

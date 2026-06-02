@@ -54,6 +54,13 @@
   flex-direction: column;
 }
 
+.janela-modal:has(.revisao-clinica) {
+  width: min(98vw, 1440px);
+  max-height: min(95vh, 940px);
+  display: flex;
+  flex-direction: column;
+}
+
 .janela-modal:has(.visualizador-exame) .janela-modal__corpo {
   flex: 1;
   min-height: 0;
@@ -62,7 +69,20 @@
   flex-direction: column;
 }
 
+.janela-modal:has(.revisao-clinica) .janela-modal__corpo {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
 .janela-modal:has(.visualizador-exame) .visualizador-exame {
+  flex: 1;
+  min-height: 0;
+}
+
+.janela-modal:has(.revisao-clinica) .revisao-clinica {
   flex: 1;
   min-height: 0;
 }

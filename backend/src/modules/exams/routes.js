@@ -10,7 +10,8 @@ const examSchema = z.object({
   exam_type_code: z.string().min(1).optional(),
   exam_type_id: z.string().uuid().optional(),
   collected_at: z.string().optional(),
-  values: z.record(z.any())
+  values: z.record(z.any()),
+  clinical_review: z.record(z.any()).optional()
 }).refine((value) => value.exam_type_code || value.exam_type_id, "exam_type_code or exam_type_id is required");
 
 const examQuery = z.object({

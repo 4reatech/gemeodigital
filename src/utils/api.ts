@@ -35,6 +35,9 @@ export type DocumentoPacienteApi = {
   critical_findings?: Array<Record<string, unknown>> | null;
   clinical_summary?: string | null;
   ocr_version?: string | null;
+  review_status?: 'pending' | 'confirmed' | 'rejected' | null;
+  reviewed_at?: string | null;
+  value_traceability?: Record<string, unknown> | null;
   processed_at?: string | null;
   uploaded_at: string;
   notes?: string | null;

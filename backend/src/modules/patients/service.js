@@ -145,6 +145,38 @@ function asArray(value) {
   return [];
 }
 
+function revisaoClinica(input) {
+  const structuredData = jsonObject(input.structured_data);
+  const review = jsonObject(structuredData.clinical_review || structuredData.revisao_clinica);
+  return review;
+}
+
+function documentoProcessadoConfirmado(input) {
+  if (input.processing_status !== "processed") return true;
+  const review = revisaoClinica(input);
+  return review.confirmed === true && Array.isArray(review.items) && review.items.length > 0;
+}
+
+function rastreabilidadeValores(input) {
+  const review = revisaoClinica(input);
+  const items = Array.isArray(review.items) ? review.items : [];
+  return {
+    confirmed: review.confirmed === true,
+    confirmed_at: review.confirmed_at || null,
+    confirmed_by_role: review.confirmed_by_role || null,
+    source: review.source || null,
+    values: items.map((item) => ({
+      nome: item.nome || item.name,
+      valor_original: item.valorOriginal ?? item.original_value ?? null,
+      valor_confirmado: item.valorConfirmado ?? item.confirmed_value ?? item.valor ?? null,
+      unidade: item.unidade || item.unit || null,
+      origem: item.origem || item.source_origin || "nao_informada",
+      tipo_valor: item.tipoValor || item.value_type || null,
+      trecho_original: item.trechoOriginal || item.source_excerpt || null,
+    })),
+  };
+}
+
 function criticidadeDeItem(item) {
   if (typeof item === "string") return "atencao";
   if (!item || typeof item !== "object") return "";
@@ -343,6 +375,9 @@ export async function listPatientDocuments(doctorId, patientId) {
       "critical_findings",
       "clinical_summary",
       "ocr_version",
+      "review_status",
+      "reviewed_at",
+      "value_traceability",
       "processed_at",
       "uploaded_at",
       "created_at",
@@ -353,7 +388,16 @@ export async function listPatientDocuments(doctorId, patientId) {
 
 export async function createPatientDocument(doctorId, patientId, input) {
   await getPatient(doctorId, patientId);
+  if (!documentoProcessadoConfirmado(input)) {
+    throw new ApiError(
+      400,
+      "CLINICAL_REVIEW_REQUIRED",
+      "Confirme a revisão clínica dos valores antes de salvar o documento processado."
+    );
+  }
   await validateMedicalDocumentUpload(input);
+  const review = revisaoClinica(input);
+  const traceability = rastreabilidadeValores(input);
   const [document] = await db("patient_documents")
     .insert({
       patient_id: patientId,
@@ -371,6 +415,9 @@ export async function createPatientDocument(doctorId, patientId, input) {
       critical_findings: input.critical_findings ? JSON.stringify(input.critical_findings) : null,
       clinical_summary: input.clinical_summary || null,
       ocr_version: input.ocr_version || null,
+      review_status: input.processing_status === "processed" ? "confirmed" : "pending",
+      reviewed_at: input.processing_status === "processed" ? (review.confirmed_at || db.fn.now()) : null,
+      value_traceability: JSON.stringify(traceability),
       processed_at: input.processing_status === "processed" ? db.fn.now() : null
     })
     .returning([
@@ -389,6 +436,9 @@ export async function createPatientDocument(doctorId, patientId, input) {
       "critical_findings",
       "clinical_summary",
       "ocr_version",
+      "review_status",
+      "reviewed_at",
+      "value_traceability",
       "processed_at",
       "uploaded_at",
       "created_at",
