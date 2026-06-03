@@ -79,6 +79,19 @@ export type BiomarkerSnapshot = {
   confluence_score?: string | number | null;
   p_failure_72h?: string | number | null;
   overall_alert_level?: number | null;
+  learning_profile?: {
+    training_count?: number;
+    calibration_stage?: string;
+    confidence?: number;
+    ai_summary?: string | null;
+    ai_model?: string | null;
+    last_prediction?: {
+      probability?: number;
+      confidence?: number;
+      factors?: Array<{ name: string; contribution: number }>;
+      calculated_at?: string;
+    };
+  } | null;
 };
 
 type CreatePatientInput = {
@@ -147,12 +160,18 @@ function calcularIdade(birthDate?: string | null) {
 }
 
 function statusFromPatient(patient: BackendPatient): StatusPaciente {
-  if (patient.clinical_status === 'critico' || patient.clinical_status === 'atencao' || patient.clinical_status === 'estavel') {
+  if (
+    patient.clinical_status === 'critico'
+    || patient.clinical_status === 'risco-biologico'
+    || patient.clinical_status === 'monitoramento'
+    || patient.clinical_status === 'atencao'
+    || patient.clinical_status === 'estavel'
+  ) {
     return patient.clinical_status;
   }
   if (!patient.is_active) return 'estavel';
   if (patient.ecog >= 3) return 'critico';
-  if (patient.ecog >= 2) return 'atencao';
+  if (patient.ecog >= 2) return 'monitoramento';
   return 'estavel';
 }
 
@@ -161,7 +180,14 @@ export function mapPatient(patient: BackendPatient): Paciente {
   const diagnostico = patient.tumor_type || 'Diagnostico nao informado';
   const status = statusFromPatient(patient);
   const riskScore = Number(patient.risk_score);
-  const scoreRisco = Number.isFinite(riskScore) ? riskScore : status === 'critico' ? 8 : status === 'atencao' ? 5 : 2;
+  const scorePorStatus: Record<StatusPaciente, number> = {
+    critico: 8,
+    'risco-biologico': 7,
+    monitoramento: 5,
+    atencao: 5,
+    estavel: 2,
+  };
+  const scoreRisco = Number.isFinite(riskScore) ? riskScore : scorePorStatus[status];
 
   return {
     id: patient.id,
@@ -177,7 +203,7 @@ export function mapPatient(patient: BackendPatient): Paciente {
     ultimoCiclo: patient.treatment_line || '-',
     scoreRisco,
     status,
-    tumor: status === 'critico' ? 'progressao' : status === 'atencao' ? 'em-risco' : 'estavel',
+    tumor: status === 'critico' ? 'progressao' : status === 'estavel' ? 'estavel' : 'em-risco',
     pdL1: String(demographics.pdL1 || demographics.biomarkers || 'Nao informado'),
     ecog: patient.ecog,
     resumo: patient.clinical_summary || (status === 'estavel' ? 'Paciente sem alerta critico cadastrado.' : 'Paciente requer acompanhamento proximo.'),

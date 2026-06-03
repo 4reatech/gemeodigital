@@ -1,5 +1,13 @@
 import { paginatedResponse, paginate } from "../../utils/validators.js";
-import { biomarkerHistory, latestBiomarkers, ldhSeries, nlrSeries, siriSeries } from "./service.js";
+import {
+  biomarkerHistory,
+  latestBiomarkers,
+  ldhSeries,
+  nlrSeries,
+  patientLearningEvents,
+  patientLearningProfile,
+  siriSeries
+} from "./service.js";
 
 export async function latest(req, res, next) {
   try {
@@ -38,6 +46,22 @@ export async function ldh(req, res, next) {
 export async function siri(req, res, next) {
   try {
     res.json({ data: await siriSeries(req.user.id, req.params.id) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function learning(req, res, next) {
+  try {
+    res.json({ data: await patientLearningProfile(req.user.id, req.params.id) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function learningHistory(req, res, next) {
+  try {
+    res.json({ data: await patientLearningEvents(req.user.id, req.params.id) });
   } catch (error) {
     next(error);
   }

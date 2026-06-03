@@ -127,7 +127,13 @@ function buildSummary(
   }
 
   /* Risco base do paciente: crítico penaliza mais, estável penaliza menos */
-  const baselineRisk = paciente.status === 'critico' ? 18 : paciente.status === 'atencao' ? 10 : 4;
+  const baselineRisk = paciente.status === 'critico'
+    ? 18
+    : paciente.status === 'risco-biologico'
+      ? 14
+      : paciente.status === 'monitoramento' || paciente.status === 'atencao'
+        ? 10
+        : 4;
 
   /* Resposta base por tipo tumoral: melanoma responde melhor à imunoterapia */
   const baselineResponse = perfilTumoral === 'melanoma' ? 48 : perfilTumoral === 'renal' ? 44 : 42;

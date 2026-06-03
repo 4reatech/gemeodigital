@@ -31,6 +31,10 @@
 .indicador-kpi--critico strong { color: var(--color-critical); }
 .indicador-kpi--atencao { border-left-color: var(--color-warning); }
 .indicador-kpi--atencao strong { color: var(--color-warning); }
+.indicador-kpi--monitoramento { border-left-color: #2563eb; }
+.indicador-kpi--monitoramento strong { color: #2563eb; }
+.indicador-kpi--risco-biologico { border-left-color: #c2410c; }
+.indicador-kpi--risco-biologico strong { color: #c2410c; }
 .indicador-kpi--estavel { border-left-color: var(--color-success); }
 .indicador-kpi--estavel strong { color: var(--color-success); }
 .indicador-kpi--informativo { border-left-color: var(--color-info); }
@@ -66,10 +70,25 @@
   color: var(--color-warning);
 }
 
+.celula-paciente__avatar--monitoramento {
+  background: #e8f1ff;
+  color: #2563eb;
+}
+
+.celula-paciente__avatar--risco-biologico {
+  background: #fff1e6;
+  color: #c2410c;
+}
+
 /* Avatar de paciente estável — usa variável de tema */
 .celula-paciente__avatar--estavel {
   background: var(--color-icon-success-bg);
   color: var(--color-success);
+}
+
+.celula-paciente__avatar--sem-dados {
+  background: #eef1f5;
+  color: #64748b;
 }
 
 /* Legenda secundária abaixo do nome */

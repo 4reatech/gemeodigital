@@ -5,7 +5,7 @@
    ───────────────────────────────────────────── */
 
 /* Status clínico do paciente — define cores, avatares e KPIs no Dashboard */
-export type StatusPaciente = 'critico' | 'atencao' | 'estavel';
+export type StatusPaciente = 'critico' | 'risco-biologico' | 'monitoramento' | 'atencao' | 'estavel';
 
 /* Métrica laboratorial ou biomarcador do painel do paciente.
    Exibida em MetricCard e usada pelo clinicalDecisionSupport. */

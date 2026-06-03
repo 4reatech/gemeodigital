@@ -43,3 +43,12 @@
 .cartao-metrica--estavel strong {
   color: var(--color-success);
 }
+
+.cartao-metrica--sem-dados {
+  background: #f3f6f9;
+}
+
+.cartao-metrica--sem-dados strong,
+.cartao-metrica--sem-dados .cartao-metrica__referencia {
+  color: #64748b;
+}

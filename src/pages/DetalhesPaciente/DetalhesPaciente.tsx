@@ -25,7 +25,12 @@ import {
   type ItemRevisaoClinica,
 } from '../../utils/clinicalReview';
 import { compararDocumentoComAnterior, secoesDoDocumento } from '../../utils/examComparison';
-import { calcularSaudePaciente, resumoDocumentoCard } from '../../utils/patientHealth';
+import {
+  agruparDocumentosClinicos,
+  calcularSaudePaciente,
+  opcoesEvolucaoGrupo,
+  serieValorGrupo,
+} from '../../utils/patientHealth';
 import type { Paciente } from '../../types/paciente';
 import './DetalhesPaciente.css';
 
@@ -135,6 +140,57 @@ function textoParaBase64(texto: string) {
   return btoa(unescape(encodeURIComponent(texto)));
 }
 
+function dataAtualInput() {
+  const agora = new Date();
+  const ano = agora.getFullYear();
+  const mes = String(agora.getMonth() + 1).padStart(2, '0');
+  const dia = String(agora.getDate()).padStart(2, '0');
+  return `${ano}-${mes}-${dia}`;
+}
+
+function normalizarDataInput(valor: unknown) {
+  if (!valor) return '';
+  const texto = String(valor).trim();
+  const iso = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const br = texto.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
+  if (br) {
+    const ano = br[3].length === 2 ? `20${br[3]}` : br[3];
+    return `${ano}-${br[2].padStart(2, '0')}-${br[1].padStart(2, '0')}`;
+  }
+  return '';
+}
+
+function dataExameInicial(processamento: ProcessamentoClinicoValido) {
+  const dados = processamento.structuredData || {};
+  return normalizarDataInput(dados.data_coleta || dados.dataColeta || dados.data_exame || dados.dataExame || dados.data_resultado || dados.dataResultado)
+    || dataAtualInput();
+}
+
+function aplicarDataExame(processamento: ProcessamentoClinicoValido, dataExame: string): ProcessamentoClinicoValido {
+  const dataConfirmada = dataExame || dataAtualInput();
+  return {
+    ...processamento,
+    structuredData: {
+      ...processamento.structuredData,
+      data_coleta: dataConfirmada,
+      data_resultado: processamento.structuredData?.data_resultado || dataConfirmada,
+      data_confirmada_medico: dataConfirmada,
+      data_registro_sistema: new Date().toISOString(),
+    },
+  };
+}
+
+function metadadosManuaisIniciais() {
+  return {
+    dataColeta: dataAtualInput(),
+    laboratorio: '',
+    numeroLaudo: '',
+    medicoSolicitante: '',
+    observacoes: '',
+  };
+}
+
 function referenciaTexto(valor: ValorManual) {
   if (valor.referenciaMin && valor.referenciaMax) return `${valor.referenciaMin} - ${valor.referenciaMax}`;
   if (valor.referenciaMin) return `> ${valor.referenciaMin}`;
@@ -154,7 +210,10 @@ export function DetalhesPaciente() {
   const [documentos, setDocumentos] = useState<DocumentoPacienteApi[]>([]);
   const [aba, setAba] = useState('dados');
   const [modalExame, setModalExame] = useState(false);
+  const [modalEntradaManual, setModalEntradaManual] = useState(false);
   const [documentoSelecionadoId, setDocumentoSelecionadoId] = useState<string | null>(null);
+  const [gruposExpandidos, setGruposExpandidos] = useState<Record<string, boolean>>({});
+  const [valorEvolucaoPorGrupo, setValorEvolucaoPorGrupo] = useState<Record<string, string>>({});
   const [erro, setErro] = useState('');
   const [uploadStatus, setUploadStatus] = useState('');
   const [biomarkers, setBiomarkers] = useState<BiomarkerSnapshot | null>(null);
@@ -163,19 +222,14 @@ export function DetalhesPaciente() {
     extracao: ProcessamentoClinicoValido;
     itens: ItemRevisaoClinica[];
     previewUrl: string;
+    dataExame: string;
   } | null>(null);
   const [revisaoManual, setRevisaoManual] = useState<{
     processamento: ProcessamentoClinicoValido;
     itens: ItemRevisaoClinica[];
   } | null>(null);
   const [tipoEntradaManual, setTipoEntradaManual] = useState<TipoEntradaManual>('hemograma');
-  const [metadadosManual, setMetadadosManual] = useState({
-    dataColeta: '',
-    laboratorio: '',
-    numeroLaudo: '',
-    medicoSolicitante: '',
-    observacoes: '',
-  });
+  const [metadadosManual, setMetadadosManual] = useState(metadadosManuaisIniciais);
   const [valoresManuais, setValoresManuais] = useState<Record<string, ValorManual>>({});
   const [sintomaSelecionado, setSintomaSelecionado] = useState<string | null>(null);
   const [painelIntensidadeAberto, setPainelIntensidadeAberto] = useState(false);
@@ -199,17 +253,19 @@ export function DetalhesPaciente() {
     };
   }, [revisaoDocumento?.previewUrl]);
 
+  const saudeCalculada = useMemo(() => calcularSaudePaciente(biomarkers, documentos, paciente), [biomarkers, documentos, paciente]);
+  const gruposDocumentos = useMemo(() => agruparDocumentosClinicos(documentos), [documentos]);
+  const primeiroDocumentoOrdenado = gruposDocumentos.find((grupo) => grupo.total > 0)?.documentos[0]?.documento || documentos[0];
+
   const comparacaoExame = useMemo(() => {
-    const doc = documentos.find((documento) => documento.id === documentoSelecionadoId) || documentos[0];
+    const doc = documentos.find((documento) => documento.id === documentoSelecionadoId) || primeiroDocumentoOrdenado;
     if (!doc) return { documentoAnterior: null, linhas: [] };
     return compararDocumentoComAnterior(doc, documentos);
-  }, [documentos, documentoSelecionadoId]);
-
-  const saudeCalculada = useMemo(() => calcularSaudePaciente(biomarkers, documentos), [biomarkers, documentos]);
+  }, [documentos, documentoSelecionadoId, primeiroDocumentoOrdenado]);
 
   const intensidadeOpcoes = useMemo(() => [1, 2, 3, 4, 5], []);
 
-  const documentoParaSecoes = documentos.find((documento) => documento.id === documentoSelecionadoId) || documentos[0];
+  const documentoParaSecoes = documentos.find((documento) => documento.id === documentoSelecionadoId) || primeiroDocumentoOrdenado;
   const secoesDigitalizadas = secoesDoDocumento(documentoParaSecoes);
   async function anexarDocumentoComRevisao(file: File) {
     if (!id) return;
@@ -226,7 +282,13 @@ export function DetalhesPaciente() {
       }
 
       if (revisaoDocumento?.previewUrl) URL.revokeObjectURL(revisaoDocumento.previewUrl);
-      setRevisaoDocumento({ file, extracao, itens: criarItensRevisaoDeProcessamento(extracao), previewUrl: URL.createObjectURL(file) });
+      setRevisaoDocumento({
+        file,
+        extracao,
+        itens: criarItensRevisaoDeProcessamento(extracao),
+        previewUrl: URL.createObjectURL(file),
+        dataExame: dataExameInicial(extracao),
+      });
       setUploadStatus(`${extracao.tipoExame} identificado. Revise os valores antes de salvar.`);
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Nao foi possivel anexar documento.');
@@ -239,7 +301,10 @@ export function DetalhesPaciente() {
     setUploadStatus('Salvando valores confirmados...');
     setErro('');
     try {
-      const extracaoRevisada = aplicarRevisaoAoProcessamento(revisaoDocumento.extracao, itens, 'ia_revisada');
+      const extracaoRevisada = aplicarDataExame(
+        aplicarRevisaoAoProcessamento(revisaoDocumento.extracao, itens, 'ia_revisada'),
+        revisaoDocumento.dataExame,
+      );
       const document = await uploadPatientDocument({
         patientId: id,
         fileName: revisaoDocumento.file.name,
@@ -267,6 +332,7 @@ export function DetalhesPaciente() {
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Nao foi possivel salvar o documento revisado.');
       setUploadStatus('');
+      throw error;
     }
   }
 
@@ -276,6 +342,11 @@ export function DetalhesPaciente() {
       const atual = atuais[key] || { valor: '', unidade: config?.unidade || '', referenciaMin: '', referenciaMax: '' };
       return { ...atuais, [key]: { ...atual, [campo]: valor } };
     });
+  }
+
+  function abrirEntradaManual() {
+    setMetadadosManual((atuais) => ({ ...atuais, dataColeta: atuais.dataColeta || dataAtualInput() }));
+    setModalEntradaManual(true);
   }
 
   function itensManuaisPreenchidos(): ItemRevisaoClinica[] {
@@ -309,9 +380,11 @@ export function DetalhesPaciente() {
       return;
     }
 
+    const dataColeta = metadadosManual.dataColeta || dataAtualInput();
+
     const resumoManual = [
       `Exame manual: ${secoesEntradaManual[tipoEntradaManual].titulo}`,
-      `Data de coleta: ${metadadosManual.dataColeta || 'não informada'}`,
+      `Data de coleta: ${dataColeta}`,
       `Laboratório: ${metadadosManual.laboratorio || 'não informado'}`,
       `Laudo: ${metadadosManual.numeroLaudo || 'não informado'}`,
       `Médico solicitante: ${metadadosManual.medicoSolicitante || 'não informado'}`,
@@ -329,7 +402,9 @@ export function DetalhesPaciente() {
         tipo_exame: secoesEntradaManual[tipoEntradaManual].titulo,
         tipoExame: secoesEntradaManual[tipoEntradaManual].titulo,
         categoria: tipoEntradaManual === 'moleculares' ? 'Molecular' : 'Laboratorial',
-        data_coleta: metadadosManual.dataColeta || null,
+        data_coleta: dataColeta,
+        data_resultado: dataColeta,
+        data_registro_sistema: new Date().toISOString(),
         laboratorio: metadadosManual.laboratorio || null,
         numero_laudo: metadadosManual.numeroLaudo || null,
         medico_solicitante: metadadosManual.medicoSolicitante || null,
@@ -358,6 +433,7 @@ export function DetalhesPaciente() {
     };
 
     setRevisaoManual({ processamento, itens });
+    setModalEntradaManual(false);
     setErro('');
     setUploadStatus('Revise a entrada manual antes de salvar.');
   }
@@ -367,7 +443,10 @@ export function DetalhesPaciente() {
     setUploadStatus('Salvando entrada manual confirmada...');
     setErro('');
     try {
-      const revisado = aplicarRevisaoAoProcessamento(revisaoManual.processamento, itens, 'entrada_manual');
+      const revisado = aplicarDataExame(
+        aplicarRevisaoAoProcessamento(revisaoManual.processamento, itens, 'entrada_manual'),
+        metadadosManual.dataColeta,
+      );
       const nomeArquivo = `entrada-manual-${tipoEntradaManual}-${new Date().toISOString().slice(0, 10)}.json`;
       const document = await uploadPatientDocument({
         patientId: id,
@@ -389,6 +468,7 @@ export function DetalhesPaciente() {
       setDocumentoSelecionadoId(document.id);
       setRevisaoManual(null);
       setValoresManuais({});
+      setMetadadosManual(metadadosManuaisIniciais());
       window.setTimeout(async () => {
         setBiomarkers(await getLatestBiomarkers(id));
         setUploadStatus('Entrada manual salva e enviada ao pipeline clínico.');
@@ -397,6 +477,7 @@ export function DetalhesPaciente() {
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Nao foi possivel salvar a entrada manual.');
       setUploadStatus('');
+      throw error;
     }
   }
   function abrirPainelSintoma(nomeSintoma: string) {
@@ -423,6 +504,15 @@ export function DetalhesPaciente() {
     window.setTimeout(() => setRegistroDestacadoId(null), 1800);
   }
 
+  function alternarGrupoDocumento(grupoId: string) {
+    setGruposExpandidos((atuais) => ({ ...atuais, [grupoId]: !atuais[grupoId] }));
+  }
+
+  function abrirDocumento(documentoId: string) {
+    setDocumentoSelecionadoId(documentoId);
+    setModalExame(true);
+  }
+
   if (erro && !paciente) {
     return <MainLayout withSidebar><div className="tela-carregamento">{erro}</div></MainLayout>;
   }
@@ -431,11 +521,16 @@ export function DetalhesPaciente() {
     return <MainLayout withSidebar><div className="tela-carregamento">Carregando paciente...</div></MainLayout>;
   }
 
-  const documentoSelecionado = documentos.find((documento) => documento.id === documentoSelecionadoId) || documentos[0];
+  const gruposComDocumentos = gruposDocumentos.filter((grupo) => grupo.total > 0);
+  const documentoSelecionado = documentos.find((documento) => documento.id === documentoSelecionadoId) || primeiroDocumentoOrdenado;
   const biomarcadoresExtraidos = documentoSelecionado?.extracted_biomarkers || [];
   const achadosExtraidos = documentoSelecionado?.critical_findings || [];
   const metricasBiomarcadores = saudeCalculada.metricas;
   const secaoManualAtual = secoesEntradaManual[tipoEntradaManual];
+  const quantidadeValoresManuais = Object.values(valoresManuais).filter((valor) => valor.valor.trim()).length;
+  const dataColetaManual = metadadosManual.dataColeta
+    ? new Date(`${metadadosManual.dataColeta}T00:00:00`).toLocaleDateString('pt-BR')
+    : 'Sem data de coleta';
 
   return (
     <MainLayout withSidebar>
@@ -473,29 +568,71 @@ export function DetalhesPaciente() {
               </div>
             </Card>
             <Card className="coluna-5" title="Alertas ativos do paciente">
-              <div className="alerta-paciente"><strong>{saudeCalculada.resumo}</strong><span>Calculado a partir dos exames digitalizados e do motor NLR/SIRI/Z-Score</span></div>
+              <div className={`alerta-paciente alerta-paciente--${saudeCalculada.status}`}>
+                <strong>{saudeCalculada.resumo}</strong>
+                {saudeCalculada.rastreabilidade.length ? (
+                  <ul className="alerta-paciente__rastros">
+                    {saudeCalculada.rastreabilidade.map((rastro) => <li key={rastro}>{rastro}</li>)}
+                  </ul>
+                ) : null}
+                <span>Estado composto calculado por documentos recentes, NLR, Delta NLR, SIRI e Z-Score.</span>
+              </div>
             </Card>
             <Card className="coluna-7" title="Métricas atuais">
               {metricasBiomarcadores.length ? (
-                <div className="grade-metricas">{metricasBiomarcadores.map((metric) => <MetricCard key={metric.nome} metric={metric} />)}</div>
+                <>
+                  <div className="grade-metricas">{metricasBiomarcadores.map((metric) => <MetricCard key={metric.nome} metric={metric} />)}</div>
+                  {saudeCalculada.completude.length ? (
+                    <div className="metricas-completude">
+                      {saudeCalculada.completude.map((item) => <span key={item}>{item}</span>)}
+                    </div>
+                  ) : null}
+                </>
               ) : (
                 <p className="opaco">{saudeCalculada.status === 'sem-dados' ? 'Sem dados suficientes — faça upload de um hemograma ou laudo laboratorial.' : 'Aguardando processamento dos biomarcadores.'}</p>
               )}
             </Card>
             <Card className="coluna-5" title="Documentos recentes" actions={<Button variant="fantasma" onClick={() => setModalExame(true)}>Abrir galeria</Button>}>
-              <div className="grade-exames">
-                {documentos.map((documento) => {
-                  const resumo = resumoDocumentoCard(documento);
+              <div className="documentos-agrupados">
+                {gruposComDocumentos.map((grupo) => {
+                  const expandido = Boolean(gruposExpandidos[grupo.id]);
+                  const documentosVisiveis = expandido ? grupo.documentos : grupo.documentos.slice(0, 3);
                   return (
-                    <button key={documento.id} type="button" onClick={() => { setDocumentoSelecionadoId(documento.id); setModalExame(true); }}>
-                      <strong>{resumo.tipo || documento.file_name}</strong>
-                      <span>{new Date(documento.uploaded_at).toLocaleDateString('pt-BR')} — {documento.file_name}</span>
-                      <small>{resumo.biomarcadores || documento.clinical_summary || 'Sem valores extraídos'}</small>
-                      {resumo.alertas > 0 ? <em className="documento-alerta">{resumo.alertas} alerta(s) clínico(s)</em> : null}
-                    </button>
+                    <section key={grupo.id} className={`grupo-documentos grupo-documentos--${grupo.id}`}>
+                      <header className="grupo-documentos__cabecalho">
+                        <span className="grupo-documentos__marcador">{grupo.marcador}</span>
+                        <div>
+                          <strong>{grupo.titulo}</strong>
+                          <small>{grupo.total} documento(s)</small>
+                        </div>
+                      </header>
+                      <div className="grupo-documentos__lista">
+                        {documentosVisiveis.map((resumo) => (
+                          <button
+                            key={resumo.documento.id}
+                            type="button"
+                            className={`documento-card documento-card--${resumo.alertaClasse} ${resumo.maisRecente ? 'documento-card--atual' : ''}`}
+                            onClick={() => abrirDocumento(resumo.documento.id)}
+                          >
+                            <span className="documento-card__topo">
+                              <strong>{resumo.tipo}</strong>
+                              {resumo.maisRecente ? <em>Atual</em> : null}
+                            </span>
+                            <span>{resumo.dataRealizacaoLabel} - {resumo.documento.file_name}</span>
+                            <small>{resumo.resumoValores}</small>
+                            <em className={`documento-card__alerta documento-card__alerta--${resumo.alertaClasse}`}>{resumo.alertaRotulo}</em>
+                          </button>
+                        ))}
+                      </div>
+                      {grupo.total > 3 ? (
+                        <Button type="button" variant="fantasma" onClick={() => alternarGrupoDocumento(grupo.id)}>
+                          {expandido ? 'Mostrar menos' : `Ver ${grupo.total - 3} anterior(es)`}
+                        </Button>
+                      ) : null}
+                    </section>
                   );
                 })}
-                {!documentos.length ? <p className="opaco">Nenhum documento anexado.</p> : null}
+                {!gruposComDocumentos.length ? <p className="opaco">Nenhum documento anexado.</p> : null}
               </div>
             </Card>
           </div>
@@ -527,46 +664,17 @@ export function DetalhesPaciente() {
               <FileUpload title="Enviar DICOM, laudo ou exame complementar" onFileSelected={anexarDocumentoComRevisao} />
             </Card>
             <Card className="coluna-6" title="Entrada manual de exame">
-              <div className="entrada-manual">
-                <label>
-                  Tipo de exame
-                  <select value={tipoEntradaManual} onChange={(event) => setTipoEntradaManual(event.target.value as TipoEntradaManual)}>
-                    <option value="hemograma">Hemograma</option>
-                    <option value="bioquimica">Bioquímica</option>
-                    <option value="marcadores">Marcadores tumorais</option>
-                    <option value="moleculares">Dados moleculares</option>
-                    <option value="outros">Valor não listado</option>
-                  </select>
-                </label>
-                <div className="entrada-manual__metadados">
-                  <input aria-label="Data de coleta" type="date" value={metadadosManual.dataColeta} onChange={(event) => setMetadadosManual((m) => ({ ...m, dataColeta: event.target.value }))} />
-                  <input aria-label="Laboratório de origem" placeholder="Laboratório de origem" value={metadadosManual.laboratorio} onChange={(event) => setMetadadosManual((m) => ({ ...m, laboratorio: event.target.value }))} />
-                  <input aria-label="Número do laudo" placeholder="Número do laudo" value={metadadosManual.numeroLaudo} onChange={(event) => setMetadadosManual((m) => ({ ...m, numeroLaudo: event.target.value }))} />
-                  <input aria-label="Médico solicitante" placeholder="Médico solicitante" value={metadadosManual.medicoSolicitante} onChange={(event) => setMetadadosManual((m) => ({ ...m, medicoSolicitante: event.target.value }))} />
+              <div className="entrada-manual-resumo">
+                <div>
+                  <strong>{secaoManualAtual.titulo}</strong>
+                  <p>Abra um formulário guiado para digitar valores de exames sem ocupar a tela principal de upload.</p>
                 </div>
-                <section className="entrada-manual__secao">
-                  <header>
-                    <h3>{secaoManualAtual.titulo}</h3>
-                    <span>Preencha apenas os campos presentes no laudo</span>
-                  </header>
-                  <div className="entrada-manual__campos">
-                    {secaoManualAtual.campos.map((campo) => {
-                      const valor = valoresManuais[campo.key] || { valor: '', unidade: campo.unidade, referenciaMin: '', referenciaMax: '' };
-                      return (
-                        <div key={campo.key} className="entrada-manual__campo">
-                          <strong>{campo.nome}</strong>
-                          <input aria-label={`${campo.nome} valor`} placeholder="Valor" value={valor.valor} onChange={(event) => atualizarValorManual(campo.key, 'valor', event.target.value)} />
-                          <input aria-label={`${campo.nome} unidade`} placeholder="Unidade" value={valor.unidade} onChange={(event) => atualizarValorManual(campo.key, 'unidade', event.target.value)} />
-                          <input aria-label={`${campo.nome} referência mínima`} placeholder="Ref. mín." value={valor.referenciaMin} onChange={(event) => atualizarValorManual(campo.key, 'referenciaMin', event.target.value)} />
-                          <input aria-label={`${campo.nome} referência máxima`} placeholder="Ref. máx." value={valor.referenciaMax} onChange={(event) => atualizarValorManual(campo.key, 'referenciaMax', event.target.value)} />
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-                <textarea aria-label="Observações clínicas" placeholder="Observações clínicas ou impressão diagnóstica" value={metadadosManual.observacoes} onChange={(event) => setMetadadosManual((m) => ({ ...m, observacoes: event.target.value }))} />
+                <div className="entrada-manual-resumo__meta">
+                  <span>{quantidadeValoresManuais} valor(es) preenchido(s)</span>
+                  <span>{dataColetaManual}</span>
+                </div>
+                <Button type="button" onClick={abrirEntradaManual}>Inserir dados manualmente</Button>
               </div>
-              <div className="acoes-formulario"><Button type="button" onClick={prepararRevisaoManual}>Revisar antes de salvar</Button></div>
             </Card>
             <Card className="coluna-12" title="Destino dos dados">
               <div className="lista-informacoes">
@@ -588,7 +696,20 @@ export function DetalhesPaciente() {
         description="Compare o arquivo original com os dados editáveis antes de salvar no prontuário."
       >
         {revisaoDocumento ? (
-          <ClinicalValueReview
+          <>
+            <div className="entrada-manual__metadados revisao-documento__metadados">
+              <label>
+                Data do exame
+                <input
+                  aria-label="Data do exame"
+                  type="date"
+                  value={revisaoDocumento.dataExame}
+                  onChange={(event) => setRevisaoDocumento((atual) => atual ? { ...atual, dataExame: event.target.value } : atual)}
+                />
+              </label>
+              <p className="opaco">Se a data do laudo vier ausente ou duvidosa, o sistema usa a data atual. O medico pode corrigir antes de salvar.</p>
+            </div>
+            <ClinicalValueReview
             title={`Revisar ${revisaoDocumento.extracao.tipoExame}`}
             description="Confira os valores lidos pela IA antes de anexar ao paciente. Valores fora da faixa fisiológica ficam destacados."
             items={revisaoDocumento.itens}
@@ -604,8 +725,60 @@ export function DetalhesPaciente() {
               setRevisaoDocumento(null);
             }}
             onConfirm={salvarDocumentoRevisado}
-          />
+            />
+          </>
         ) : null}
+      </Modal>
+
+      <Modal
+        open={modalEntradaManual}
+        onClose={() => setModalEntradaManual(false)}
+        title="Inserir exame manualmente"
+        description="Digite apenas os valores presentes no laudo. Depois disso, os dados passam pela revisão clínica antes de alimentar biomarcadores e alertas."
+      >
+        <div className="entrada-manual entrada-manual--modal">
+          <label>
+            Tipo de exame
+            <select value={tipoEntradaManual} onChange={(event) => setTipoEntradaManual(event.target.value as TipoEntradaManual)}>
+              <option value="hemograma">Hemograma</option>
+              <option value="bioquimica">Bioquímica</option>
+              <option value="marcadores">Marcadores tumorais</option>
+              <option value="moleculares">Dados moleculares</option>
+              <option value="outros">Valor não listado</option>
+            </select>
+          </label>
+          <div className="entrada-manual__metadados">
+            <input aria-label="Data de coleta" type="date" value={metadadosManual.dataColeta} onChange={(event) => setMetadadosManual((m) => ({ ...m, dataColeta: event.target.value }))} />
+            <input aria-label="Laboratório de origem" placeholder="Laboratório de origem" value={metadadosManual.laboratorio} onChange={(event) => setMetadadosManual((m) => ({ ...m, laboratorio: event.target.value }))} />
+            <input aria-label="Número do laudo" placeholder="Número do laudo" value={metadadosManual.numeroLaudo} onChange={(event) => setMetadadosManual((m) => ({ ...m, numeroLaudo: event.target.value }))} />
+            <input aria-label="Médico solicitante" placeholder="Médico solicitante" value={metadadosManual.medicoSolicitante} onChange={(event) => setMetadadosManual((m) => ({ ...m, medicoSolicitante: event.target.value }))} />
+          </div>
+          <section className="entrada-manual__secao">
+            <header>
+              <h3>{secaoManualAtual.titulo}</h3>
+              <span>Preencha apenas os campos presentes no laudo</span>
+            </header>
+            <div className="entrada-manual__campos">
+              {secaoManualAtual.campos.map((campo) => {
+                const valor = valoresManuais[campo.key] || { valor: '', unidade: campo.unidade, referenciaMin: '', referenciaMax: '' };
+                return (
+                  <div key={campo.key} className="entrada-manual__campo">
+                    <strong>{campo.nome}</strong>
+                    <input aria-label={`${campo.nome} valor`} placeholder="Valor" value={valor.valor} onChange={(event) => atualizarValorManual(campo.key, 'valor', event.target.value)} />
+                    <input aria-label={`${campo.nome} unidade`} placeholder="Unidade" value={valor.unidade} onChange={(event) => atualizarValorManual(campo.key, 'unidade', event.target.value)} />
+                    <input aria-label={`${campo.nome} referência mínima`} placeholder="Ref. mín." value={valor.referenciaMin} onChange={(event) => atualizarValorManual(campo.key, 'referenciaMin', event.target.value)} />
+                    <input aria-label={`${campo.nome} referência máxima`} placeholder="Ref. máx." value={valor.referenciaMax} onChange={(event) => atualizarValorManual(campo.key, 'referenciaMax', event.target.value)} />
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+          <textarea aria-label="Observações clínicas" placeholder="Observações clínicas ou impressão diagnóstica" value={metadadosManual.observacoes} onChange={(event) => setMetadadosManual((m) => ({ ...m, observacoes: event.target.value }))} />
+        </div>
+        <div className="acoes-formulario entrada-manual__acoes">
+          <Button type="button" variant="fantasma" onClick={() => setModalEntradaManual(false)}>Cancelar</Button>
+          <Button type="button" onClick={prepararRevisaoManual}>Revisar antes de salvar</Button>
+        </div>
       </Modal>
 
       <Modal
@@ -628,22 +801,66 @@ export function DetalhesPaciente() {
       </Modal>
 
       <Modal open={modalExame} onClose={() => setModalExame(false)} title={`Documentos - ${paciente.nome}`} description={`ID #${paciente.id}`}>
-        <div className="visualizador-exame">
-          <div className="visualizador-exame__lista">
-            {documentos.map((documento) => (
-              <button
-                key={documento.id}
-                type="button"
-                className={documentoSelecionado?.id === documento.id ? 'esta-selecionado' : ''}
-                onClick={() => setDocumentoSelecionadoId(documento.id)}
-              >
-                {documento.file_name}
-                <span>{new Date(documento.uploaded_at).toLocaleDateString('pt-BR')}</span>
-                <small>{documento.processing_status === 'processed' ? 'Dados extraídos disponíveis' : 'Extração pendente'}</small>
-              </button>
-            ))}
-            {!documentos.length ? <p className="opaco">Nenhum documento anexado.</p> : null}
+        <div className="visualizador-exame visualizador-exame--galeria">
+          <div className="visualizador-exame__navegacao">
+            {gruposComDocumentos.map((grupo) => {
+              const opcoes = opcoesEvolucaoGrupo(grupo);
+              const valorSelecionado = valorEvolucaoPorGrupo[grupo.id] || opcoes[0] || '';
+              const serie = valorSelecionado ? serieValorGrupo(grupo, valorSelecionado) : [];
+              return (
+                <section key={grupo.id} className={`grupo-documentos grupo-documentos--${grupo.id}`}>
+                  <header className="grupo-documentos__cabecalho">
+                    <span className="grupo-documentos__marcador">{grupo.marcador}</span>
+                    <div>
+                      <strong>{grupo.titulo}</strong>
+                      <small>Historico completo - {grupo.total} documento(s)</small>
+                    </div>
+                  </header>
+                  {opcoes.length ? (
+                    <div className="evolucao-documentos">
+                      <label>
+                        Evolucao
+                        <select
+                          value={valorSelecionado}
+                          onChange={(event) => setValorEvolucaoPorGrupo((atuais) => ({ ...atuais, [grupo.id]: event.target.value }))}
+                        >
+                          {opcoes.map((opcao) => <option key={opcao} value={opcao}>{opcao}</option>)}
+                        </select>
+                      </label>
+                      <div className="evolucao-documentos__serie">
+                        {serie.map((ponto) => (
+                          <button key={`${ponto.documento.id}-${ponto.data}`} type="button" onClick={() => setDocumentoSelecionadoId(ponto.documento.id)}>
+                            <span>{ponto.data}</span>
+                            <strong>{ponto.valorTexto}{ponto.unidade ? ` ${ponto.unidade}` : ''}</strong>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                  <div className="grupo-documentos__lista grupo-documentos__lista--galeria">
+                    {grupo.documentos.map((resumo) => (
+                      <button
+                        key={resumo.documento.id}
+                        type="button"
+                        className={`documento-card documento-card--${resumo.alertaClasse} ${documentoSelecionado?.id === resumo.documento.id ? 'esta-selecionado' : ''}`}
+                        onClick={() => setDocumentoSelecionadoId(resumo.documento.id)}
+                      >
+                        <span className="documento-card__topo">
+                          <strong>{resumo.tipo}</strong>
+                          {resumo.maisRecente ? <em>Atual</em> : null}
+                        </span>
+                        <span>{resumo.dataRealizacaoLabel} - {resumo.documento.file_name}</span>
+                        <small>{resumo.resumoValores}</small>
+                        <em className={`documento-card__alerta documento-card__alerta--${resumo.alertaClasse}`}>{resumo.alertaRotulo}</em>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+            {!gruposComDocumentos.length ? <p className="opaco">Nenhum documento anexado.</p> : null}
           </div>
+          <div className="visualizador-exame__conteudo">
           {documentoSelecionado ? (
             <ClinicalDocumentViewerFromApi documento={documentoSelecionado}>
               <div className="documento-extraido__grade">
@@ -685,6 +902,7 @@ export function DetalhesPaciente() {
           ) : (
             <p className="opaco">Selecione um documento para ver o arquivo original e os dados extraídos.</p>
           )}
+          </div>
         </div>
       </Modal>
 

@@ -7,22 +7,38 @@ import { Input } from '../../components/Input/Input';
 import { StatusBadge } from '../../components/StatusBadge/StatusBadge';
 import { Table } from '../../components/Table/Table';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
-import type { Paciente } from '../../types/paciente';
 import { listPatients } from '../../utils/api';
+import type { PacienteComSaude } from '../../utils/patientDisplay';
+import { enriquecerPacienteComSaude, statusContaComoRisco } from '../../utils/patientDisplay';
 import './Dashboard.css';
 
 export function Dashboard() {
   const navigate = useNavigate();
   const [busca, setBusca] = useState('');
-  const [pacientes, setPacientes] = useState<Paciente[]>([]);
+  const [pacientes, setPacientes] = useState<PacienteComSaude[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
 
   useEffect(() => {
+    let cancelado = false;
+    setCarregando(true);
+    setErro('');
+
     listPatients()
-      .then(setPacientes)
-      .catch((error) => setErro(error instanceof Error ? error.message : 'Nao foi possivel carregar pacientes.'))
-      .finally(() => setCarregando(false));
+      .then((dados) => Promise.all(dados.map(enriquecerPacienteComSaude)))
+      .then((dados) => {
+        if (!cancelado) setPacientes(dados);
+      })
+      .catch((error) => {
+        if (!cancelado) setErro(error instanceof Error ? error.message : 'Nao foi possivel carregar pacientes.');
+      })
+      .finally(() => {
+        if (!cancelado) setCarregando(false);
+      });
+
+    return () => {
+      cancelado = true;
+    };
   }, []);
 
   const pacientesFiltrados = useMemo(() => {
@@ -33,9 +49,9 @@ export function Dashboard() {
   }, [busca, pacientes]);
 
   const kpis = [
-    { label: 'Criticos', value: pacientes.filter((p) => p.status === 'critico').length, helper: 'Acao em ate 72h', status: 'critico' },
-    { label: 'Em risco', value: pacientes.filter((p) => p.status === 'atencao').length, helper: 'Monitoramento ativo', status: 'atencao' },
-    { label: 'Estaveis', value: pacientes.filter((p) => p.status === 'estavel').length, helper: 'Ciclo em andamento', status: 'estavel' },
+    { label: 'Criticos', value: pacientes.filter((p) => p.statusClinico === 'critico').length, helper: 'Acao em ate 72h', status: 'critico' },
+    { label: 'Em risco', value: pacientes.filter((p) => statusContaComoRisco(p.statusClinico)).length, helper: 'Monitoramento ativo', status: 'atencao' },
+    { label: 'Estaveis', value: pacientes.filter((p) => p.statusClinico === 'estavel').length, helper: 'Ciclo em andamento', status: 'estavel' },
     { label: 'Ativos', value: pacientes.length, helper: 'Na plataforma', status: 'informativo' },
   ];
 
@@ -70,7 +86,7 @@ export function Dashboard() {
           {carregando ? <p className="opaco">Carregando pacientes...</p> : null}
           {erro ? <p className="campo__erro">{erro}</p> : null}
           {!carregando && !erro && pacientesFiltrados.length === 0 ? <p className="opaco">Nenhum paciente vinculado a esta conta.</p> : null}
-          <Table<Paciente>
+          <Table<PacienteComSaude>
             data={pacientesFiltrados}
             getRowKey={(paciente) => paciente.id}
             columns={[
@@ -79,16 +95,16 @@ export function Dashboard() {
                 header: 'Paciente',
                 render: (paciente) => (
                   <div className="celula-paciente">
-                    <span className={`celula-paciente__avatar celula-paciente__avatar--${paciente.status}`}>{paciente.nome.slice(0, 2)}</span>
+                    <span className={`celula-paciente__avatar celula-paciente__avatar--${paciente.statusClinico}`}>{paciente.nome.slice(0, 2)}</span>
                     <div><strong>{paciente.nome}</strong><small>ID #{paciente.id} - {paciente.diagnostico}</small></div>
                   </div>
                 ),
               },
               { key: 'estagio', header: 'Estagio', render: (paciente) => paciente.estagio },
-              { key: 'score', header: 'Score', render: (paciente) => <strong>{paciente.scoreRisco}</strong> },
-              { key: 'tumor', header: 'Tumor', render: (paciente) => paciente.tumor },
+              { key: 'score', header: 'Score', render: (paciente) => <strong>{paciente.scoreClinico}</strong> },
+              { key: 'tumor', header: 'Tumor', render: (paciente) => paciente.tumorClinico },
               { key: 'ciclo', header: 'Linha', render: (paciente) => paciente.ultimoCiclo },
-              { key: 'status', header: 'Status', render: (paciente) => <StatusBadge status={paciente.status} /> },
+              { key: 'status', header: 'Status', render: (paciente) => <StatusBadge status={paciente.statusClinico}>{paciente.rotuloClinico}</StatusBadge> },
               { key: 'acao', header: 'Acao', render: (paciente) => <Button variant="fantasma" onClick={() => navigate(`/pacientes/${paciente.id}`)}>Ver painel</Button> },
             ]}
           />
