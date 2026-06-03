@@ -1,9 +1,15 @@
 import db from "../../config/db.js";
 import { ApiError } from "../../middleware/errorHandler.js";
+import { learningEvents, learningProfile as getLearningProfile } from "../learning/service.js";
 
 export async function latestBiomarkers(doctorId, patientId) {
   await assertPatient(doctorId, patientId);
-  return db("biomarker_snapshots").where({ patient_id: patientId }).orderBy("calculated_at", "desc").first();
+  const snapshot = await db("biomarker_snapshots").where({ patient_id: patientId }).orderBy("calculated_at", "desc").first();
+  if (!snapshot) return null;
+  return {
+    ...snapshot,
+    learning_profile: await getLearningProfile(patientId)
+  };
 }
 
 export async function biomarkerHistory(doctorId, patientId, { limit, offset }) {
@@ -26,6 +32,16 @@ export async function ldhSeries(doctorId, patientId) {
 export async function siriSeries(doctorId, patientId) {
   await assertPatient(doctorId, patientId);
   return db("biomarker_snapshots").where({ patient_id: patientId }).orderBy("calculated_at").select("calculated_at", "siri", "siri_weights");
+}
+
+export async function patientLearningProfile(doctorId, patientId) {
+  await assertPatient(doctorId, patientId);
+  return getLearningProfile(patientId);
+}
+
+export async function patientLearningEvents(doctorId, patientId) {
+  await assertPatient(doctorId, patientId);
+  return learningEvents(patientId, 30);
 }
 
 async function assertPatient(doctorId, patientId) {

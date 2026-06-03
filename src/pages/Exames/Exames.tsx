@@ -458,6 +458,7 @@ export function Exames() {
       window.setTimeout(() => setMensagem(''), 3600);
     } catch (error) {
       setErro(error instanceof Error ? error.message : 'Nao foi possivel salvar o exame revisado.');
+      throw error;
     }
   }
 

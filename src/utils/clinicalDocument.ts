@@ -733,9 +733,23 @@ function extrairBiomarcadores(texto: string, classificacao: ClassificacaoExame, 
   return [];
 }
 
+function extrairDataRotulada(texto: string) {
+  const datas = [
+    /(?:data\s*(?:do|da)?\s*)?(?:coleta|colheita|exame|resultado|laudo|solicita(?:ç|c)[aã]o)\s*[:\-]?\s*(\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2})/i,
+    /(?:coletado|realizado|emitido|liberado)\s*(?:em|no dia)?\s*[:\-]?\s*(\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2})/i,
+  ];
+
+  for (const regex of datas) {
+    const match = texto.match(regex)?.[1];
+    if (match) return match;
+  }
+
+  return null;
+}
+
 function extrairData(texto: string) {
   const meta = extrairMetadadosLaudo(texto);
-  return meta.dataColeta || meta.dataResultado || texto.match(/\b(\d{2}\/\d{2}\/\d{4}|\d{4}-\d{2}-\d{2})\b/)?.[1] || null;
+  return meta.dataColeta || meta.dataResultado || extrairDataRotulada(texto);
 }
 
 function extrairLaboratorio(texto: string) {

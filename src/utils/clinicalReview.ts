@@ -15,6 +15,8 @@ export type ItemRevisaoClinica = {
   criticidade?: string;
   origem: OrigemValorClinico;
   trechoOriginal: string;
+  pagina?: number;
+  indiceLinha?: number;
   tipoValor?: 'absoluto' | 'percentual' | 'texto';
   exame_codigo?: string;
   exame_nome?: string;
@@ -91,9 +93,11 @@ function inferirFaixa(nome: string): FaixaFisiologica | undefined {
 }
 
 export function inferirTipoValor(nome: string, unidade = '', valor = ''): ItemRevisaoClinica['tipoValor'] {
+  const chave = normalizarChaveClinica(nome);
+  if (chave.includes('abs')) return 'absoluto';
+  if (String(unidade || valor).includes('%')) return 'percentual';
   const faixa = inferirFaixa(nome);
   if (faixa?.tipoValor) return faixa.tipoValor;
-  if (String(unidade || valor).includes('%')) return 'percentual';
   if (numeroClinico(valor) !== null) return 'absoluto';
   return 'texto';
 }
@@ -113,8 +117,10 @@ export function itemTemBloqueioClinico(item: ItemRevisaoClinica) {
   const ehDiferencial = chave.includes('neutrofil') || chave.includes('linfocit');
   if (!ehDiferencial) return '';
   const tipo = inferirTipoValor(item.nome, item.unidade, item.valorConfirmado);
-  const pareceAbsoluto = item.tipoValor === 'absoluto' || chave.includes('abs');
-  if (pareceAbsoluto && tipo === 'percentual') {
+  const tipoRegistrado = item.tipoValor || tipo;
+  const pareceAbsoluto = tipoRegistrado === 'absoluto' || chave.includes('abs');
+  const unidadePercentual = String(item.unidade || item.valorConfirmado).includes('%');
+  if (pareceAbsoluto && (tipo === 'percentual' || unidadePercentual)) {
     return 'Percentual não pode ser salvo como valor absoluto para cálculo de NLR.';
   }
   if (pareceAbsoluto && numeroClinico(item.valorConfirmado) !== null && numeroClinico(item.valorConfirmado)! <= 100 && !item.unidade.includes('/')) {
@@ -123,19 +129,45 @@ export function itemTemBloqueioClinico(item: ItemRevisaoClinica) {
   return '';
 }
 
+function linhasComPagina(texto: string) {
+  const linhas: Array<{ texto: string; pagina: number; indiceLinha: number }> = [];
+  let pagina = 1;
+  let indiceLinha = 0;
+
+  texto.split(/\n|(?<=\.)\s+/).forEach((linhaBruta) => {
+    const linha = linhaBruta.trim();
+    if (!linha) return;
+    const marcador = linha.match(/^\[\[PAGINA\s+(\d+)\]\]$/i);
+    if (marcador) {
+      pagina = Number(marcador[1]) || pagina;
+      indiceLinha = 0;
+      return;
+    }
+    linhas.push({ texto: linha, pagina, indiceLinha });
+    indiceLinha += 1;
+  });
+
+  return linhas;
+}
+
 function localizarTrecho(texto: string, bio: BiomarcadorClinico) {
-  const linhas = texto.split(/\n|(?<=\.)\s+/).map((linha) => linha.trim()).filter(Boolean);
+  const linhas = linhasComPagina(texto);
   const nome = normalizarChaveClinica(bio.nome);
   const valor = String(bio.valor || '').trim();
-  const linha = linhas.find((item) => normalizarChaveClinica(item).includes(nome) && (!valor || item.includes(valor)))
-    || linhas.find((item) => normalizarChaveClinica(item).includes(nome))
-    || linhas.find((item) => valor && item.includes(valor));
-  return linha || 'Trecho não localizado automaticamente; conferir no documento original.';
+  const linha = linhas.find((item) => normalizarChaveClinica(item.texto).includes(nome) && (!valor || item.texto.includes(valor)))
+    || linhas.find((item) => normalizarChaveClinica(item.texto).includes(nome))
+    || linhas.find((item) => valor && item.texto.includes(valor));
+  return {
+    texto: linha?.texto || 'Trecho não localizado automaticamente; conferir no documento original.',
+    pagina: linha?.pagina || 1,
+    indiceLinha: linha?.indiceLinha || 0,
+  };
 }
 
 export function criarItensRevisaoDeProcessamento(processamento: ProcessamentoClinicoValido): ItemRevisaoClinica[] {
   return processamento.biomarcadores.map((bio, index) => {
     const tipoValor = inferirTipoValor(bio.nome, bio.unidade, bio.valor);
+    const trecho = localizarTrecho(processamento.extractedText, bio);
     return {
       id: `${normalizarChaveClinica(bio.nome) || 'campo'}-${index}`,
       nome: bio.nome,
@@ -148,7 +180,9 @@ export function criarItensRevisaoDeProcessamento(processamento: ProcessamentoCli
       status: bio.status,
       criticidade: bio.criticidade,
       origem: 'ia_sem_alteracao',
-      trechoOriginal: localizarTrecho(processamento.extractedText, bio),
+      trechoOriginal: trecho.texto,
+      pagina: trecho.pagina,
+      indiceLinha: trecho.indiceLinha,
       tipoValor,
       exame_codigo: bio.exame_codigo,
       exame_nome: bio.exame_nome,
@@ -180,6 +214,8 @@ export function aplicarRevisaoAoProcessamento(
       origem_valor: item.origem,
       tipo_valor: item.tipoValor,
       trecho_original: item.trechoOriginal,
+      pagina: item.pagina,
+      indice_linha: item.indiceLinha,
     }));
 
   const clinical_review: RevisaoClinicaConfirmada = {

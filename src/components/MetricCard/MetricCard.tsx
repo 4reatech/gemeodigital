@@ -8,8 +8,9 @@ type PropsCartaoMetrica = {
 
 /* Cartão de métrica clínica — exibe nome, valor e faixa de referência */
 export function MetricCard({ metric }: PropsCartaoMetrica) {
+  const semDados = String(metric.valor).trim() === '-';
   return (
-    <article className={`cartao-metrica cartao-metrica--${metric.status}`}>
+    <article className={`cartao-metrica cartao-metrica--${metric.status} ${semDados ? 'cartao-metrica--sem-dados' : ''}`.trim()}>
       {/* Nome da métrica (ex.: Hemoglobina, NLR) */}
       <span className="cartao-metrica__nome">{metric.nome}</span>
       {/* Valor atual com unidade opcional */}

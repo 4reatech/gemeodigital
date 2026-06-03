@@ -51,13 +51,17 @@
   flex: 1;
   min-height: 360px;
   overflow: auto;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
   padding: 12px;
   background: #eef3f8;
 }
 
 .revisao-clinica__viewport img {
+  align-self: center;
   max-width: 100%;
   max-height: 68vh;
   object-fit: contain;
@@ -69,8 +73,105 @@
   width: 100%;
   height: 100%;
   min-height: 620px;
+  flex: 1 0 620px;
   border: 0;
   background: #fff;
+}
+
+.revisao-clinica__pdf-marcado {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  width: 100%;
+}
+
+.revisao-clinica__pagina-info {
+  justify-self: stretch;
+  border: 1px solid #b8c8d8;
+  border-radius: 8px;
+  background: #fff;
+  color: #24445f;
+  font-size: 0.82rem;
+  font-weight: 900;
+  padding: 8px 10px;
+}
+
+.revisao-clinica__pagina-canvas {
+  position: relative;
+  max-width: 100%;
+  overflow: auto;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(16, 32, 51, 0.14);
+  background: #fff;
+}
+
+.revisao-clinica__pagina-canvas canvas {
+  display: block;
+  max-width: none;
+  height: auto;
+}
+
+.revisao-clinica__marcacao {
+  position: absolute;
+  border: 2px solid #e2a400;
+  background: rgba(255, 225, 64, 0.36);
+  box-shadow: 0 0 0 4px rgba(226, 164, 0, 0.18);
+  pointer-events: none;
+}
+
+.revisao-clinica__marcacao--estimada::after {
+  content: "marca estimada";
+  position: absolute;
+  top: -28px;
+  left: -2px;
+  border-radius: 999px;
+  background: #7a4b00;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 900;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+.revisao-clinica__pdf-erro {
+  margin: 0;
+  color: #9b1c1c;
+  font-weight: 800;
+}
+
+.revisao-clinica__imagem-marcada {
+  position: relative;
+  align-self: center;
+  max-width: 100%;
+}
+
+.revisao-clinica__imagem-marcada img {
+  display: block;
+}
+
+.revisao-clinica__marcacao-imagem {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  min-height: 54px;
+  transform: translateY(-50%);
+  border: 2px solid #e2a400;
+  background: rgba(255, 225, 64, 0.34);
+  box-shadow: 0 0 0 4px rgba(226, 164, 0, 0.18);
+  pointer-events: none;
+}
+
+.revisao-clinica__marcacao-imagem span {
+  position: absolute;
+  top: -30px;
+  left: -2px;
+  border-radius: 999px;
+  background: #7a4b00;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 900;
+  padding: 4px 8px;
+  white-space: nowrap;
 }
 
 .revisao-clinica__viewport pre {
@@ -94,6 +195,30 @@
   padding: 8px 12px;
   color: #526375;
   background: #fff;
+}
+
+.revisao-clinica__trecho-ativo {
+  border: 1px solid #96b7d6;
+  border-left: 5px solid #2f6f9f;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 12px;
+  box-shadow: 0 8px 18px rgba(16, 32, 51, 0.1);
+}
+
+.revisao-clinica__trecho-ativo span {
+  display: block;
+  margin-bottom: 6px;
+  color: #24445f;
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.revisao-clinica__trecho-ativo p {
+  margin: 0;
+  color: #102033;
+  line-height: 1.55;
 }
 
 .revisao-clinica__cabecalho {
@@ -157,6 +282,11 @@
 .revisao-campo--bloqueio {
   border-left-color: #b42318;
   background: #fff5f5;
+}
+
+.revisao-campo--selecionado {
+  border-color: #6f9fc8;
+  box-shadow: 0 0 0 3px rgba(47, 111, 159, 0.13);
 }
 
 .revisao-campo__topo {
@@ -235,13 +365,37 @@
   padding: 10px;
 }
 
+.revisao-campo__trecho-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
 .revisao-campo__trecho span {
   display: block;
   font-size: 0.78rem;
   font-weight: 800;
   text-transform: uppercase;
   color: #526375;
-  margin-bottom: 4px;
+}
+
+.revisao-campo__trecho button {
+  border: 1px solid #b8c8d8;
+  border-radius: 999px;
+  background: #fff;
+  color: #24445f;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 6px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.revisao-campo__trecho button:hover {
+  border-color: #6f9fc8;
+  background: #eef6fc;
 }
 
 .revisao-campo__trecho p,
@@ -277,9 +431,17 @@
 .revisao-clinica__acoes {
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   gap: 10px;
   border-top: 1px solid #d9e2ec;
   padding-top: 14px;
+}
+
+.revisao-clinica__feedback {
+  margin: 0 auto 0 0;
+  color: #7a4b00;
+  font-weight: 800;
+  line-height: 1.35;
 }
 
 @media (max-width: 860px) {

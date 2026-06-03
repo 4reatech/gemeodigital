@@ -274,10 +274,11 @@ function numeroNivel(value) {
 
 function clinicalStatusFromLevel(patient, level) {
   if (level >= 3) return "critico";
-  if (level >= 1) return "atencao";
+  if (level >= 2) return "risco-biologico";
+  if (level >= 1) return "monitoramento";
   if (!patient.is_active) return "estavel";
   if (Number(patient.ecog || 0) >= 3) return "critico";
-  if (Number(patient.ecog || 0) >= 2) return "atencao";
+  if (Number(patient.ecog || 0) >= 2) return "monitoramento";
   return "estavel";
 }
 
@@ -286,7 +287,8 @@ function riskScoreFromLevel(patient, level, status) {
   if (level === 2) return 7;
   if (level === 1) return 5;
   if (status === "critico") return 8;
-  if (status === "atencao") return 5;
+  if (status === "risco-biologico") return 7;
+  if (status === "monitoramento" || status === "atencao") return 5;
   return Math.max(1, Math.min(4, Number(patient.ecog || 0) + 2));
 }
 

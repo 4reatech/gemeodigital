@@ -124,7 +124,7 @@ export async function extrairTextoPdfNativo(
     const pagina = await documento.getPage(numero);
     const conteudo = await pagina.getTextContent();
     const textoPagina = limparTextoOcr(textoDeItensPdf(conteudo.items as unknown[]));
-    if (textoPagina) partes.push(textoPagina);
+    if (textoPagina) partes.push(`[[PAGINA ${numero}]]\n${textoPagina}`);
   }
 
   return {
@@ -274,7 +274,7 @@ export async function ocrPdfEscaneado(
     const pagina = await documento.getPage(numero);
     const canvas = await renderizarPaginaPdf(pagina, ESCALA_RENDER);
     const textoPagina = await reconhecerCanvas(canvas, worker, onProgress, numero, totalPaginas);
-    if (textoPagina) partes.push(textoPagina);
+    if (textoPagina) partes.push(`[[PAGINA ${numero}]]\n${textoPagina}`);
   }
 
   return {

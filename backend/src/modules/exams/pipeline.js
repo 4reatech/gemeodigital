@@ -5,6 +5,7 @@ import { calcDeltaNLR, calcIAMT, calcLDHRate, calcNLR, calcSIRI, nlrAlertLevel, 
 import { singleSystemDerivatives } from "../../engine/odes.js";
 import { runEKFStep } from "../../engine/kalman.js";
 import { dirichletMean, evolveLambda, updateDirichletAlphas } from "../../engine/lambda.js";
+import { learnFromSnapshot } from "../learning/service.js";
 import { persistSimulation, stateParams } from "../simulation/service.js";
 import { calculateTherapyInteraction } from "../therapies/service.js";
 
@@ -62,6 +63,11 @@ export async function processExam(examId) {
       .returning("*");
 
     await maybeProcessTherapyWeights(patient.id, snapshot.id, history, ekf);
+    try {
+      await learnFromSnapshot(patient, snapshot);
+    } catch (error) {
+      logger.warn("patient learning update failed", { patientId: patient.id, snapshotId: snapshot.id, error: error.message });
+    }
     if (level >= 1) await createAlert(patient, snapshot, level, biomarkers, zScores, cScore, pFailure72h);
 
     await db("patient_state")
