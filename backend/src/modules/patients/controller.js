@@ -2,11 +2,14 @@ import { paginatedResponse, paginate } from "../../utils/validators.js";
 import {
   createPatient,
   createPatientDocument,
+  deletePatientDocument,
   getPatient,
   getPatientState,
   getPatientSummary,
+  listPatientSymptoms,
   listPatientDocuments,
   listPatients,
+  createPatientSymptom,
   updatePatient
 } from "./service.js";
 
@@ -71,6 +74,30 @@ export async function documents(req, res, next) {
 export async function createDocument(req, res, next) {
   try {
     res.status(201).json({ data: await createPatientDocument(req.user.id, req.params.id, req.body) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function deleteDocument(req, res, next) {
+  try {
+    res.json({ data: await deletePatientDocument(req.user.id, req.params.id, req.params.documentId) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function symptoms(req, res, next) {
+  try {
+    res.json({ data: await listPatientSymptoms(req.user.id, req.params.id) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function createSymptom(req, res, next) {
+  try {
+    res.status(201).json({ data: await createPatientSymptom(req.user.id, req.params.id, req.body) });
   } catch (error) {
     next(error);
   }

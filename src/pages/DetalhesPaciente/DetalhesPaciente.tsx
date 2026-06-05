@@ -12,8 +12,8 @@ import { StatusBadge } from '../../components/StatusBadge/StatusBadge';
 import { Tabs } from '../../components/Tabs/Tabs';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
 import { useSessaoSimulacao } from '../../contexts/SessaoSimulacaoContext';
-import type { DocumentoPacienteApi } from '../../utils/api';
-import { getPatient, listPatientDocuments, uploadPatientDocument } from '../../utils/api';
+import type { DocumentoPacienteApi, SintomaPacienteApi } from '../../utils/api';
+import { createPatientSymptom, deletePatientDocument, getPatient, listPatientDocuments, listPatientSymptoms, uploadPatientDocument } from '../../utils/api';
 import { getLatestBiomarkers } from '../../utils/api';
 import type { BiomarkerSnapshot } from '../../utils/api';
 import { AVISO_ARQUIVO_INVALIDO, processarDocumentoClinico } from '../../utils/clinicalDocument';
@@ -127,6 +127,25 @@ type RegistroSintoma = {
   observacao: string;
 };
 
+function formatarDataSintoma(recordedAt: string) {
+  const data = new Date(recordedAt);
+  if (Number.isNaN(data.getTime())) return 'Agora';
+  const hoje = new Date();
+  const mesmoDia = data.toDateString() === hoje.toDateString();
+  const horario = data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return mesmoDia ? `Hoje ${horario}` : `${data.toLocaleDateString('pt-BR')} ${horario}`;
+}
+
+function mapSintomaApi(sintoma: SintomaPacienteApi): RegistroSintoma {
+  return {
+    id: sintoma.id,
+    nome: sintoma.symptom_name,
+    intensidade: sintoma.intensity,
+    data: formatarDataSintoma(sintoma.recorded_at),
+    observacao: sintoma.observation || 'Registro rapido com escala CTCAE',
+  };
+}
+
 function fileToBase64(file: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
@@ -216,6 +235,7 @@ export function DetalhesPaciente() {
   const [valorEvolucaoPorGrupo, setValorEvolucaoPorGrupo] = useState<Record<string, string>>({});
   const [erro, setErro] = useState('');
   const [uploadStatus, setUploadStatus] = useState('');
+  const [documentoExcluindoId, setDocumentoExcluindoId] = useState<string | null>(null);
   const [biomarkers, setBiomarkers] = useState<BiomarkerSnapshot | null>(null);
   const [revisaoDocumento, setRevisaoDocumento] = useState<{
     file: File;
@@ -235,14 +255,16 @@ export function DetalhesPaciente() {
   const [painelIntensidadeAberto, setPainelIntensidadeAberto] = useState(false);
   const [registrosRecentes, setRegistrosRecentes] = useState<RegistroSintoma[]>([]);
   const [registroDestacadoId, setRegistroDestacadoId] = useState<string | null>(null);
+  const [salvandoSintoma, setSalvandoSintoma] = useState(false);
 
   useEffect(() => {
     if (!id) return;
-    Promise.all([getPatient(id), listPatientDocuments(id), getLatestBiomarkers(id)])
-      .then(([patientData, documentData, biomarkerData]) => {
+    Promise.all([getPatient(id), listPatientDocuments(id), getLatestBiomarkers(id), listPatientSymptoms(id)])
+      .then(([patientData, documentData, biomarkerData, symptomData]) => {
         setPaciente(patientData);
         setDocumentos(documentData);
         setBiomarkers(biomarkerData);
+        setRegistrosRecentes(symptomData.map(mapSintomaApi));
       })
       .catch((error) => setErro(error instanceof Error ? error.message : 'Paciente nao encontrado.'));
   }, [id]);
@@ -485,23 +507,31 @@ export function DetalhesPaciente() {
     setPainelIntensidadeAberto(true);
   }
 
-  function registrarSintoma(intensidade: number) {
+  async function registrarSintoma(intensidade: number) {
     if (!sintomaSelecionado) return;
-    const agora = new Date();
-    const horario = agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-    const novoRegistro: RegistroSintoma = {
-      id: `${sintomaSelecionado}-${agora.getTime()}`,
-      nome: sintomaSelecionado,
-      intensidade,
-      data: `Hoje ${horario}`,
-      observacao: 'Registro rapido com escala CTCAE',
-    };
-
-    setRegistrosRecentes((estadoAtual) => [novoRegistro, ...estadoAtual].slice(0, 12));
-    setRegistroDestacadoId(novoRegistro.id);
-    setPainelIntensidadeAberto(false);
-    setSintomaSelecionado(null);
-    window.setTimeout(() => setRegistroDestacadoId(null), 1800);
+    if (!id || salvandoSintoma) return;
+    setSalvandoSintoma(true);
+    setErro('');
+    try {
+      const novoSintoma = await createPatientSymptom(id, {
+        symptomName: sintomaSelecionado,
+        intensity: intensidade,
+        observation: 'Registro rapido com escala CTCAE',
+        recordedAt: new Date().toISOString(),
+      });
+      const novoRegistro = mapSintomaApi(novoSintoma);
+      setRegistrosRecentes((estadoAtual) => [novoRegistro, ...estadoAtual].slice(0, 50));
+      setRegistroDestacadoId(novoRegistro.id);
+      setPainelIntensidadeAberto(false);
+      setSintomaSelecionado(null);
+      setUploadStatus('Sintoma salvo no prontuario.');
+      window.setTimeout(() => setUploadStatus(''), 2500);
+      window.setTimeout(() => setRegistroDestacadoId(null), 1800);
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : 'Nao foi possivel salvar o sintoma.');
+    } finally {
+      setSalvandoSintoma(false);
+    }
   }
 
   function alternarGrupoDocumento(grupoId: string) {
@@ -511,6 +541,36 @@ export function DetalhesPaciente() {
   function abrirDocumento(documentoId: string) {
     setDocumentoSelecionadoId(documentoId);
     setModalExame(true);
+  }
+
+  async function excluirDocumento(documento: DocumentoPacienteApi) {
+    if (!id || documentoExcluindoId) return;
+    const confirmado = window.confirm(
+      `Excluir o exame "${documento.file_name}" do prontuario?\n\nAlertas e metricas gerados por esse exame tambem serao removidos quando estiverem vinculados a ele.`
+    );
+    if (!confirmado) return;
+
+    setDocumentoExcluindoId(documento.id);
+    setUploadStatus('Excluindo exame selecionado...');
+    setErro('');
+    try {
+      await deletePatientDocument(id, documento.id);
+      const documentosRestantes = documentos.filter((item) => item.id !== documento.id);
+      setDocumentos(documentosRestantes);
+      if (documentoSelecionadoId === documento.id) {
+        setDocumentoSelecionadoId(documentosRestantes[0]?.id || null);
+      }
+      const [biomarkerData, patientData] = await Promise.all([getLatestBiomarkers(id), getPatient(id)]);
+      setBiomarkers(biomarkerData);
+      setPaciente(patientData);
+      setUploadStatus('Exame excluido do prontuario.');
+      window.setTimeout(() => setUploadStatus(''), 3000);
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : 'Nao foi possivel excluir o exame.');
+      setUploadStatus('');
+    } finally {
+      setDocumentoExcluindoId(null);
+    }
   }
 
   if (erro && !paciente) {
@@ -650,9 +710,12 @@ export function DetalhesPaciente() {
             <Card className="coluna-6" title="Registros recentes">
               <div className="lista-informacoes">
                 {registrosRecentes.map((sintoma) => (
-                  <p key={sintoma.id} className={registroDestacadoId === sintoma.id ? 'registro-destacado' : ''}><span>{sintoma.data} - {sintoma.nome}</span><strong>Grau {sintoma.intensidade}</strong></p>
+                  <p key={sintoma.id} className={registroDestacadoId === sintoma.id ? 'registro-destacado' : ''}>
+                    <span>{sintoma.data} - {sintoma.nome}{sintoma.observacao ? <small>{sintoma.observacao}</small> : null}</span>
+                    <strong>Grau {sintoma.intensidade}</strong>
+                  </p>
                 ))}
-                {!registrosRecentes.length ? <p className="opaco">Nenhum sintoma registrado nesta sessao.</p> : null}
+                {!registrosRecentes.length ? <p className="opaco">Nenhum sintoma registrado no prontuario.</p> : null}
               </div>
             </Card>
           </div>
@@ -839,20 +902,29 @@ export function DetalhesPaciente() {
                   ) : null}
                   <div className="grupo-documentos__lista grupo-documentos__lista--galeria">
                     {grupo.documentos.map((resumo) => (
-                      <button
+                      <article
                         key={resumo.documento.id}
-                        type="button"
                         className={`documento-card documento-card--${resumo.alertaClasse} ${documentoSelecionado?.id === resumo.documento.id ? 'esta-selecionado' : ''}`}
-                        onClick={() => setDocumentoSelecionadoId(resumo.documento.id)}
                       >
-                        <span className="documento-card__topo">
-                          <strong>{resumo.tipo}</strong>
-                          {resumo.maisRecente ? <em>Atual</em> : null}
-                        </span>
-                        <span>{resumo.dataRealizacaoLabel} - {resumo.documento.file_name}</span>
-                        <small>{resumo.resumoValores}</small>
-                        <em className={`documento-card__alerta documento-card__alerta--${resumo.alertaClasse}`}>{resumo.alertaRotulo}</em>
-                      </button>
+                        <button type="button" className="documento-card__conteudo" onClick={() => setDocumentoSelecionadoId(resumo.documento.id)}>
+                          <span className="documento-card__topo">
+                            <strong>{resumo.tipo}</strong>
+                            {resumo.maisRecente ? <em>Atual</em> : null}
+                          </span>
+                          <span>{resumo.dataRealizacaoLabel} - {resumo.documento.file_name}</span>
+                          <small>{resumo.resumoValores}</small>
+                          <em className={`documento-card__alerta documento-card__alerta--${resumo.alertaClasse}`}>{resumo.alertaRotulo}</em>
+                        </button>
+                        <Button
+                          type="button"
+                          variant="perigo"
+                          className="documento-card__excluir"
+                          disabled={documentoExcluindoId === resumo.documento.id}
+                          onClick={() => excluirDocumento(resumo.documento)}
+                        >
+                          {documentoExcluindoId === resumo.documento.id ? 'Excluindo...' : 'Excluir'}
+                        </Button>
+                      </article>
                     ))}
                   </div>
                 </section>
@@ -862,8 +934,23 @@ export function DetalhesPaciente() {
           </div>
           <div className="visualizador-exame__conteudo">
           {documentoSelecionado ? (
-            <ClinicalDocumentViewerFromApi documento={documentoSelecionado}>
-              <div className="documento-extraido__grade">
+            <>
+              <div className="documento-selecionado-acoes">
+                <div>
+                  <strong>{documentoSelecionado.file_name}</strong>
+                  <span>Remova apenas se o exame foi anexado ao paciente errado ou digitado incorretamente.</span>
+                </div>
+                <Button
+                  type="button"
+                  variant="perigo"
+                  disabled={documentoExcluindoId === documentoSelecionado.id}
+                  onClick={() => excluirDocumento(documentoSelecionado)}
+                >
+                  {documentoExcluindoId === documentoSelecionado.id ? 'Excluindo...' : 'Excluir exame'}
+                </Button>
+              </div>
+              <ClinicalDocumentViewerFromApi documento={documentoSelecionado}>
+                <div className="documento-extraido__grade">
                 <div>
                   <strong>OCR</strong>
                   <span>{documentoSelecionado.ocr_version || 'Não processado'}</span>
@@ -898,7 +985,8 @@ export function DetalhesPaciente() {
                   </div>
                 </div>
               ) : null}
-            </ClinicalDocumentViewerFromApi>
+              </ClinicalDocumentViewerFromApi>
+            </>
           ) : (
             <p className="opaco">Selecione um documento para ver o arquivo original e os dados extraídos.</p>
           )}
@@ -913,7 +1001,7 @@ export function DetalhesPaciente() {
         </div>
         <p>{sintomaSelecionado ?? 'Selecione um sintoma'}</p>
         <div className="painel-intensidade__grade">
-          {intensidadeOpcoes.map((grau) => <button key={grau} type="button" disabled={!sintomaSelecionado} onClick={() => registrarSintoma(grau)}>CTCAE {grau}</button>)}
+          {intensidadeOpcoes.map((grau) => <button key={grau} type="button" disabled={!sintomaSelecionado || salvandoSintoma} onClick={() => registrarSintoma(grau)}>{salvandoSintoma ? 'Salvando...' : `CTCAE ${grau}`}</button>)}
         </div>
       </aside>
     </MainLayout>

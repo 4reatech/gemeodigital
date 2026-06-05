@@ -448,7 +448,7 @@ export async function createPatientDocument(doctorId, patientId, input) {
     ]);
   if (input.processing_status === "processed" && input.extracted_biomarkers?.length) {
     try {
-      await sincronizarDocumentoComPipeline(patientId, input);
+      await sincronizarDocumentoComPipeline(patientId, input, document.id);
     } catch (erro) {
       logger.warn("Failed to sync document to exam pipeline", { patientId, error: erro.message });
     }
@@ -461,6 +461,116 @@ export async function createPatientDocument(doctorId, patientId, input) {
     }
   }
   return document;
+}
+
+export async function deletePatientDocument(doctorId, patientId, documentId) {
+  await getPatient(doctorId, patientId);
+
+  return db.transaction(async (trx) => {
+    const document = await trx("patient_documents")
+      .where({ id: documentId, patient_id: patientId, doctor_id: doctorId })
+      .first();
+
+    if (!document) throw new ApiError(404, "DOCUMENT_NOT_FOUND", "Documento nao encontrado");
+
+    const linkedExams = await trx("exams")
+      .where({ patient_id: patientId })
+      .where((builder) => {
+        builder
+          .whereRaw("values->'__clinical_review'->>'source_document_id' = ?", [documentId])
+          .orWhereRaw("values->'__clinical_review'->>'source_document' = ?", [document.file_name]);
+      })
+      .select("id");
+    const examIds = linkedExams.map((exam) => exam.id);
+
+    const linkedSnapshots = examIds.length
+      ? await trx("biomarker_snapshots").whereIn("exam_id", examIds).select("id")
+      : [];
+    const snapshotIds = linkedSnapshots.map((snapshot) => snapshot.id);
+
+    await trx("alerts")
+      .where({ patient_id: patientId, doctor_id: doctorId })
+      .where((builder) => {
+        builder
+          .whereRaw("trigger_data->>'document_id' = ?", [documentId])
+          .orWhere((nested) => {
+            nested
+              .where("trigger_type", "like", "document_%")
+              .whereRaw("trigger_data->>'file_name' = ?", [document.file_name]);
+          });
+        if (snapshotIds.length) builder.orWhereIn("biomarker_snapshot_id", snapshotIds);
+      })
+      .delete();
+
+    if (snapshotIds.length) {
+      if (await trx.schema.hasTable("patient_learning_events")) {
+        await trx("patient_learning_events")
+          .where({ patient_id: patientId })
+          .where((builder) => {
+            builder.whereIn("biomarker_snapshot_id", snapshotIds).orWhereIn("previous_snapshot_id", snapshotIds);
+          })
+          .delete();
+      }
+      await trx("biomarker_snapshots").whereIn("id", snapshotIds).delete();
+    }
+
+    if (examIds.length) await trx("exams").whereIn("id", examIds).delete();
+    await trx("patient_documents").where({ id: documentId }).delete();
+
+    return {
+      id: documentId,
+      deleted: true,
+      related_exams_removed: examIds.length,
+      related_snapshots_removed: snapshotIds.length
+    };
+  });
+}
+
+export async function listPatientSymptoms(doctorId, patientId) {
+  await getPatient(doctorId, patientId);
+  return db("patient_symptom_records")
+    .where({ patient_id: patientId, doctor_id: doctorId })
+    .select(
+      "id",
+      "patient_id",
+      "doctor_id",
+      "symptom_name",
+      "intensity",
+      "observation",
+      "recorded_at",
+      "source",
+      "created_at",
+      "updated_at"
+    )
+    .orderBy("recorded_at", "desc")
+    .limit(50);
+}
+
+export async function createPatientSymptom(doctorId, patientId, input) {
+  await getPatient(doctorId, patientId);
+  const [symptom] = await db("patient_symptom_records")
+    .insert({
+      patient_id: patientId,
+      doctor_id: doctorId,
+      symptom_name: input.symptom_name,
+      intensity: input.intensity,
+      observation: input.observation || null,
+      recorded_at: input.recorded_at || db.fn.now(),
+      source: input.source || "painel_paciente"
+    })
+    .returning([
+      "id",
+      "patient_id",
+      "doctor_id",
+      "symptom_name",
+      "intensity",
+      "observation",
+      "recorded_at",
+      "source",
+      "created_at",
+      "updated_at"
+    ]);
+  return symptom;
 }
 
 export function defaultPatientState(patientId) {

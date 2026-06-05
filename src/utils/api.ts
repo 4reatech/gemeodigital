@@ -65,6 +65,19 @@ export type AlertaApi = {
   created_at: string;
 };
 
+export type SintomaPacienteApi = {
+  id: string;
+  patient_id: string;
+  doctor_id: string;
+  symptom_name: string;
+  intensity: number;
+  observation?: string | null;
+  recorded_at: string;
+  source?: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
 export type BiomarkerSnapshot = {
   id: string;
   patient_id: string;
@@ -294,6 +307,37 @@ export function biomarkerMetrics(snapshot: BiomarkerSnapshot | null): MetricaCli
 
 export async function listPatientDocuments(patientId: string) {
   const payload = await apiRequest<{ data: DocumentoPacienteApi[] }>(`/api/patients/${patientId}/documents`);
+  return payload.data;
+}
+
+export async function deletePatientDocument(patientId: string, documentId: string) {
+  const payload = await apiRequest<{ data: { id: string; deleted: boolean } }>(`/api/patients/${patientId}/documents/${documentId}`, {
+    method: 'DELETE',
+  });
+  return payload.data;
+}
+
+export async function listPatientSymptoms(patientId: string) {
+  const payload = await apiRequest<{ data: SintomaPacienteApi[] }>(`/api/patients/${patientId}/symptoms`);
+  return payload.data;
+}
+
+export async function createPatientSymptom(patientId: string, input: {
+  symptomName: string;
+  intensity: number;
+  observation?: string;
+  recordedAt?: string;
+}) {
+  const payload = await apiRequest<{ data: SintomaPacienteApi }>(`/api/patients/${patientId}/symptoms`, {
+    method: 'POST',
+    body: JSON.stringify({
+      symptom_name: input.symptomName,
+      intensity: input.intensity,
+      observation: input.observation,
+      recorded_at: input.recordedAt,
+      source: 'painel_paciente',
+    }),
+  });
   return payload.data;
 }
 

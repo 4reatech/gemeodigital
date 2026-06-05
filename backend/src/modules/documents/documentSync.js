@@ -78,7 +78,7 @@ function buscarValor(biomarcadores, chaves, opcoes = {}) {
   return escolhido ? parseNumero(escolhido.valor ?? escolhido.value) : null;
 }
 
-export async function sincronizarDocumentoComPipeline(patientId, input) {
+export async function sincronizarDocumentoComPipeline(patientId, input, sourceDocumentId = null) {
   const review = input.structured_data?.clinical_review || input.structured_data?.revisao_clinica;
   if (input.processing_status === "processed" && review?.confirmed !== true) {
     logger.warn("Document not synced: clinical review missing", { patientId, fileName: input.file_name });
@@ -119,6 +119,7 @@ export async function sincronizarDocumentoComPipeline(patientId, input) {
   }
   values.__clinical_review = {
     confirmed: true,
+    source_document_id: sourceDocumentId,
     source_document: input.file_name,
     source: review?.source || "documento_revisado",
     confirmed_at: review?.confirmed_at || null,

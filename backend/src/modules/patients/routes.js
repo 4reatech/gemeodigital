@@ -2,7 +2,19 @@ import { Router } from "express";
 import { z } from "zod";
 import { validate } from "../../middleware/validate.js";
 import { paginationQuery, uuidParam } from "../../utils/validators.js";
-import { create, createDocument, documents, index, show, state, summary, update } from "./controller.js";
+import {
+  create,
+  createDocument,
+  createSymptom,
+  deleteDocument,
+  documents,
+  index,
+  show,
+  state,
+  summary,
+  symptoms,
+  update
+} from "./controller.js";
 
 const router = Router();
 
@@ -33,6 +45,18 @@ const documentSchema = z.object({
   ocr_version: z.string().optional()
 });
 
+const documentParam = uuidParam.extend({
+  documentId: z.string().uuid()
+});
+
+const symptomSchema = z.object({
+  symptom_name: z.string().min(2).max(80),
+  intensity: z.number().int().min(1).max(5),
+  observation: z.string().max(500).optional(),
+  recorded_at: z.string().datetime().optional(),
+  source: z.string().max(60).optional()
+});
+
 router.get("/patients", validate({ query: paginationQuery }), index);
 router.post("/patients", validate({ body: patientSchema }), create);
 router.get("/patients/:id", validate({ params: uuidParam }), show);
@@ -41,5 +65,8 @@ router.get("/patients/:id/state", validate({ params: uuidParam }), state);
 router.get("/patients/:id/summary", validate({ params: uuidParam }), summary);
 router.get("/patients/:id/documents", validate({ params: uuidParam }), documents);
 router.post("/patients/:id/documents", validate({ params: uuidParam, body: documentSchema }), createDocument);
+router.delete("/patients/:id/documents/:documentId", validate({ params: documentParam }), deleteDocument);
+router.get("/patients/:id/symptoms", validate({ params: uuidParam }), symptoms);
+router.post("/patients/:id/symptoms", validate({ params: uuidParam, body: symptomSchema }), createSymptom);
 
 export default router;
