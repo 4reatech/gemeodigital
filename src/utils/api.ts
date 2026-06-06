@@ -1,6 +1,19 @@
 import { requestJson } from './authApi';
 import type { Paciente, StatusPaciente } from '../types/paciente';
 import type { MetricaClinica } from '../types/paciente';
+import type {
+  CoordenacaoAssistencial,
+  EquipeAssistencial,
+  EventoAuditoriaEquipe,
+  MembroEquipe,
+  NivelAcessoEquipe,
+  PapelAssistencial,
+  PendenciaEquipe,
+  PrioridadeOperacional,
+  Profissional,
+  StatusProfissional,
+  TipoProfissional,
+} from '../types/profissional';
 import { getAccessToken } from './session';
 
 type BackendPatient = {
@@ -134,6 +147,14 @@ type UploadDocumentInput = {
   ocrVersion?: string;
 };
 
+type ApiReadCacheEntry = {
+  expiresAt: number;
+  promise: Promise<unknown>;
+};
+
+const API_READ_CACHE_TTL_MS = 15_000;
+const apiReadCache = new Map<string, ApiReadCacheEntry>();
+
 function authHeaders(): Record<string, string> {
   const token = getAccessToken();
   return token ? { Authorization: `Bearer ${token}` } : {};
@@ -147,6 +168,24 @@ async function apiRequest<T>(path: string, init: RequestInit = {}) {
       ...(init.headers as Record<string, string> | undefined)
     }
   });
+}
+
+function cachedApiRequest<T>(path: string, ttlMs = API_READ_CACHE_TTL_MS): Promise<T> {
+  const key = `${getAccessToken() || 'anon'}::${path}`;
+  const cached = apiReadCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.promise as Promise<T>;
+
+  const promise = apiRequest<T>(path).catch((error) => {
+    if (apiReadCache.get(key)?.promise === promise) apiReadCache.delete(key);
+    throw error;
+  });
+
+  apiReadCache.set(key, { expiresAt: Date.now() + ttlMs, promise });
+  return promise;
+}
+
+function invalidateApiReadCache() {
+  apiReadCache.clear();
 }
 
 function parseDemographics(value: BackendPatient['demographics']): Record<string, unknown> {
@@ -228,12 +267,12 @@ export function mapPatient(patient: BackendPatient): Paciente {
 }
 
 export async function listPatients() {
-  const payload = await apiRequest<{ data: BackendPatient[] }>('/api/patients?limit=100');
+  const payload = await cachedApiRequest<{ data: BackendPatient[] }>('/api/patients?limit=100');
   return payload.data.map(mapPatient);
 }
 
 export async function getPatient(id: string) {
-  const payload = await apiRequest<{ data: BackendPatient }>(`/api/patients/${id}`);
+  const payload = await cachedApiRequest<{ data: BackendPatient }>(`/api/patients/${id}`);
   return mapPatient(payload.data);
 }
 
@@ -242,21 +281,22 @@ export async function createPatient(input: CreatePatientInput) {
     method: 'POST',
     body: JSON.stringify(input)
   });
+  invalidateApiReadCache();
   return mapPatient(payload.data);
 }
 
 export async function listAllExams() {
-  const payload = await apiRequest<{ data: ExameApi[] }>('/api/exams');
+  const payload = await cachedApiRequest<{ data: ExameApi[] }>('/api/exams');
   return payload.data;
 }
 
 export async function listAlerts() {
-  const payload = await apiRequest<{ data: AlertaApi[] }>('/api/alerts');
+  const payload = await cachedApiRequest<{ data: AlertaApi[] }>('/api/alerts');
   return payload.data;
 }
 
 export async function getLatestBiomarkers(patientId: string) {
-  const payload = await apiRequest<{ data: BiomarkerSnapshot | null }>(`/api/patients/${patientId}/biomarkers/latest`);
+  const payload = await cachedApiRequest<{ data: BiomarkerSnapshot | null }>(`/api/patients/${patientId}/biomarkers/latest`);
   return payload.data;
 }
 
@@ -268,6 +308,7 @@ export async function createClinicalExam(patientId: string, values: Record<strin
       values: Object.fromEntries(Object.entries(values).filter(([, value]) => value !== '' && value !== null && value !== undefined))
     })
   });
+  invalidateApiReadCache();
   return payload.data;
 }
 
@@ -306,7 +347,7 @@ export function biomarkerMetrics(snapshot: BiomarkerSnapshot | null): MetricaCli
 }
 
 export async function listPatientDocuments(patientId: string) {
-  const payload = await apiRequest<{ data: DocumentoPacienteApi[] }>(`/api/patients/${patientId}/documents`);
+  const payload = await cachedApiRequest<{ data: DocumentoPacienteApi[] }>(`/api/patients/${patientId}/documents`);
   return payload.data;
 }
 
@@ -314,11 +355,12 @@ export async function deletePatientDocument(patientId: string, documentId: strin
   const payload = await apiRequest<{ data: { id: string; deleted: boolean } }>(`/api/patients/${patientId}/documents/${documentId}`, {
     method: 'DELETE',
   });
+  invalidateApiReadCache();
   return payload.data;
 }
 
 export async function listPatientSymptoms(patientId: string) {
-  const payload = await apiRequest<{ data: SintomaPacienteApi[] }>(`/api/patients/${patientId}/symptoms`);
+  const payload = await cachedApiRequest<{ data: SintomaPacienteApi[] }>(`/api/patients/${patientId}/symptoms`);
   return payload.data;
 }
 
@@ -338,6 +380,7 @@ export async function createPatientSymptom(patientId: string, input: {
       source: 'painel_paciente',
     }),
   });
+  invalidateApiReadCache();
   return payload.data;
 }
 
@@ -410,5 +453,147 @@ export async function uploadPatientDocument(input: UploadDocumentInput) {
       ocr_version: input.ocrVersion
     })
   });
+  invalidateApiReadCache();
+  return payload.data;
+}
+
+export async function listProfessionals() {
+  const payload = await cachedApiRequest<{ data: Profissional[] }>('/api/professionals');
+  return payload.data;
+}
+
+export async function createProfessional(input: {
+  name: string;
+  email: string;
+  crm?: string;
+  specialty: string;
+  institution?: string;
+  professional_type: TipoProfissional;
+  phone?: string;
+  availability?: string;
+  status?: StatusProfissional;
+}) {
+  const payload = await apiRequest<{ data: Profissional }>('/api/professionals', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  invalidateApiReadCache();
+  return payload.data;
+}
+
+export async function updateProfessional(professionalId: string, input: Partial<{
+  name: string;
+  email: string;
+  crm: string;
+  specialty: string;
+  institution: string;
+  professional_type: TipoProfissional;
+  phone: string;
+  availability: string;
+  status: StatusProfissional;
+}>) {
+  const payload = await apiRequest<{ data: Profissional }>(`/api/professionals/${professionalId}`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+  invalidateApiReadCache();
+  return payload.data;
+}
+
+export async function listCareTeams() {
+  const payload = await cachedApiRequest<{ data: EquipeAssistencial[] }>('/api/care-teams');
+  return payload.data;
+}
+
+export async function listCareTeamAudit(patientId: string) {
+  const payload = await apiRequest<{ data: EventoAuditoriaEquipe[] }>(`/api/patients/${patientId}/care-team/audit`);
+  return payload.data;
+}
+
+export async function addCareTeamMember(patientId: string, input: {
+  professional_id: string;
+  care_role: PapelAssistencial;
+  is_primary: boolean;
+  receives_alerts: boolean;
+  access_level: NivelAcessoEquipe;
+  notes?: string;
+}) {
+  const payload = await apiRequest<{ data: MembroEquipe }>(`/api/patients/${patientId}/team-members`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  invalidateApiReadCache();
+  return payload.data;
+}
+
+export async function updateCareTeamMember(patientId: string, memberId: string, input: Partial<{
+  care_role: PapelAssistencial;
+  is_primary: boolean;
+  receives_alerts: boolean;
+  access_level: NivelAcessoEquipe;
+  notes: string;
+}>) {
+  const payload = await apiRequest<{ data: MembroEquipe }>(`/api/patients/${patientId}/team-members/${memberId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+  invalidateApiReadCache();
+  return payload.data;
+}
+
+export async function unlinkCareTeamMember(patientId: string, memberId: string, input: { reason: string; replacement_member_id?: string }) {
+  const payload = await apiRequest<{ data: MembroEquipe }>(`/api/patients/${patientId}/team-members/${memberId}`, {
+    method: 'DELETE',
+    body: JSON.stringify(input),
+  });
+  invalidateApiReadCache();
+  return payload.data;
+}
+
+export async function saveCareCoordination(patientId: string, input: Partial<CoordenacaoAssistencial>) {
+  const payload = await apiRequest<{ data: CoordenacaoAssistencial }>(`/api/patients/${patientId}/care-coordination`, {
+    method: 'PUT',
+    body: JSON.stringify(input),
+  });
+  invalidateApiReadCache();
+  return payload.data;
+}
+
+export async function createCareTask(patientId: string, input: {
+  title: string;
+  description?: string;
+  assigned_member_id?: string | null;
+  due_at?: string | null;
+  priority: PrioridadeOperacional;
+}) {
+  const payload = await apiRequest<{ data: PendenciaEquipe }>(`/api/patients/${patientId}/care-tasks`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  invalidateApiReadCache();
+  return payload.data;
+}
+
+export async function updateCareTask(patientId: string, taskId: string, input: Partial<{
+  title: string;
+  description: string;
+  assigned_member_id: string | null;
+  due_at: string | null;
+  priority: PrioridadeOperacional;
+  status: 'aberta' | 'concluida' | 'cancelada';
+}>) {
+  const payload = await apiRequest<{ data: PendenciaEquipe }>(`/api/patients/${patientId}/care-tasks/${taskId}`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+  invalidateApiReadCache();
+  return payload.data;
+}
+
+export async function deleteCareTask(patientId: string, taskId: string) {
+  const payload = await apiRequest<{ data: PendenciaEquipe }>(`/api/patients/${patientId}/care-tasks/${taskId}`, {
+    method: 'DELETE',
+  });
+  invalidateApiReadCache();
   return payload.data;
 }

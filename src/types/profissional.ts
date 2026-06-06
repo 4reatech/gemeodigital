@@ -1,15 +1,86 @@
-/* ─────────────────────────────────────────────
-   profissional.ts — Tipo de profissional de saúde
-   Usado em: Profissionais.tsx, mockProfissionais.ts
-   ───────────────────────────────────────────── */
+export type StatusProfissional = 'ativo' | 'convidado' | 'inativo';
+export type TipoProfissional = 'medico' | 'enfermagem' | 'farmacia' | 'psicologia' | 'nutricao' | 'fisioterapia' | 'outro';
+export type PapelAssistencial = 'proprietario' | 'oncologista_responsavel' | 'medico_assistente' | 'radiologista' | 'patologista' | 'enfermagem_referencia' | 'farmaceutico' | 'apoio_clinico';
+export type NivelAcessoEquipe = 'leitura' | 'clinico' | 'completo';
+export type PrioridadeOperacional = 'rotina' | 'prioritaria' | 'urgente';
 
-/* Estrutura de um membro da equipe multiprofissional. */
 export type Profissional = {
   id: string;
-  nome: string;
-  crm: string;                  /* número do CRM com estado (ex: 'SP-12345') */
-  especialidade: string;        /* área de atuação (ex: 'Oncologia Clínica') */
-  instituicao: string;          /* hospital ou clínica de vínculo */
+  owner_doctor_id: string;
+  user_id?: string | null;
+  name: string;
   email: string;
-  status: 'ativo' | 'convidado' | 'inativo'; /* estado do acesso — define StatusBadge */
+  crm?: string | null;
+  specialty: string;
+  institution?: string | null;
+  professional_type: TipoProfissional;
+  phone?: string | null;
+  availability?: string | null;
+  status: StatusProfissional;
+  active_patient_count?: string | number;
+};
+
+export type MembroEquipe = {
+  id: string;
+  patient_id: string;
+  professional_id: string;
+  care_role: PapelAssistencial;
+  is_primary: boolean;
+  receives_alerts: boolean;
+  access_level: NivelAcessoEquipe;
+  notes?: string | null;
+  started_at: string;
+  ended_at?: string | null;
+  professional_name: string;
+  professional_email: string;
+  professional_crm?: string | null;
+  professional_specialty: string;
+  professional_institution?: string | null;
+  professional_type: TipoProfissional;
+  professional_status: StatusProfissional;
+  professional_availability?: string | null;
+};
+
+export type CoordenacaoAssistencial = {
+  patient_id: string;
+  coordinator_member_id?: string | null;
+  priority: PrioridadeOperacional;
+  next_case_review_at?: string | null;
+  handoff_notes?: string | null;
+};
+
+export type PendenciaEquipe = {
+  id: string;
+  patient_id: string;
+  assigned_member_id?: string | null;
+  title: string;
+  description?: string | null;
+  due_at?: string | null;
+  priority: PrioridadeOperacional;
+  status: 'aberta' | 'concluida' | 'cancelada';
+  created_at: string;
+  completed_at?: string | null;
+};
+
+export type EventoAuditoriaEquipe = {
+  id: string;
+  patient_id: string;
+  event_type: string;
+  details: Record<string, unknown> | string;
+  created_at: string;
+  actor_name?: string;
+};
+
+export type EquipeAssistencial = {
+  patient: {
+    id: string;
+    name: string;
+    tumor_type: string;
+    treatment_line?: string | null;
+    ecog: number;
+  };
+  members: MembroEquipe[];
+  coordination: CoordenacaoAssistencial | null;
+  tasks: PendenciaEquipe[];
+  recent_audit: EventoAuditoriaEquipe[];
 };

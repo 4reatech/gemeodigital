@@ -43,9 +43,16 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
   const payload = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const error = new ApiClientError(payload?.message || 'Nao foi possivel concluir a operacao.');
+    const retryAfter = Number(response.headers.get('retry-after') || 0);
+    const rateLimitMessage = retryAfter > 0
+      ? `Muitas solicitacoes em pouco tempo. Tente novamente em cerca de ${retryAfter} segundo(s).`
+      : 'Muitas solicitacoes em pouco tempo. Aguarde alguns segundos e tente novamente.';
+    const error = new ApiClientError(
+      payload?.message
+      || (response.status === 429 ? rateLimitMessage : 'Nao foi possivel concluir a operacao.'),
+    );
     error.status = response.status;
-    error.code = payload?.code;
+    error.code = payload?.code || (response.status === 429 ? 'RATE_LIMITED' : undefined);
     throw error;
   }
 
