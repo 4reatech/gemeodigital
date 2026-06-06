@@ -13,6 +13,7 @@ import simulationRoutes from "./src/modules/simulation/routes.js";
 import alertRoutes from "./src/modules/alerts/routes.js";
 import therapyRoutes from "./src/modules/therapies/routes.js";
 import documentRoutes from "./src/modules/documents/routes.js";
+import professionalRoutes from "./src/modules/professionals/routes.js";
 
 export const app = express();
 
@@ -36,17 +37,41 @@ app.use(cors({
   credentials: true
 }));
 app.use(express.json({ limit: "10mb" }));
-app.use(rateLimit({ windowMs: 60_000, limit: 100, standardHeaders: true, legacyHeaders: false }));
+
+function rateLimitHandler(code, message) {
+  return (_req, res) => {
+    res.status(429).json({ error: true, code, message, status: 429 });
+  };
+}
+
+const authLimiter = rateLimit({
+  windowMs: env.AUTH_RATE_LIMIT_WINDOW_MS,
+  limit: env.AUTH_RATE_LIMIT_MAX,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: rateLimitHandler("AUTH_RATE_LIMITED", "Muitas tentativas de autenticacao. Aguarde alguns minutos e tente novamente.")
+});
+
+const apiLimiter = rateLimit({
+  windowMs: env.API_RATE_LIMIT_WINDOW_MS,
+  limit: env.API_RATE_LIMIT_MAX,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user.id,
+  handler: rateLimitHandler("API_RATE_LIMITED", "Muitas solicitacoes em pouco tempo. Aguarde alguns segundos e tente novamente.")
+});
 
 app.get("/health", (_req, res) => res.json({ data: { ok: true } }));
-app.use("/api/auth", authRoutes);
-app.use("/api", authMiddleware, patientRoutes);
-app.use("/api", authMiddleware, examRoutes);
-app.use("/api", authMiddleware, biomarkerRoutes);
-app.use("/api", authMiddleware, simulationRoutes);
-app.use("/api", authMiddleware, alertRoutes);
-app.use("/api", authMiddleware, therapyRoutes);
-app.use("/api", authMiddleware, documentRoutes);
+app.use("/api/auth", authLimiter, authRoutes);
+app.use("/api", authMiddleware, apiLimiter);
+app.use("/api", patientRoutes);
+app.use("/api", examRoutes);
+app.use("/api", biomarkerRoutes);
+app.use("/api", simulationRoutes);
+app.use("/api", alertRoutes);
+app.use("/api", therapyRoutes);
+app.use("/api", documentRoutes);
+app.use("/api", professionalRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
