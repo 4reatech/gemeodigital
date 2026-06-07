@@ -8,6 +8,18 @@ import { MainLayout } from '../../layouts/MainLayout/MainLayout';
 import { CATALOGO_TIPOS_CANCER, perfilPorTipoCancer } from '../../data/cancerTypeCatalog';
 import { createPatient } from '../../utils/api';
 
+const CPF_DIGITS_MAX_LENGTH = 11;
+const CPF_FORMATADO_MAX_LENGTH = 14;
+const CPF_REGEX = /^\d{3}\.\d{3}\.\d{3}-\d{2}$/;
+
+function formatarCpf(valor: string) {
+  const numeros = valor.replace(/\D/g, '').slice(0, CPF_DIGITS_MAX_LENGTH);
+  if (numeros.length <= 3) return numeros;
+  if (numeros.length <= 6) return `${numeros.slice(0, 3)}.${numeros.slice(3)}`;
+  if (numeros.length <= 9) return `${numeros.slice(0, 3)}.${numeros.slice(3, 6)}.${numeros.slice(6)}`;
+  return `${numeros.slice(0, 3)}.${numeros.slice(3, 6)}.${numeros.slice(6, 9)}-${numeros.slice(9)}`;
+}
+
 export function NovoPaciente() {
   const navigate = useNavigate();
   const [salvo, setSalvo] = useState(false);
@@ -25,6 +37,7 @@ export function NovoPaciente() {
   const [biomarcadoresSelecionados, setBiomarcadoresSelecionados] = useState<string[]>([]);
   const [admissao, setAdmissao] = useState('');
   const [statusProcessamento, setStatusProcessamento] = useState('');
+  const [erroCpf, setErroCpf] = useState('');
 
   const perfil = useMemo(() => (tipoCancer ? perfilPorTipoCancer(tipoCancer) : null), [tipoCancer]);
 
@@ -43,9 +56,20 @@ export function NovoPaciente() {
     );
   }
 
+  function atualizarCpf(valor: string) {
+    const proximoCpf = formatarCpf(valor);
+    setCpf(proximoCpf);
+    if (erroCpf && (!proximoCpf || CPF_REGEX.test(proximoCpf))) setErroCpf('');
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setErro('');
+    setErroCpf('');
+    if (cpf && !CPF_REGEX.test(cpf)) {
+      setErroCpf('CPF pode estar mal escrito. Use 000.000.000-00.');
+      return;
+    }
     setSalvo(true);
 
     try {
@@ -96,7 +120,17 @@ export function NovoPaciente() {
             <div className="grade-formulario">
               <Input label="Nome completo" placeholder="Victor Lima" value={nome} onChange={(event) => setNome(event.target.value)} required />
               <Input label="E-mail (opcional)" type="email" placeholder="vl@paciente.com" value={email} onChange={(event) => setEmail(event.target.value)} />
-              <Input label="CPF (opcional)" placeholder="111.222.333-00" value={cpf} onChange={(event) => setCpf(event.target.value)} />
+              <Input
+                label="CPF (opcional)"
+                placeholder="000.000.000-00"
+                value={cpf}
+                onChange={(event) => atualizarCpf(event.target.value)}
+                maxLength={CPF_FORMATADO_MAX_LENGTH}
+                inputMode="numeric"
+                pattern="\d{3}\.\d{3}\.\d{3}-\d{2}"
+                title="Digite 11 numeros. O sistema formata automaticamente como 000.000.000-00."
+                error={erroCpf}
+              />
               <Input label="Idade" type="number" min={0} value={idade} onChange={(event) => setIdade(event.target.value)} />
 
               <Select label="Tipo de câncer" value={tipoCancer} onChange={(event) => setTipoCancer(event.target.value)} required>

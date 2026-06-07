@@ -14,5 +14,5 @@ export function errorHandler(err, _req, res, _next) {
   const status = err.status || 500;
   const code = err.code || "INTERNAL_ERROR";
   const message = status >= 500 ? "Erro interno do servidor" : err.message;
-  res.status(status).json({ error: true, code, message, status });
+  res.status(status).json({ error: true, code, message, status, fields: err.fields || undefined });
 }

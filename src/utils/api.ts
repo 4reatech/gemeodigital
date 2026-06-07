@@ -8,6 +8,7 @@ import type {
   MembroEquipe,
   NivelAcessoEquipe,
   PapelAssistencial,
+  PassagemCuidado,
   PendenciaEquipe,
   PrioridadeOperacional,
   Profissional,
@@ -553,6 +554,15 @@ export async function unlinkCareTeamMember(patientId: string, memberId: string, 
 export async function saveCareCoordination(patientId: string, input: Partial<CoordenacaoAssistencial>) {
   const payload = await apiRequest<{ data: CoordenacaoAssistencial }>(`/api/patients/${patientId}/care-coordination`, {
     method: 'PUT',
+    body: JSON.stringify(input),
+  });
+  invalidateApiReadCache();
+  return payload.data;
+}
+
+export async function createCareHandoff(patientId: string, input: { note: string }) {
+  const payload = await apiRequest<{ data: PassagemCuidado }>(`/api/patients/${patientId}/care-handoffs`, {
+    method: 'POST',
     body: JSON.stringify(input),
   });
   invalidateApiReadCache();

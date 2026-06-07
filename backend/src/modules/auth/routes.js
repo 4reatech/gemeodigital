@@ -11,8 +11,13 @@ const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
   role: z.enum(["doctor", "admin", "nurse"]).default("doctor"),
-  crm: z.string().optional(),
-  specialty: z.string().optional()
+  crm: z.string()
+    .trim()
+    .max(20)
+    .regex(/^(CRM[- /]?)?[A-Z]{2}[- /]?\d{1,7}$/i, "Informe o CRM com UF e numero, como CRM-PE 123456.")
+    .optional(),
+  specialty: z.string().trim().max(120).optional(),
+  institution: z.string().trim().max(160).optional()
 });
 
 const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });

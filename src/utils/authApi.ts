@@ -16,6 +16,7 @@ type RegisterInput = {
   password: string;
   crm: string;
   specialty: string;
+  institution?: string;
 };
 
 export class ApiClientError extends Error {

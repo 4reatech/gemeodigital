@@ -1,5 +1,6 @@
 import {
   addTeamMember,
+  createCareHandoff,
   createCareTask,
   createProfessional,
   deleteCareTask,
@@ -47,6 +48,10 @@ export async function removeMember(req, res, next) {
 
 export async function updateCoordination(req, res, next) {
   try { res.json({ data: await updateCareCoordination(req.user.id, req.params.id, req.body) }); } catch (error) { next(error); }
+}
+
+export async function createHandoff(req, res, next) {
+  try { res.status(201).json({ data: await createCareHandoff(req.user.id, req.params.id, req.body) }); } catch (error) { next(error); }
 }
 
 export async function createTask(req, res, next) {
