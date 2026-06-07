@@ -15,8 +15,13 @@ type PropsJanelaModal = {
 /* Janela modal com overlay, foco inicial, tecla Escape e scroll bloqueado no body */
 export function Modal({ title, description, open, onClose, children, footer }: PropsJanelaModal) {
   const dialogRef = useRef<HTMLElement>(null);
+  const onCloseRef = useRef(onClose);
   const tituloId = useId();
   const descricaoId = useId();
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -25,7 +30,7 @@ export function Modal({ title, description, open, onClose, children, footer }: P
     document.body.style.overflow = 'hidden';
 
     function aoPressionarTecla(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') onCloseRef.current();
     }
 
     window.addEventListener('keydown', aoPressionarTecla);
@@ -38,7 +43,7 @@ export function Modal({ title, description, open, onClose, children, footer }: P
       window.removeEventListener('keydown', aoPressionarTecla);
       anteriorFoco?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

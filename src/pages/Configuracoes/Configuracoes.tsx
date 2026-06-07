@@ -34,7 +34,7 @@ function perfilPadrao(): PerfilPersistido {
   return {
     nome: usuario?.name || '',
     crm: usuario?.crm || '',
-    hospital: '',
+    hospital: usuario?.institution || '',
     especialidade: usuario?.specialty || '',
     email: usuario?.email || '',
     criticidadePadrao: '72h',
@@ -91,6 +91,7 @@ export function Configuracoes() {
         name: rascunho.nome,
         crm: rascunho.crm,
         specialty: rascunho.especialidade,
+        institution: rascunho.hospital,
         email: rascunho.email,
       }));
     }
@@ -148,7 +149,7 @@ export function Configuracoes() {
         <Card title="Perfil e notificacoes">
           <div className="grade-formulario">
             <Input label="Nome completo" value={rascunho.nome} onChange={(event) => setRascunho((a) => ({ ...a, nome: event.target.value }))} autoComplete="name" />
-            <Input label="CRM" value={rascunho.crm} onChange={(event) => setRascunho((a) => ({ ...a, crm: event.target.value }))} placeholder="UF-000000" />
+            <Input label="CRM" value={rascunho.crm} onChange={(event) => setRascunho((a) => ({ ...a, crm: event.target.value.toUpperCase().slice(0, 20) }))} maxLength={20} placeholder="CRM-PE 123456" />
             <Input label="Hospital atual" value={rascunho.hospital} onChange={(event) => setRascunho((a) => ({ ...a, hospital: event.target.value }))} />
             <Input label="Especialidade" value={rascunho.especialidade} onChange={(event) => setRascunho((a) => ({ ...a, especialidade: event.target.value }))} />
             <Input label="E-mail profissional" type="email" value={rascunho.email} onChange={(event) => setRascunho((a) => ({ ...a, email: event.target.value }))} autoComplete="email" />

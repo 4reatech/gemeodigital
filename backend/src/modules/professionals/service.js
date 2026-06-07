@@ -27,6 +27,7 @@ async function ensureOwnerProfessional(doctorId, trx = db) {
       name: user.name,
       crm: user.crm || professional.crm,
       specialty: user.specialty || professional.specialty,
+      institution: user.institution || professional.institution,
       status: "ativo",
       updated_at: trx.fn.now()
     }).returning("*");
@@ -39,7 +40,7 @@ async function ensureOwnerProfessional(doctorId, trx = db) {
     email: user.email,
     crm: user.crm || null,
     specialty: user.specialty || "Oncologia",
-    institution: "Conta principal",
+    institution: user.institution || "Conta principal",
     professional_type: user.role === "nurse" ? "enfermagem" : "medico",
     status: "ativo"
   }).returning("*");
@@ -135,9 +136,14 @@ export async function getCareTeams(doctorId) {
   const patientIds = patients.map((patient) => patient.id);
   if (!patientIds.length) return [];
 
-  const [members, coordinations, tasks, auditEvents] = await Promise.all([
+  const [members, coordinations, handoffs, tasks, auditEvents] = await Promise.all([
     memberSelect(db("patient_team_members as ptm").whereIn("ptm.patient_id", patientIds).whereNull("ptm.ended_at")).orderBy("ptm.is_primary", "desc").orderBy("cp.name"),
     db("patient_care_coordination").whereIn("patient_id", patientIds),
+    db("patient_care_handoffs as handoff")
+      .join("users as creator", "creator.id", "handoff.created_by")
+      .whereIn("handoff.patient_id", patientIds)
+      .select("handoff.*", "creator.name as created_by_name")
+      .orderBy("handoff.created_at", "desc"),
     db("care_team_tasks").whereIn("patient_id", patientIds).whereNot({ status: "cancelada" }).orderBy("due_at", "asc"),
     db("care_team_audit_events").whereIn("patient_id", patientIds).orderBy("created_at", "desc")
   ]);
@@ -146,6 +152,7 @@ export async function getCareTeams(doctorId) {
     patient,
     members: members.filter((member) => member.patient_id === patient.id),
     coordination: coordinations.find((item) => item.patient_id === patient.id) || null,
+    handoffs: handoffs.filter((handoff) => handoff.patient_id === patient.id),
     tasks: tasks.filter((task) => task.patient_id === patient.id),
     recent_audit: auditEvents.filter((event) => event.patient_id === patient.id).slice(0, 5)
   }));
@@ -230,6 +237,22 @@ export async function updateCareCoordination(doctorId, patientId, input) {
     const [coordination] = await trx("patient_care_coordination").insert({ patient_id: patientId, ...payload }).onConflict("patient_id").merge(payload).returning("*");
     await audit(trx, patientId, doctorId, "coordination_updated", { changes: input });
     return coordination;
+  });
+}
+
+export async function createCareHandoff(doctorId, patientId, input) {
+  await ownedPatient(doctorId, patientId);
+  return db.transaction(async (trx) => {
+    const [handoff] = await trx("patient_care_handoffs")
+      .insert({
+        patient_id: patientId,
+        created_by: doctorId,
+        note: input.note.trim()
+      })
+      .returning("*");
+    await audit(trx, patientId, doctorId, "handoff_created", { handoff_id: handoff.id });
+    const creator = await trx("users").where({ id: doctorId }).select("name").first();
+    return { ...handoff, created_by_name: creator?.name || null };
   });
 }
 

@@ -7,6 +7,14 @@ import { ApiError } from "../../middleware/errorHandler.js";
 
 const passwordResetTokens = new Map();
 
+function normalizeCrm(crm) {
+  if (!crm) return null;
+  const clean = crm.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/^CRM/, "");
+  const uf = clean.replace(/[^A-Z]/g, "").slice(0, 2);
+  const number = clean.replace(/[^0-9]/g, "").slice(0, 7);
+  return uf && number ? `CRM-${uf} ${number}` : crm.trim().toUpperCase();
+}
+
 export async function registerUser(input) {
   const exists = await db("users").where({ email: input.email }).first();
   if (exists) throw new ApiError(409, "EMAIL_ALREADY_EXISTS", "E-mail ja cadastrado");
@@ -16,10 +24,11 @@ export async function registerUser(input) {
       email: input.email,
       password_hash: await bcrypt.hash(input.password, 10),
       role: input.role || "doctor",
-      crm: input.crm,
-      specialty: input.specialty
+      crm: normalizeCrm(input.crm),
+      specialty: input.specialty || null,
+      institution: input.institution || null
     })
-    .returning(["id", "name", "email", "role", "crm", "specialty", "is_active"]);
+    .returning(["id", "name", "email", "role", "crm", "specialty", "institution", "is_active"]);
   return { user, tokens: signTokens(user) };
 }
 
@@ -32,8 +41,9 @@ export async function loginWithHospitalSso() {
         email: "medico@gemeodigital.local",
         password_hash: await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 10),
         role: "doctor",
-        crm: "SSO-DEMO",
-        specialty: "Oncologia Clinica"
+        crm: "CRM-PE 000000",
+        specialty: "Oncologia Clinica",
+        institution: "Hospital Demo"
       })
       .returning("*");
   }

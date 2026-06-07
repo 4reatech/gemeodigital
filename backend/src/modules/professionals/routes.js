@@ -5,6 +5,7 @@ import {
   addMember,
   audit,
   create,
+  createHandoff,
   createTask,
   directory,
   removeMember,
@@ -57,6 +58,10 @@ const coordinationSchema = z.object({
   handoff_notes: z.string().max(4000).optional()
 });
 
+const handoffSchema = z.object({
+  note: z.string().trim().min(3).max(4000)
+});
+
 const taskSchema = z.object({
   title: z.string().min(2).max(240),
   description: z.string().max(2000).optional(),
@@ -78,6 +83,7 @@ router.post("/patients/:id/team-members", validate({ params: patientParam, body:
 router.patch("/patients/:id/team-members/:memberId", validate({ params: memberParam, body: memberUpdateSchema }), updateMember);
 router.delete("/patients/:id/team-members/:memberId", validate({ params: memberParam, body: unlinkSchema }), removeMember);
 router.put("/patients/:id/care-coordination", validate({ params: patientParam, body: coordinationSchema }), updateCoordination);
+router.post("/patients/:id/care-handoffs", validate({ params: patientParam, body: handoffSchema }), createHandoff);
 router.post("/patients/:id/care-tasks", validate({ params: patientParam, body: taskSchema }), createTask);
 router.patch("/patients/:id/care-tasks/:taskId", validate({ params: taskParam, body: taskUpdateSchema }), updateTask);
 router.delete("/patients/:id/care-tasks/:taskId", validate({ params: taskParam }), removeTask);

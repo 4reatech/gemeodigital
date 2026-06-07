@@ -6,10 +6,18 @@ export function validate({ body, params, query }) {
       if (query) req.query = query.parse(req.query);
       next();
     } catch (error) {
-      error.status = 400;
-      error.code = "VALIDATION_ERROR";
-      error.message = "Dados invalidos. Verifique os campos informados.";
-      next(error);
+      const issues = Array.isArray(error.issues)
+        ? error.issues.map((issue) => ({
+          field: issue.path.join("."),
+          message: issue.message
+        }))
+        : [];
+      const crmIssue = issues.find((issue) => issue.field === "crm");
+      const validationError = new Error(crmIssue?.message || "Dados invalidos. Verifique os campos informados.");
+      validationError.status = 400;
+      validationError.code = crmIssue ? "INVALID_CRM" : "VALIDATION_ERROR";
+      validationError.fields = issues;
+      next(validationError);
     }
   };
 }

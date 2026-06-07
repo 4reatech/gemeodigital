@@ -62,6 +62,15 @@ export type PendenciaEquipe = {
   completed_at?: string | null;
 };
 
+export type PassagemCuidado = {
+  id: string;
+  patient_id: string;
+  created_by: string;
+  created_by_name?: string | null;
+  note: string;
+  created_at: string;
+};
+
 export type EventoAuditoriaEquipe = {
   id: string;
   patient_id: string;
@@ -81,6 +90,7 @@ export type EquipeAssistencial = {
   };
   members: MembroEquipe[];
   coordination: CoordenacaoAssistencial | null;
+  handoffs: PassagemCuidado[];
   tasks: PendenciaEquipe[];
   recent_audit: EventoAuditoriaEquipe[];
 };

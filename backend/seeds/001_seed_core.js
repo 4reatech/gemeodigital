@@ -53,7 +53,18 @@ export async function seed(knex) {
 
 async function ensureDemoDoctor(knex) {
   const existing = await knex("users").where({ email: "medico@gemeodigital.local" }).first();
-  if (existing) return existing;
+  if (existing) {
+    const [doctor] = await knex("users")
+      .where({ id: existing.id })
+      .update({
+        crm: "CRM-PE 12345",
+        specialty: "Oncologia Clinica",
+        institution: "Hospital das Clinicas",
+        updated_at: knex.fn.now()
+      })
+      .returning("*");
+    return doctor;
+  }
 
   const [doctor] = await knex("users")
     .insert({
@@ -61,8 +72,9 @@ async function ensureDemoDoctor(knex) {
       email: "medico@gemeodigital.local",
       password_hash: await bcrypt.hash("Senha123!", 10),
       role: "doctor",
-      crm: "12345-PE",
-      specialty: "Oncologia Clinica"
+      crm: "CRM-PE 12345",
+      specialty: "Oncologia Clinica",
+      institution: "Hospital das Clinicas"
     })
     .returning("*");
 

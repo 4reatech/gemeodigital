@@ -6,6 +6,7 @@ import { Modal } from '../../components/Modal/Modal';
 import { StatusBadge } from '../../components/StatusBadge/StatusBadge';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
 import type {
+  CoordenacaoAssistencial,
   EquipeAssistencial,
   EventoAuditoriaEquipe,
   MembroEquipe,
@@ -18,6 +19,7 @@ import type {
 } from '../../types/profissional';
 import {
   addCareTeamMember,
+  createCareHandoff,
   createCareTask,
   createProfessional,
   deleteCareTask,
@@ -59,7 +61,8 @@ const eventoRotulo: Record<string, string> = {
   member_linked: 'Profissional vinculado',
   member_updated: 'Vinculo atualizado',
   member_unlinked: 'Profissional desvinculado',
-  coordination_updated: 'Coordenacao atualizada',
+  coordination_updated: 'Coordenacao operacional atualizada',
+  handoff_created: 'Passagem de plantao registrada',
   task_created: 'Pendencia criada',
   task_updated: 'Pendencia atualizada',
   task_cancelled: 'Pendencia cancelada',
@@ -93,8 +96,34 @@ const tarefaVazia = {
   priority: 'rotina' as PrioridadeOperacional,
 };
 
+const CRM_MAX_LENGTH = 14;
+const CRM_DIGITS_MAX_LENGTH = 7;
+const PHONE_MAX_LENGTH = 15;
+const PHONE_DIGITS_MAX_LENGTH = 11;
+
 function textoBusca(valor: string) {
   return valor.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+function formatarCrm(valor: string) {
+  const limpo = valor
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .replace(/^CRM/, '');
+  const uf = limpo.replace(/[^A-Z]/g, '').slice(0, 2);
+  const numeros = limpo.replace(/[^0-9]/g, '').slice(0, CRM_DIGITS_MAX_LENGTH);
+
+  if (!uf && !numeros) return '';
+  if (uf.length < 2) return `CRM-${uf}`;
+  return numeros ? `CRM-${uf} ${numeros}` : `CRM-${uf}`;
+}
+
+function formatarTelefone(valor: string) {
+  const numeros = valor.replace(/\D/g, '').slice(0, PHONE_DIGITS_MAX_LENGTH);
+  if (!numeros) return '';
+  if (numeros.length <= 2) return `(${numeros}`;
+  if (numeros.length <= 7) return `(${numeros.slice(0, 2)}) ${numeros.slice(2)}`;
+  return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 7)}-${numeros.slice(7)}`;
 }
 
 function paraDataLocal(valor?: string | null) {
@@ -113,6 +142,15 @@ function dataLegivel(valor?: string | null) {
   if (!valor) return 'Nao agendada';
   const data = new Date(valor);
   return Number.isNaN(data.getTime()) ? 'Nao agendada' : data.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+function formCoordenacaoDe(coordenacao?: CoordenacaoAssistencial | null) {
+  return {
+    coordinator_member_id: coordenacao?.coordinator_member_id || '',
+    priority: coordenacao?.priority || 'rotina',
+    next_case_review_at: paraDataLocal(coordenacao?.next_case_review_at),
+    handoff_notes: coordenacao?.handoff_notes || '',
+  };
 }
 
 function mensagemErro(error: unknown) {
@@ -134,7 +172,8 @@ export function Profissionais() {
   const [formProfissional, setFormProfissional] = useState(profissionalVazio);
   const [formVinculo, setFormVinculo] = useState(vinculoVazio);
   const [formTarefa, setFormTarefa] = useState(tarefaVazia);
-  const [formCoordenacao, setFormCoordenacao] = useState({ coordinator_member_id: '', priority: 'rotina' as PrioridadeOperacional, next_case_review_at: '', handoff_notes: '' });
+  const [formCoordenacao, setFormCoordenacao] = useState(() => formCoordenacaoDe());
+  const [novaPassagem, setNovaPassagem] = useState('');
   const [membroDesvinculado, setMembroDesvinculado] = useState<MembroEquipe | null>(null);
   const [motivoDesvinculo, setMotivoDesvinculo] = useState('');
   const [substitutoId, setSubstitutoId] = useState('');
@@ -159,12 +198,7 @@ export function Profissionais() {
 
   useEffect(() => {
     if (!equipeGerenciada) return;
-    setFormCoordenacao({
-      coordinator_member_id: equipeGerenciada.coordination?.coordinator_member_id || '',
-      priority: equipeGerenciada.coordination?.priority || 'rotina',
-      next_case_review_at: paraDataLocal(equipeGerenciada.coordination?.next_case_review_at),
-      handoff_notes: equipeGerenciada.coordination?.handoff_notes || '',
-    });
+    setFormCoordenacao(formCoordenacaoDe(equipeGerenciada.coordination));
   }, [equipeGerenciada]);
 
   const termo = textoBusca(busca);
@@ -223,6 +257,13 @@ export function Profissionais() {
     setModalProfissionalAberto(true);
   }
 
+  function atualizarCampoProfissional(campo: keyof typeof profissionalVazio, valor: string) {
+    setFormProfissional((atual) => ({
+      ...atual,
+      [campo]: valor,
+    }));
+  }
+
   function salvarProfissional() {
     if (!formProfissional.name.trim() || !formProfissional.email.trim() || !formProfissional.specialty.trim()) {
       setErro('Informe nome, e-mail e especialidade.');
@@ -239,6 +280,7 @@ export function Profissionais() {
     setPacienteGerenciadoId(equipe.patient.id);
     setFormVinculo(vinculoVazio);
     setFormTarefa(tarefaVazia);
+    setNovaPassagem('');
     setErro('');
   }
 
@@ -282,17 +324,55 @@ export function Profissionais() {
     );
   }
 
-  function salvarCoordenacao() {
+  async function salvarCoordenacao() {
     if (!equipeGerenciada) return;
-    void executar(
-      () => saveCareCoordination(equipeGerenciada.patient.id, {
+    setSalvando(true);
+    setErro('');
+    try {
+      const coordination = await saveCareCoordination(equipeGerenciada.patient.id, {
         coordinator_member_id: formCoordenacao.coordinator_member_id || null,
         priority: formCoordenacao.priority,
         next_case_review_at: paraIso(formCoordenacao.next_case_review_at),
-        handoff_notes: formCoordenacao.handoff_notes,
-      }),
-      'Coordenacao do caso atualizada.',
-    );
+      });
+      setEquipes((atuais) => atuais.map((equipe) => (
+        equipe.patient.id === equipeGerenciada.patient.id ? { ...equipe, coordination } : equipe
+      )));
+      setFormCoordenacao(formCoordenacaoDe(coordination));
+      setFeedback('Coordenacao operacional do caso atualizada.');
+      window.setTimeout(() => setFeedback(''), 5000);
+      void carregar();
+    } catch (error) {
+      setErro(mensagemErro(error));
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  async function adicionarPassagemCuidado() {
+    if (!equipeGerenciada) return;
+    const note = novaPassagem.trim();
+    if (note.length < 3) {
+      setErro('Escreva a passagem de plantao antes de registrar.');
+      return;
+    }
+    setSalvando(true);
+    setErro('');
+    try {
+      const handoff = await createCareHandoff(equipeGerenciada.patient.id, { note });
+      setEquipes((atuais) => atuais.map((equipe) => (
+        equipe.patient.id === equipeGerenciada.patient.id
+          ? { ...equipe, handoffs: [handoff, ...(equipe.handoffs || [])] }
+          : equipe
+      )));
+      setNovaPassagem('');
+      setFeedback('Passagem de plantao registrada.');
+      window.setTimeout(() => setFeedback(''), 5000);
+      void carregar();
+    } catch (error) {
+      setErro(mensagemErro(error));
+    } finally {
+      setSalvando(false);
+    }
   }
 
   function adicionarTarefa() {
@@ -382,8 +462,8 @@ export function Profissionais() {
                 >
                   <div className="logistica-resumo">
                     <div><span>Prioridade</span><strong className={`prioridade-equipe prioridade-equipe--${equipe.coordination?.priority || 'rotina'}`}>{equipe.coordination?.priority || 'rotina'}</strong></div>
-                    <div><span>Coordenador</span><strong>{coordenador?.professional_name || 'Nao definido'}</strong></div>
-                    <div><span>Proxima discussao</span><strong>{dataLegivel(equipe.coordination?.next_case_review_at)}</strong></div>
+                    <div><span>Coordenador operacional</span><strong>{coordenador?.professional_name || 'Nao definido'}</strong></div>
+                    <div><span>Reuniao multiprofissional</span><strong>{dataLegivel(equipe.coordination?.next_case_review_at)}</strong></div>
                     <div><span>Pendencias abertas</span><strong>{tarefasAbertas.length}</strong></div>
                   </div>
                   <div className="equipe-paciente__membros">
@@ -396,7 +476,7 @@ export function Profissionais() {
                     {equipe.members.length > 5 ? <p className="opaco">+ {equipe.members.length - 5} profissionais na equipe</p> : null}
                   </div>
                   {lacunas.length ? <p className="lacunas-equipe"><strong>Lacunas de cobertura:</strong> {lacunas.join('; ')}.</p> : null}
-                  {equipe.coordination?.handoff_notes ? <p className="passagem-equipe"><strong>Passagem de cuidado:</strong> {equipe.coordination.handoff_notes}</p> : null}
+                  {equipe.handoffs?.[0] ? <p className="passagem-equipe"><strong>Ultima passagem de plantao:</strong> {equipe.handoffs[0].note}</p> : null}
                 </Card>
               );
             })}
@@ -453,9 +533,23 @@ export function Profissionais() {
             {Object.entries(tipoRotulo).map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
           </Select>
           <Input label="Especialidade" value={formProfissional.specialty} onChange={(event) => setFormProfissional((atual) => ({ ...atual, specialty: event.target.value }))} />
-          <Input label="CRM / registro" value={formProfissional.crm} onChange={(event) => setFormProfissional((atual) => ({ ...atual, crm: event.target.value }))} />
+          <Input
+            label="CRM / registro"
+            value={formProfissional.crm}
+            onChange={(event) => atualizarCampoProfissional('crm', formatarCrm(event.target.value))}
+            maxLength={CRM_MAX_LENGTH}
+            placeholder="CRM-PE 123456"
+            title="Digite UF e numero. O sistema formata automaticamente, como CRM-PE 123456."
+          />
           <Input label="Instituicao" value={formProfissional.institution} onChange={(event) => setFormProfissional((atual) => ({ ...atual, institution: event.target.value }))} />
-          <Input label="Telefone" value={formProfissional.phone} onChange={(event) => setFormProfissional((atual) => ({ ...atual, phone: event.target.value }))} />
+          <Input
+            label="Telefone"
+            value={formProfissional.phone}
+            onChange={(event) => atualizarCampoProfissional('phone', formatarTelefone(event.target.value))}
+            maxLength={PHONE_MAX_LENGTH}
+            inputMode="tel"
+            placeholder="(81) 99999-9999"
+          />
           <Input label="Disponibilidade / cobertura" value={formProfissional.availability} onChange={(event) => setFormProfissional((atual) => ({ ...atual, availability: event.target.value }))} placeholder="Ex.: seg-sex 8h-18h; plantao alternado" />
           <Select label="Status" value={formProfissional.status} onChange={(event) => setFormProfissional((atual) => ({ ...atual, status: event.target.value as StatusProfissional }))}>
             <option value="ativo">Ativo</option><option value="convidado">Convidado</option><option value="inativo">Inativo</option>
@@ -511,18 +605,30 @@ export function Profissionais() {
             </section>
 
             <section>
-              <h3>Coordenacao e continuidade</h3>
+              <h3>Coordenacao operacional e continuidade</h3>
               <div className="grade-formulario">
-                <Select label="Coordenador do caso" value={formCoordenacao.coordinator_member_id} onChange={(event) => setFormCoordenacao((atual) => ({ ...atual, coordinator_member_id: event.target.value }))}>
+                <Select label="Coordenador operacional do caso" value={formCoordenacao.coordinator_member_id} onChange={(event) => setFormCoordenacao((atual) => ({ ...atual, coordinator_member_id: event.target.value }))}>
                   <option value="">Nao definido</option>{equipeGerenciada.members.map((membro) => <option key={membro.id} value={membro.id}>{membro.professional_name}</option>)}
                 </Select>
-                <Select label="Prioridade operacional" value={formCoordenacao.priority} onChange={(event) => setFormCoordenacao((atual) => ({ ...atual, priority: event.target.value as PrioridadeOperacional }))}>
+                <Select label="Prioridade do fluxo assistencial" value={formCoordenacao.priority} onChange={(event) => setFormCoordenacao((atual) => ({ ...atual, priority: event.target.value as PrioridadeOperacional }))}>
                   <option value="rotina">Rotina</option><option value="prioritaria">Prioritaria</option><option value="urgente">Urgente</option>
                 </Select>
-                <Input label="Proxima discussao do caso" type="datetime-local" value={formCoordenacao.next_case_review_at} onChange={(event) => setFormCoordenacao((atual) => ({ ...atual, next_case_review_at: event.target.value }))} />
+                <Input label="Proxima reuniao multiprofissional" type="datetime-local" value={formCoordenacao.next_case_review_at} onChange={(event) => setFormCoordenacao((atual) => ({ ...atual, next_case_review_at: event.target.value }))} />
               </div>
-              <Textarea label="Passagem de cuidado" value={formCoordenacao.handoff_notes} onChange={(event) => setFormCoordenacao((atual) => ({ ...atual, handoff_notes: event.target.value }))} placeholder="Contexto essencial para continuidade assistencial" />
-              <div className="acoes-formulario"><Button type="button" disabled={salvando} onClick={salvarCoordenacao}>Salvar coordenacao</Button></div>
+              <div className="acoes-formulario"><Button type="button" disabled={salvando} onClick={salvarCoordenacao}>Salvar coordenacao operacional</Button></div>
+              <div className="passagem-cuidado-bloco">
+                <Textarea label="Passagem de plantao / continuidade do cuidado" value={novaPassagem} onChange={(event) => setNovaPassagem(event.target.value)} placeholder="Resumo para proximo turno: estado atual, riscos, pendencias criticas e condutas combinadas" />
+                <div className="acoes-formulario"><Button type="button" disabled={salvando || novaPassagem.trim().length < 3} onClick={adicionarPassagemCuidado}>Registrar passagem</Button></div>
+                <div className="auditoria-equipe">
+                  {(equipeGerenciada.handoffs || []).map((passagem) => (
+                    <article key={passagem.id}>
+                      <strong>{passagem.note}</strong>
+                      <span>{passagem.created_by_name || 'Usuario'} | {dataLegivel(passagem.created_at)}</span>
+                    </article>
+                  ))}
+                  {!equipeGerenciada.handoffs?.length ? <p className="opaco">Nenhuma passagem de plantao registrada ainda.</p> : null}
+                </div>
+              </div>
             </section>
 
             <section>
