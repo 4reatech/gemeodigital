@@ -67,6 +67,21 @@ export type ExameApi = {
   exam_type_name: string;
 };
 
+export type ConsultaApi = {
+  id: string;
+  owner_doctor_id: string;
+  patient_id: string;
+  patient_name: string;
+  patient_diagnosis?: string | null;
+  professional: string;
+  specialty: string;
+  scheduled_at: string;
+  status: 'agendada' | 'realizada' | 'cancelada';
+  notes?: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
 export type AlertaApi = {
   id: string;
   patient_id: string;
@@ -90,6 +105,37 @@ export type SintomaPacienteApi = {
   source?: string | null;
   created_at?: string;
   updated_at?: string;
+};
+
+export type TimelineEventType =
+  | 'EXAM'
+  | 'EXAM_UPLOAD'
+  | 'SYMPTOM'
+  | 'ALERT'
+  | 'APPOINTMENT'
+  | 'MEDICAL_CONDUCT'
+  | 'RISK_UPDATE'
+  | 'NOTE';
+
+export type TimelineSeverity = 'NONE' | 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL';
+
+export type TimelineSource = 'SYSTEM' | 'PROFESSIONAL' | 'PATIENT' | 'IMPORTED';
+
+export type TimelineEventApi = {
+  id: string;
+  patient_id: string;
+  event_type: TimelineEventType;
+  title: string;
+  description: string;
+  event_date: string;
+  severity: TimelineSeverity;
+  source: TimelineSource;
+  related_entity_type?: string | null;
+  related_entity_id?: string | null;
+  metadata_json?: Record<string, unknown> | null;
+  created_by_name?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
 };
 
 export type BiomarkerSnapshot = {
@@ -291,6 +337,26 @@ export async function listAllExams() {
   return payload.data;
 }
 
+export async function listAppointments() {
+  const payload = await cachedApiRequest<{ data: ConsultaApi[] }>('/api/appointments');
+  return payload.data;
+}
+
+export async function createAppointment(input: {
+  patient_id: string;
+  professional: string;
+  specialty: string;
+  scheduled_at: string;
+  notes?: string;
+}) {
+  const payload = await apiRequest<{ data: ConsultaApi }>('/api/appointments', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  invalidateApiReadCache();
+  return payload.data;
+}
+
 export async function listAlerts() {
   const payload = await cachedApiRequest<{ data: AlertaApi[] }>('/api/alerts');
   return payload.data;
@@ -379,6 +445,47 @@ export async function createPatientSymptom(patientId: string, input: {
       observation: input.observation,
       recorded_at: input.recordedAt,
       source: 'painel_paciente',
+    }),
+  });
+  invalidateApiReadCache();
+  return payload.data;
+}
+
+export async function listPatientTimeline(patientId: string, filters: {
+  eventType?: TimelineEventType;
+  severity?: TimelineSeverity;
+  dateFrom?: string;
+  dateTo?: string;
+  page?: number;
+  limit?: number;
+} = {}) {
+  const params = new URLSearchParams();
+  if (filters.eventType) params.set('eventType', filters.eventType);
+  if (filters.severity) params.set('severity', filters.severity);
+  if (filters.dateFrom) params.set('dateFrom', filters.dateFrom);
+  if (filters.dateTo) params.set('dateTo', filters.dateTo);
+  if (filters.page) params.set('page', String(filters.page));
+  if (filters.limit) params.set('limit', String(filters.limit));
+  const query = params.toString();
+  const payload = await cachedApiRequest<{ data: TimelineEventApi[] }>(`/api/patients/${patientId}/timeline${query ? `?${query}` : ''}`);
+  return payload.data;
+}
+
+export async function createPatientTimelineEvent(patientId: string, input: {
+  eventType: 'MEDICAL_CONDUCT' | 'NOTE';
+  title: string;
+  description: string;
+  eventDate: string;
+  severity?: TimelineSeverity;
+}) {
+  const payload = await apiRequest<{ data: TimelineEventApi }>(`/api/patients/${patientId}/timeline`, {
+    method: 'POST',
+    body: JSON.stringify({
+      event_type: input.eventType,
+      title: input.title,
+      description: input.description,
+      event_date: input.eventDate,
+      severity: input.severity || 'NONE',
     }),
   });
   invalidateApiReadCache();

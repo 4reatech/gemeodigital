@@ -14,6 +14,8 @@ import alertRoutes from "./src/modules/alerts/routes.js";
 import therapyRoutes from "./src/modules/therapies/routes.js";
 import documentRoutes from "./src/modules/documents/routes.js";
 import professionalRoutes from "./src/modules/professionals/routes.js";
+import appointmentRoutes from "./src/modules/appointments/routes.js";
+import timelineRoutes from "./src/modules/timeline/routes.js";
 
 export const app = express();
 
@@ -72,6 +74,8 @@ app.use("/api", alertRoutes);
 app.use("/api", therapyRoutes);
 app.use("/api", documentRoutes);
 app.use("/api", professionalRoutes);
+app.use("/api", appointmentRoutes);
+app.use("/api", timelineRoutes);
 app.use(notFound);
 app.use(errorHandler);
 

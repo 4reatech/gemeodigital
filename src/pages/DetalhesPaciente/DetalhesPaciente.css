@@ -388,6 +388,141 @@
 /* linha-tempo e linha-tempo__item definidos em global.css */
 
 /* Pílulas de sintomas — botões arredondados para seleção */
+.historico-clinico {
+  display: grid;
+  gap: 16px;
+}
+
+.historico-clinico__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.historico-clinico__filtros button {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-elevated);
+  color: var(--color-text);
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  font-weight: 850;
+}
+
+.historico-clinico__filtros button:hover,
+.historico-clinico__filtros button.esta-selecionado {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.timeline-clinica {
+  display: grid;
+  gap: 12px;
+}
+
+.timeline-clinica__item {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 12px;
+}
+
+.timeline-clinica__marcador {
+  width: 13px;
+  height: 13px;
+  margin-top: 18px;
+  border: 3px solid #fff;
+  border-radius: 999px;
+  background: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-border-strong);
+}
+
+.timeline-clinica__item--critical .timeline-clinica__marcador { background: var(--color-critical); }
+.timeline-clinica__item--high .timeline-clinica__marcador { background: var(--color-warning); }
+.timeline-clinica__item--moderate .timeline-clinica__marcador { background: #2563eb; }
+.timeline-clinica__item--low .timeline-clinica__marcador { background: #64748b; }
+
+.timeline-clinica__conteudo {
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-elevated);
+  padding: 13px;
+}
+
+.timeline-clinica__topo,
+.timeline-clinica__rodape {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.timeline-clinica__topo strong,
+.timeline-clinica__topo small {
+  display: block;
+}
+
+.timeline-clinica__topo small,
+.timeline-clinica__rodape {
+  color: var(--color-muted);
+  font-size: 0.76rem;
+}
+
+.timeline-clinica__topo strong {
+  margin-top: 3px;
+  color: var(--color-text);
+  font-size: 0.92rem;
+}
+
+.timeline-clinica__badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.timeline-clinica__conteudo p {
+  color: #334155;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.timeline-clinica__rodape {
+  align-items: center;
+}
+
+.timeline-clinica__rodape .botao {
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 0.76rem;
+}
+
+.historico-vazio {
+  display: grid;
+  gap: 6px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: 8px;
+  background: #f8fafc;
+  padding: 18px;
+}
+
+.historico-vazio strong {
+  color: var(--color-text);
+}
+
+.historico-vazio p {
+  color: var(--color-muted);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.formulario-timeline {
+  display: grid;
+  gap: 14px;
+}
+
 .pilulas-sintoma {
   display: flex;
   flex-wrap: wrap;
@@ -1087,6 +1222,20 @@
 }
 
 @media (max-width: 920px) {
+  .timeline-clinica__topo,
+  .timeline-clinica__rodape {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .timeline-clinica__badges {
+    justify-content: flex-start;
+  }
+
+  .timeline-clinica__rodape .botao {
+    width: 100%;
+  }
+
   .entrada-manual__metadados,
   .entrada-manual__campo {
     grid-template-columns: 1fr;

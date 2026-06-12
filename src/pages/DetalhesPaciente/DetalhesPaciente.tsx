@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import { ClinicalExamSections } from '../../components/ClinicalExamSections/ClinicalExamSections';
 import { ClinicalDocumentViewerFromApi } from '../../components/ClinicalDocumentViewer/ClinicalDocumentViewer';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Card } from '../../components/Card/Card';
 import { FileUpload } from '../../components/FileUpload/FileUpload';
+import { Input, Select, Textarea } from '../../components/Input/Input';
 import { ClinicalValueReview } from '../../components/ClinicalValueReview/ClinicalValueReview';
 import { MetricCard } from '../../components/MetricCard/MetricCard';
 import { Modal } from '../../components/Modal/Modal';
@@ -12,8 +13,8 @@ import { StatusBadge } from '../../components/StatusBadge/StatusBadge';
 import { Tabs } from '../../components/Tabs/Tabs';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
 import { useSessaoSimulacao } from '../../contexts/SessaoSimulacaoContext';
-import type { DocumentoPacienteApi, SintomaPacienteApi } from '../../utils/api';
-import { createPatientSymptom, deletePatientDocument, getPatient, listPatientDocuments, listPatientSymptoms, uploadPatientDocument } from '../../utils/api';
+import type { DocumentoPacienteApi, SintomaPacienteApi, TimelineEventApi, TimelineEventType, TimelineSeverity } from '../../utils/api';
+import { createPatientSymptom, createPatientTimelineEvent, deletePatientDocument, getPatient, listPatientDocuments, listPatientSymptoms, listPatientTimeline, uploadPatientDocument } from '../../utils/api';
 import { getLatestBiomarkers } from '../../utils/api';
 import type { BiomarkerSnapshot } from '../../utils/api';
 import { AVISO_ARQUIVO_INVALIDO, processarDocumentoClinico } from '../../utils/clinicalDocument';
@@ -42,6 +43,44 @@ const abas = [
 ];
 
 const sintomasDisponiveis = ['Fadiga', 'Nausea', 'Febre', 'Tosse', 'Diarreia', 'Dispneia', 'Dor abdominal', 'Prurido'];
+
+type FiltroTimeline = 'ALL' | 'EXAMS' | 'SYMPTOMS' | 'ALERTS' | 'APPOINTMENTS' | 'CONDUCTS' | 'NOTES';
+
+const filtrosTimeline: Array<{ id: FiltroTimeline; label: string; tipos: TimelineEventType[] | null }> = [
+  { id: 'ALL', label: 'Todos', tipos: null },
+  { id: 'EXAMS', label: 'Exames', tipos: ['EXAM', 'EXAM_UPLOAD'] },
+  { id: 'SYMPTOMS', label: 'Sintomas', tipos: ['SYMPTOM'] },
+  { id: 'ALERTS', label: 'Alertas', tipos: ['ALERT', 'RISK_UPDATE'] },
+  { id: 'APPOINTMENTS', label: 'Consultas', tipos: ['APPOINTMENT'] },
+  { id: 'CONDUCTS', label: 'Condutas', tipos: ['MEDICAL_CONDUCT'] },
+  { id: 'NOTES', label: 'Notas', tipos: ['NOTE'] },
+];
+
+const rotulosTipoTimeline: Record<TimelineEventType, string> = {
+  EXAM: 'Exame',
+  EXAM_UPLOAD: 'Upload de exame',
+  SYMPTOM: 'Sintoma',
+  ALERT: 'Alerta',
+  APPOINTMENT: 'Consulta',
+  MEDICAL_CONDUCT: 'Conduta',
+  RISK_UPDATE: 'Risco clinico',
+  NOTE: 'Nota',
+};
+
+const rotulosSeveridade: Record<TimelineSeverity, string> = {
+  NONE: '',
+  LOW: 'Baixa',
+  MODERATE: 'Moderada',
+  HIGH: 'Alta',
+  CRITICAL: 'Critica',
+};
+
+const rotulosOrigem = {
+  SYSTEM: 'Sistema',
+  PROFESSIONAL: 'Profissional',
+  PATIENT: 'Paciente',
+  IMPORTED: 'Importado',
+} as const;
 
 type TipoEntradaManual = 'hemograma' | 'bioquimica' | 'marcadores' | 'moleculares' | 'outros';
 
@@ -167,6 +206,26 @@ function dataAtualInput() {
   return `${ano}-${mes}-${dia}`;
 }
 
+function dataHoraLocalAtual() {
+  const agora = new Date();
+  agora.setMinutes(agora.getMinutes() - agora.getTimezoneOffset());
+  return agora.toISOString().slice(0, 16);
+}
+
+function formatarDataTimeline(value: string) {
+  const data = new Date(value);
+  if (Number.isNaN(data.getTime())) return 'Data nao informada';
+  return `${data.toLocaleDateString('pt-BR')} - ${data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+}
+
+function statusPorSeveridade(severity: TimelineSeverity): 'critico' | 'atencao' | 'monitoramento' | 'informativo' | 'sem-dados' {
+  if (severity === 'CRITICAL') return 'critico';
+  if (severity === 'HIGH') return 'atencao';
+  if (severity === 'MODERATE') return 'monitoramento';
+  if (severity === 'LOW') return 'informativo';
+  return 'sem-dados';
+}
+
 function normalizarDataInput(valor: unknown) {
   if (!valor) return '';
   const texto = String(valor).trim();
@@ -256,17 +315,44 @@ export function DetalhesPaciente() {
   const [registrosRecentes, setRegistrosRecentes] = useState<RegistroSintoma[]>([]);
   const [registroDestacadoId, setRegistroDestacadoId] = useState<string | null>(null);
   const [salvandoSintoma, setSalvandoSintoma] = useState(false);
+  const [eventosTimeline, setEventosTimeline] = useState<TimelineEventApi[]>([]);
+  const [timelineCarregando, setTimelineCarregando] = useState(true);
+  const [timelineErro, setTimelineErro] = useState('');
+  const [filtroTimeline, setFiltroTimeline] = useState<FiltroTimeline>('ALL');
+  const [modalTimelineAberto, setModalTimelineAberto] = useState(false);
+  const [salvandoTimeline, setSalvandoTimeline] = useState(false);
+  const [erroFormularioTimeline, setErroFormularioTimeline] = useState('');
+  const [formTimeline, setFormTimeline] = useState<{
+    eventType: 'MEDICAL_CONDUCT' | 'NOTE';
+    title: string;
+    description: string;
+    eventDate: string;
+    severity: TimelineSeverity;
+  }>({
+    eventType: 'MEDICAL_CONDUCT',
+    title: '',
+    description: '',
+    eventDate: dataHoraLocalAtual(),
+    severity: 'NONE',
+  });
 
   useEffect(() => {
     if (!id) return;
-    Promise.all([getPatient(id), listPatientDocuments(id), getLatestBiomarkers(id), listPatientSymptoms(id)])
-      .then(([patientData, documentData, biomarkerData, symptomData]) => {
+    setTimelineCarregando(true);
+    Promise.all([getPatient(id), listPatientDocuments(id), getLatestBiomarkers(id), listPatientSymptoms(id), listPatientTimeline(id, { limit: 100 })])
+      .then(([patientData, documentData, biomarkerData, symptomData, timelineData]) => {
         setPaciente(patientData);
         setDocumentos(documentData);
         setBiomarkers(biomarkerData);
         setRegistrosRecentes(symptomData.map(mapSintomaApi));
+        setEventosTimeline(timelineData);
+        setTimelineErro('');
       })
-      .catch((error) => setErro(error instanceof Error ? error.message : 'Paciente nao encontrado.'));
+      .catch((error) => {
+        setErro(error instanceof Error ? error.message : 'Paciente nao encontrado.');
+        setTimelineErro(error instanceof Error ? error.message : 'Nao foi possivel carregar o historico.');
+      })
+      .finally(() => setTimelineCarregando(false));
   }, [id]);
 
   useEffect(() => {
@@ -289,6 +375,94 @@ export function DetalhesPaciente() {
 
   const documentoParaSecoes = documentos.find((documento) => documento.id === documentoSelecionadoId) || primeiroDocumentoOrdenado;
   const secoesDigitalizadas = secoesDoDocumento(documentoParaSecoes);
+
+  async function recarregarTimeline() {
+    if (!id) return;
+    try {
+      setEventosTimeline(await listPatientTimeline(id, { limit: 100 }));
+      setTimelineErro('');
+    } catch (error) {
+      setTimelineErro(error instanceof Error ? error.message : 'Nao foi possivel atualizar o historico.');
+    }
+  }
+
+  function abrirRegistroTimeline() {
+    setFormTimeline({
+      eventType: 'MEDICAL_CONDUCT',
+      title: '',
+      description: '',
+      eventDate: dataHoraLocalAtual(),
+      severity: 'NONE',
+    });
+    setErroFormularioTimeline('');
+    setModalTimelineAberto(true);
+  }
+
+  async function salvarRegistroTimeline(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!id || salvandoTimeline) return;
+
+    const titulo = formTimeline.title.trim();
+    const descricao = formTimeline.description.trim();
+    if (!titulo || !descricao || !formTimeline.eventDate) {
+      setErroFormularioTimeline('Preencha tipo, titulo, descricao e data do evento.');
+      return;
+    }
+
+    const eventDate = new Date(formTimeline.eventDate);
+    if (Number.isNaN(eventDate.getTime())) {
+      setErroFormularioTimeline('Informe uma data valida para o evento.');
+      return;
+    }
+
+    setSalvandoTimeline(true);
+    setErroFormularioTimeline('');
+    try {
+      const novoEvento = await createPatientTimelineEvent(id, {
+        eventType: formTimeline.eventType,
+        title: titulo,
+        description: descricao,
+        eventDate: eventDate.toISOString(),
+        severity: formTimeline.severity,
+      });
+      setEventosTimeline((atuais) => [novoEvento, ...atuais].sort((a, b) => new Date(b.event_date).getTime() - new Date(a.event_date).getTime()));
+      setModalTimelineAberto(false);
+      setUploadStatus('Registro adicionado ao historico clinico.');
+      window.setTimeout(() => setUploadStatus(''), 2500);
+    } catch (error) {
+      setErroFormularioTimeline(error instanceof Error ? error.message : 'Nao foi possivel adicionar o registro.');
+    } finally {
+      setSalvandoTimeline(false);
+    }
+  }
+
+  function abrirDetalheTimeline(evento: TimelineEventApi) {
+    if (evento.related_entity_type === 'patient_document' && evento.related_entity_id) {
+      setDocumentoSelecionadoId(evento.related_entity_id);
+      setModalExame(true);
+      return;
+    }
+    if (evento.related_entity_type === 'patient_symptom_record') {
+      setAba('sintomas');
+      return;
+    }
+    if (evento.related_entity_type === 'patient_appointment') {
+      navigate('/consultas');
+      return;
+    }
+    if (evento.related_entity_type === 'alert') {
+      navigate('/alertas');
+      return;
+    }
+    if (evento.related_entity_type === 'exam' || evento.related_entity_type === 'biomarker_snapshot') {
+      navigate('/exames');
+    }
+  }
+
+  function podeAbrirDetalheTimeline(evento: TimelineEventApi) {
+    return Boolean(evento.related_entity_type && evento.related_entity_id);
+  }
+
   async function anexarDocumentoComRevisao(file: File) {
     if (!id) return;
     setUploadStatus('Validando arquivo...');
@@ -348,6 +522,7 @@ export function DetalhesPaciente() {
       setRevisaoDocumento(null);
       window.setTimeout(async () => {
         setBiomarkers(await getLatestBiomarkers(id));
+        void recarregarTimeline();
         setUploadStatus('Documento salvo após revisão clínica.');
         window.setTimeout(() => setUploadStatus(''), 3000);
       }, 1200);
@@ -493,6 +668,7 @@ export function DetalhesPaciente() {
       setMetadadosManual(metadadosManuaisIniciais());
       window.setTimeout(async () => {
         setBiomarkers(await getLatestBiomarkers(id));
+        void recarregarTimeline();
         setUploadStatus('Entrada manual salva e enviada ao pipeline clínico.');
         window.setTimeout(() => setUploadStatus(''), 3000);
       }, 1200);
@@ -525,6 +701,7 @@ export function DetalhesPaciente() {
       setPainelIntensidadeAberto(false);
       setSintomaSelecionado(null);
       setUploadStatus('Sintoma salvo no prontuario.');
+      void recarregarTimeline();
       window.setTimeout(() => setUploadStatus(''), 2500);
       window.setTimeout(() => setRegistroDestacadoId(null), 1800);
     } catch (error) {
@@ -563,6 +740,7 @@ export function DetalhesPaciente() {
       const [biomarkerData, patientData] = await Promise.all([getLatestBiomarkers(id), getPatient(id)]);
       setBiomarkers(biomarkerData);
       setPaciente(patientData);
+      void recarregarTimeline();
       setUploadStatus('Exame excluido do prontuario.');
       window.setTimeout(() => setUploadStatus(''), 3000);
     } catch (error) {
@@ -591,6 +769,10 @@ export function DetalhesPaciente() {
   const dataColetaManual = metadadosManual.dataColeta
     ? new Date(`${metadadosManual.dataColeta}T00:00:00`).toLocaleDateString('pt-BR')
     : 'Sem data de coleta';
+  const filtroTimelineSelecionado = filtrosTimeline.find((filtro) => filtro.id === filtroTimeline) || filtrosTimeline[0];
+  const eventosTimelineFiltrados = filtroTimelineSelecionado.tipos
+    ? eventosTimeline.filter((evento) => filtroTimelineSelecionado.tipos?.includes(evento.event_type))
+    : eventosTimeline;
 
   return (
     <MainLayout withSidebar>
@@ -698,7 +880,68 @@ export function DetalhesPaciente() {
           </div>
         ) : null}
 
-        {aba === 'historico' ? <Card title="Linha do tempo clinica"><p className="opaco">Historico sera preenchido conforme exames e condutas forem registrados.</p></Card> : null}
+        {aba === 'historico' ? (
+          <Card
+            title="Linha do tempo clinica"
+            subtitle="Eventos relevantes do acompanhamento do paciente em ordem cronologica."
+            actions={<Button type="button" onClick={abrirRegistroTimeline}>Adicionar registro</Button>}
+          >
+            <div className="historico-clinico">
+              <div className="historico-clinico__filtros" role="tablist" aria-label="Filtros do historico clinico">
+                {filtrosTimeline.map((filtro) => (
+                  <button
+                    key={filtro.id}
+                    type="button"
+                    className={filtroTimeline === filtro.id ? 'esta-selecionado' : ''}
+                    onClick={() => setFiltroTimeline(filtro.id)}
+                  >
+                    {filtro.label}
+                  </button>
+                ))}
+              </div>
+
+              {timelineErro ? <p className="campo__erro">{timelineErro}</p> : null}
+
+              {timelineCarregando ? (
+                <p className="opaco">Carregando historico clinico...</p>
+              ) : eventosTimelineFiltrados.length ? (
+                <div className="timeline-clinica">
+                  {eventosTimelineFiltrados.map((evento) => (
+                    <article key={evento.id} className={`timeline-clinica__item timeline-clinica__item--${evento.severity.toLowerCase()}`}>
+                      <span className="timeline-clinica__marcador" aria-hidden />
+                      <div className="timeline-clinica__conteudo">
+                        <header className="timeline-clinica__topo">
+                          <div>
+                            <small>{formatarDataTimeline(evento.event_date)}</small>
+                            <strong>{evento.title}</strong>
+                          </div>
+                          <div className="timeline-clinica__badges">
+                            <StatusBadge status="informativo">{rotulosTipoTimeline[evento.event_type]}</StatusBadge>
+                            {evento.severity !== 'NONE' ? (
+                              <StatusBadge status={statusPorSeveridade(evento.severity)}>{rotulosSeveridade[evento.severity]}</StatusBadge>
+                            ) : null}
+                          </div>
+                        </header>
+                        <p>{evento.description}</p>
+                        <footer className="timeline-clinica__rodape">
+                          <span>Origem: {rotulosOrigem[evento.source]}</span>
+                          {podeAbrirDetalheTimeline(evento) ? (
+                            <Button type="button" variant="fantasma" onClick={() => abrirDetalheTimeline(evento)}>Ver detalhes</Button>
+                          ) : null}
+                        </footer>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <div className="historico-vazio">
+                  <strong>Nenhum evento clinico registrado ainda.</strong>
+                  <p>Exames, sintomas, alertas e condutas aparecerao aqui automaticamente conforme forem registrados.</p>
+                </div>
+              )}
+            </div>
+          </Card>
+        ) : null}
 
         {aba === 'sintomas' ? (
           <div className="grade-secoes">
@@ -748,6 +991,65 @@ export function DetalhesPaciente() {
           </div>
         ) : null}
       </div>
+
+      <Modal
+        open={modalTimelineAberto}
+        onClose={() => {
+          if (!salvandoTimeline) setModalTimelineAberto(false);
+        }}
+        title="Adicionar registro"
+        description="Inclua uma nota clinica ou conduta manual vinculada a este paciente."
+      >
+        <form className="formulario-timeline" onSubmit={salvarRegistroTimeline}>
+          <div className="grade-formulario">
+            <Select
+              label="Tipo"
+              value={formTimeline.eventType}
+              onChange={(event) => setFormTimeline((atual) => ({ ...atual, eventType: event.target.value as 'MEDICAL_CONDUCT' | 'NOTE' }))}
+            >
+              <option value="MEDICAL_CONDUCT">Conduta medica</option>
+              <option value="NOTE">Nota clinica</option>
+            </Select>
+            <Input
+              label="Titulo"
+              value={formTimeline.title}
+              maxLength={160}
+              required
+              onChange={(event) => setFormTimeline((atual) => ({ ...atual, title: event.target.value }))}
+            />
+            <Input
+              label="Data do evento"
+              type="datetime-local"
+              value={formTimeline.eventDate}
+              required
+              onChange={(event) => setFormTimeline((atual) => ({ ...atual, eventDate: event.target.value }))}
+            />
+            <Select
+              label="Severidade"
+              value={formTimeline.severity}
+              onChange={(event) => setFormTimeline((atual) => ({ ...atual, severity: event.target.value as TimelineSeverity }))}
+            >
+              <option value="NONE">Sem severidade</option>
+              <option value="LOW">Baixa</option>
+              <option value="MODERATE">Moderada</option>
+              <option value="HIGH">Alta</option>
+              <option value="CRITICAL">Critica</option>
+            </Select>
+          </div>
+          <Textarea
+            label="Descricao"
+            value={formTimeline.description}
+            maxLength={3000}
+            required
+            onChange={(event) => setFormTimeline((atual) => ({ ...atual, description: event.target.value }))}
+          />
+          {erroFormularioTimeline ? <p className="campo__erro">{erroFormularioTimeline}</p> : null}
+          <div className="acoes-formulario">
+            <Button type="button" variant="fantasma" disabled={salvandoTimeline} onClick={() => setModalTimelineAberto(false)}>Cancelar</Button>
+            <Button type="submit" disabled={salvandoTimeline}>{salvandoTimeline ? 'Salvando...' : 'Salvar registro'}</Button>
+          </div>
+        </form>
+      </Modal>
 
       <Modal
         open={Boolean(revisaoDocumento)}
