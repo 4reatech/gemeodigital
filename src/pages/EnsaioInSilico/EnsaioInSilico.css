@@ -11,6 +11,127 @@
   color: var(--color-text);
 }
 
+.ensaio-confianca {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: minmax(180px, 250px) minmax(0, 1fr) minmax(220px, auto);
+  gap: 12px;
+  align-items: center;
+  border-bottom: 1px solid var(--color-border);
+  border-left: 5px solid #64748b;
+  background: var(--color-surface);
+  padding: 9px clamp(12px, 2.5vw, 24px);
+}
+
+.ensaio-confianca--vermelha { border-left-color: var(--color-critical); }
+.ensaio-confianca--laranja { border-left-color: var(--color-warning); }
+.ensaio-confianca--amarela { border-left-color: #ca8a04; }
+.ensaio-confianca--verde { border-left-color: var(--color-success); }
+
+.ensaio-confianca span {
+  color: var(--color-muted);
+  font-size: 0.72rem;
+  font-weight: 850;
+}
+
+.ensaio-confianca strong {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.92rem;
+}
+
+.ensaio-confianca p {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.ensaio-confianca__dados {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ensaio-confianca__dados span {
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-elevated);
+  padding: 5px 8px;
+  white-space: nowrap;
+}
+
+.pagina-ensaio--bloqueada {
+  overflow: auto;
+}
+
+.ensaio-gate-bloqueado {
+  width: min(780px, calc(100% - 32px));
+  margin: clamp(24px, 6vh, 64px) auto;
+  border: 1px solid var(--color-border);
+  border-left: 6px solid #64748b;
+  border-radius: 8px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  padding: clamp(18px, 3vw, 28px);
+  display: grid;
+  gap: 12px;
+}
+
+.ensaio-gate-bloqueado--vermelha { border-left-color: var(--color-critical); }
+.ensaio-gate-bloqueado--laranja { border-left-color: var(--color-warning); }
+.ensaio-gate-bloqueado--amarela { border-left-color: #ca8a04; }
+.ensaio-gate-bloqueado--verde { border-left-color: var(--color-success); }
+
+.ensaio-gate-bloqueado > span {
+  color: var(--color-primary);
+  font-size: 0.72rem;
+  font-weight: 950;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ensaio-gate-bloqueado h1 {
+  font-size: clamp(1.25rem, 2.4vw, 1.8rem);
+  line-height: 1.15;
+}
+
+.ensaio-gate-bloqueado p {
+  color: var(--color-muted);
+  font-size: 0.94rem;
+  line-height: 1.5;
+  max-width: 66ch;
+}
+
+.ensaio-gate-bloqueado__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ensaio-gate-bloqueado__lista strong {
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-elevated);
+  padding: 7px 10px;
+  font-size: 0.76rem;
+}
+
+.ensaio-gate-bloqueado a {
+  width: fit-content;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  background: var(--color-primary);
+  color: #fff;
+  padding: 0 14px;
+  font-size: 0.82rem;
+  font-weight: 900;
+}
+
 /* Barra de contexto — rótulo, título, dados do paciente e ações */
 .ensaio-contexto {
   flex-shrink: 0;
@@ -142,6 +263,17 @@
 @media (max-width: 1320px) {
   .ensaio-carcaca {
     grid-template-columns: minmax(190px, 210px) minmax(0, 1fr) minmax(200px, 248px);
+  }
+}
+
+@media (max-width: 980px) {
+  .ensaio-confianca {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .ensaio-confianca__dados {
+    justify-content: flex-start;
   }
 }
 

@@ -32,6 +32,7 @@ import {
   opcoesEvolucaoGrupo,
   serieValorGrupo,
 } from '../../utils/patientHealth';
+import { avaliarGateSimulacao, type ItemPrerequisitoSimulacao } from '../../utils/simulationGate';
 import type { Paciente } from '../../types/paciente';
 import './DetalhesPaciente.css';
 
@@ -226,6 +227,11 @@ function statusPorSeveridade(severity: TimelineSeverity): 'critico' | 'atencao' 
   return 'sem-dados';
 }
 
+function resumoChecklist(itens: ItemPrerequisitoSimulacao[]) {
+  const pendentes = itens.filter((item) => item.status !== 'presente');
+  return pendentes.length ? pendentes.slice(0, 4) : itens.slice(0, 4);
+}
+
 function normalizarDataInput(valor: unknown) {
   if (!valor) return '';
   const texto = String(valor).trim();
@@ -288,6 +294,7 @@ export function DetalhesPaciente() {
   const [documentos, setDocumentos] = useState<DocumentoPacienteApi[]>([]);
   const [aba, setAba] = useState('dados');
   const [modalExame, setModalExame] = useState(false);
+  const [modalPreSimulacao, setModalPreSimulacao] = useState(false);
   const [modalEntradaManual, setModalEntradaManual] = useState(false);
   const [documentoSelecionadoId, setDocumentoSelecionadoId] = useState<string | null>(null);
   const [gruposExpandidos, setGruposExpandidos] = useState<Record<string, boolean>>({});
@@ -362,6 +369,7 @@ export function DetalhesPaciente() {
   }, [revisaoDocumento?.previewUrl]);
 
   const saudeCalculada = useMemo(() => calcularSaudePaciente(biomarkers, documentos, paciente), [biomarkers, documentos, paciente]);
+  const gateSimulacao = useMemo(() => paciente ? avaliarGateSimulacao(paciente, documentos) : null, [paciente, documentos]);
   const gruposDocumentos = useMemo(() => agruparDocumentosClinicos(documentos), [documentos]);
   const primeiroDocumentoOrdenado = gruposDocumentos.find((grupo) => grupo.total > 0)?.documentos[0]?.documento || documentos[0];
 
@@ -457,6 +465,13 @@ export function DetalhesPaciente() {
     if (evento.related_entity_type === 'exam' || evento.related_entity_type === 'biomarker_snapshot') {
       navigate('/exames');
     }
+  }
+
+  function confirmarInicioSimulacao() {
+    if (!paciente || !gateSimulacao?.botaoHabilitado) return;
+    iniciarSimulacao(paciente.id);
+    setModalPreSimulacao(false);
+    navigate(`/pacientes/${paciente.id}/simulacao`, { state: { preSimulacaoConfirmada: true } });
   }
 
   function podeAbrirDetalheTimeline(evento: TimelineEventApi) {
@@ -788,7 +803,16 @@ export function DetalhesPaciente() {
           </div>
           <div className="heroi-paciente__acoes">
             <Button variant="fantasma" onClick={() => setModalExame(true)}>Ver documentos</Button>
-            <Button onClick={() => { iniciarSimulacao(paciente.id); navigate(`/pacientes/${paciente.id}/simulacao`); }}>Simular</Button>
+            {gateSimulacao?.mostrarBotao ? (
+              <Button
+                variant={gateSimulacao.estado === 2 ? 'perigo' : 'primario'}
+                disabled={!gateSimulacao.botaoHabilitado}
+                title={!gateSimulacao.botaoHabilitado ? gateSimulacao.estadoRotulo : 'Abrir revisão pré-simulação'}
+                onClick={() => setModalPreSimulacao(true)}
+              >
+                {gateSimulacao.estado === 1 ? 'Simular indisponível' : 'Simular'}
+              </Button>
+            ) : null}
             <Button onClick={() => navigate(`/pacientes/${paciente.id}/tomada-decisao`)}>Tomar decisao</Button>
           </div>
         </section>
@@ -820,6 +844,67 @@ export function DetalhesPaciente() {
                 <span>Estado composto calculado por documentos recentes, NLR, Delta NLR, SIRI e Z-Score.</span>
               </div>
             </Card>
+            {gateSimulacao ? (
+              <Card
+                className="coluna-12"
+                title="Gate de simulação do Gêmeo Digital"
+                subtitle="Pré-requisitos clínicos, exames mínimos e confiança do modelo antes de liberar a simulação."
+              >
+                <div className={`gate-simulacao gate-simulacao--${gateSimulacao.zonaConfianca}`}>
+                  <div className="gate-simulacao__cabecalho">
+                    <div>
+                      <span>{gateSimulacao.estadoRotulo}</span>
+                      <strong>{gateSimulacao.confiancaRotulo}</strong>
+                      <p>{gateSimulacao.confiancaDescricao}</p>
+                    </div>
+                    <div className="gate-simulacao__metricas">
+                      <span>BSA: {gateSimulacao.bsa ? `${gateSimulacao.bsa.toFixed(2)} m²` : 'ausente'}</span>
+                      <span>CrCl: {gateSimulacao.clearanceCreatinina ? `${gateSimulacao.clearanceCreatinina.toFixed(0)} mL/min` : 'ausente'}</span>
+                    </div>
+                  </div>
+
+                  {gateSimulacao.camposClinicosFaltantes.length ? (
+                    <div className="gate-simulacao__alerta">
+                      <strong>Cadastro incompleto</strong>
+                      <p>{gateSimulacao.camposClinicosFaltantes.join(', ')}</p>
+                    </div>
+                  ) : null}
+
+                  {gateSimulacao.bloqueios.length ? (
+                    <div className="gate-simulacao__alerta gate-simulacao__alerta--bloqueio">
+                      <strong>Bloqueios clínicos</strong>
+                      {gateSimulacao.bloqueios.map((bloqueio) => <p key={bloqueio}>{bloqueio}</p>)}
+                    </div>
+                  ) : null}
+
+                  <div className="gate-simulacao__grid">
+                    <section>
+                      <h3>7 grupos universais</h3>
+                      {resumoChecklist(gateSimulacao.gruposUniversais).map((item) => (
+                        <p key={item.id} className={`gate-check gate-check--${item.status}`}>
+                          <span>{item.titulo}</span>
+                          <strong>{item.status}</strong>
+                        </p>
+                      ))}
+                    </section>
+                    <section>
+                      <h3>Modalidade e tumor</h3>
+                      {[...resumoChecklist(gateSimulacao.requisitosModalidade), ...resumoChecklist(gateSimulacao.requisitosTumor)].slice(0, 6).map((item) => (
+                        <p key={item.id} className={`gate-check gate-check--${item.status}`}>
+                          <span>{item.titulo}</span>
+                          <strong>{item.status}</strong>
+                        </p>
+                      ))}
+                      {!gateSimulacao.requisitosModalidade.length && !gateSimulacao.requisitosTumor.length ? <p className="opaco">Sem requisito adicional detectado para esta modalidade.</p> : null}
+                    </section>
+                    <section>
+                      <h3>Parâmetros estimados</h3>
+                      {gateSimulacao.parametrosEstimados.length ? gateSimulacao.parametrosEstimados.slice(0, 5).map((item) => <p key={item} className="gate-parametro">{item}</p>) : <p className="gate-parametro gate-parametro--ok">Principais parâmetros individualizados.</p>}
+                    </section>
+                  </div>
+                </div>
+              </Card>
+            ) : null}
             <Card className="coluna-7" title="Métricas atuais">
               {metricasBiomarcadores.length ? (
                 <>
@@ -991,6 +1076,82 @@ export function DetalhesPaciente() {
           </div>
         ) : null}
       </div>
+
+      <Modal
+        open={modalPreSimulacao}
+        onClose={() => setModalPreSimulacao(false)}
+        title="Pré-simulação do Gêmeo Digital"
+        description="Revise os dados clínicos, pendências e a confiança do modelo antes de iniciar a simulação."
+        footer={(
+          <>
+            <Button type="button" variant="fantasma" onClick={() => setModalPreSimulacao(false)}>Cancelar</Button>
+            <Button type="button" disabled={!gateSimulacao?.botaoHabilitado} onClick={confirmarInicioSimulacao}>
+              Confirmar e simular
+            </Button>
+          </>
+        )}
+      >
+        {gateSimulacao ? (
+          <div className="pre-simulacao">
+            <section className="pre-simulacao__secao">
+              <h3>Perfil do paciente confirmado</h3>
+              <div className="pre-simulacao__perfil">
+                <p><span>Tipo / subtipo</span><strong>{paciente.diagnostico}</strong></p>
+                <p><span>Estágio</span><strong>{paciente.estagio}</strong></p>
+                <p><span>Intenção terapêutica</span><strong>{paciente.intencaoTerapeutica || 'Não informada'}</strong></p>
+                <p><span>Modalidade</span><strong>{paciente.modalidadePrincipal || 'Não informada'}</strong></p>
+                <p><span>Linha</span><strong>{paciente.linhaTratamento || paciente.protocolo}</strong></p>
+                <p><span>ECOG</span><strong>{Number.isFinite(paciente.ecog) ? paciente.ecog : 'Não informado'}</strong></p>
+                <p><span>BSA</span><strong>{gateSimulacao.bsa ? `${gateSimulacao.bsa.toFixed(2)} m²` : 'Não calculada'}</strong></p>
+              </div>
+            </section>
+
+            <section className="pre-simulacao__secao">
+              <h3>Estado dos dados</h3>
+              <div className="pre-simulacao__checklist">
+                {[...gateSimulacao.gruposUniversais, ...gateSimulacao.requisitosModalidade, ...gateSimulacao.requisitosTumor].map((item) => (
+                  <article key={item.id} className={`pre-simulacao__item pre-simulacao__item--${item.status}`}>
+                    <div>
+                      <strong>{item.titulo}</strong>
+                      <p>{item.detalhe}</p>
+                    </div>
+                    <span>{item.status}</span>
+                  </article>
+                ))}
+              </div>
+            </section>
+
+            <section className="pre-simulacao__secao">
+              <h3>Nível de confiança e parâmetros estimados</h3>
+              <div className={`pre-simulacao__confianca pre-simulacao__confianca--${gateSimulacao.zonaConfianca}`}>
+                <strong>{gateSimulacao.confiancaRotulo}</strong>
+                <p>{gateSimulacao.confiancaDescricao}</p>
+              </div>
+              {gateSimulacao.bloqueios.length ? (
+                <div className="pre-simulacao__bloqueios">
+                  <strong>Bloqueios independentes</strong>
+                  {gateSimulacao.bloqueios.map((item) => <p key={item}>{item}</p>)}
+                </div>
+              ) : null}
+              <div className="pre-simulacao__parametros">
+                <div>
+                  <strong>Individualizados</strong>
+                  {gateSimulacao.parametrosIndividualizados.length ? gateSimulacao.parametrosIndividualizados.map((item) => <p key={item}>{item}</p>) : <p>Nenhum parâmetro crítico individualizado ainda.</p>}
+                </div>
+                <div>
+                  <strong>Estimados</strong>
+                  {gateSimulacao.parametrosEstimados.length ? gateSimulacao.parametrosEstimados.map((item) => <p key={item}>{item}</p>) : <p>Sem parâmetro crítico estimado no gate atual.</p>}
+                </div>
+              </div>
+              {gateSimulacao.avisos.length ? (
+                <div className="pre-simulacao__avisos">
+                  {gateSimulacao.avisos.map((item) => <p key={item}>{item}</p>)}
+                </div>
+              ) : null}
+            </section>
+          </div>
+        ) : null}
+      </Modal>
 
       <Modal
         open={modalTimelineAberto}
