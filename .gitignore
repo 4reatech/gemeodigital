@@ -4,6 +4,7 @@ backend/.pgdata/
 .vite/
 .vscode/
 .claude/
+.codex-run/
 *.log
 vite-dev*.log
 *.local

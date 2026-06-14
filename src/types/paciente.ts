@@ -61,6 +61,21 @@ export type Paciente = {
   diagnostico: string;                        /* diagnóstico principal (ex: 'CPNPC III-B') */
   estagio: string;                            /* estágio TNM (ex: 'III-B') */
   protocolo: string;                          /* protocolo de tratamento atual */
+  sexo?: string;
+  subtipo?: string;
+  intencaoTerapeutica?: string;
+  modalidadePrincipal?: string;
+  linhaTratamento?: string;
+  pesoKg?: number;
+  alturaCm?: number;
+  bsa?: number;
+  dataDiagnostico?: string;
+  dataAdmissao?: string;
+  historicoLinhasAnteriores?: string;
+  motivoTrocaLinha?: string;
+  tempoRecidivaAdjuvanciaMeses?: number;
+  biomarcadoresSelecionados?: string[];
+  cancerTypeId?: string;
   ultimaConsulta: string;                     /* data formatada */
   ultimoCiclo: string;                        /* ciclo atual e tempo decorrido */
   scoreRisco: number;                         /* 0–10: score de risco clínico simulado */

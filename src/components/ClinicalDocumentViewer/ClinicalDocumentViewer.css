@@ -1,4 +1,7 @@
 .visualizador-clinico-duplo {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 1rem;
@@ -184,7 +187,7 @@
 .visualizador-clinico-duplo__modal {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 2500;
   background: rgba(10, 15, 25, 0.88);
   display: flex;
   flex-direction: column;
@@ -227,6 +230,9 @@
 
 .visualizador-clinico-duplo__arquivo,
 .visualizador-clinico-duplo__metadados {
+  position: relative;
+  z-index: 0;
+  contain: paint;
   border: 1px solid var(--cor-borda, #d8dee9);
   border-radius: 12px;
   background: var(--cor-superficie, #fff);
@@ -252,6 +258,10 @@
 }
 
 .visualizador-clinico-duplo__viewport {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  contain: paint;
   flex: 1;
   overflow: auto;
   display: flex;
@@ -271,6 +281,9 @@
 }
 
 .visualizador-clinico-duplo__pdf {
+  display: block;
+  position: relative;
+  z-index: 1;
   width: 100%;
   flex: 1;
   min-height: 420px;

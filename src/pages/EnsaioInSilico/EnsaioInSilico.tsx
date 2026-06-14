@@ -1,6 +1,6 @@
 import type { DragEvent } from 'react';
 import { useEffect, useMemo, useState, useRef } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useParams } from 'react-router-dom';
 import { useSessaoSimulacao } from '../../contexts/SessaoSimulacaoContext';
 import { ClinicalReviewPanel } from '../../components/ClinicalReviewPanel/ClinicalReviewPanel';
 import { ClinicalSafetyNotice } from '../../components/ClinicalSafetyNotice/ClinicalSafetyNotice';
@@ -11,6 +11,8 @@ import { VirtualPatient } from '../../components/VirtualPatient/VirtualPatient';
 import { RelatorioPDFTemplate } from '../../components/RelatorioPDFTemplate/RelatorioPDFTemplate';
 import { exportarRelatorioParaPDF } from '../../utils/exportarRelatorioParaPDF';
 import { getPacienteById } from '../../data/mockPacientes';
+import { getPatient, listPatientDocuments, type DocumentoPacienteApi } from '../../utils/api';
+import { avaliarGateSimulacao, type AvaliacaoGateSimulacao } from '../../utils/simulationGate';
 import { mockTratamentosSimulacao } from '../../data/mockTratamentosSimulacao';
 import type { CancerProfile, SimulationSummary, SimulationTreatment, TreatmentRisk } from '../../types/simulacao';
 import type { Paciente } from '../../types/paciente';
@@ -223,38 +225,167 @@ function buildSummary(
    ───────────────────────────────────────────── */
 export function EnsaioInSilico() {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const { pacienteId } = useSessaoSimulacao();
-  const paciente = getPacienteById(id);
+  const location = useLocation();
+  const { pacienteId, iniciarSimulacao } = useSessaoSimulacao();
+  const [paciente, setPaciente] = useState<Paciente | null>(null);
+  const [documentos, setDocumentos] = useState<DocumentoPacienteApi[]>([]);
+  const [carregandoPaciente, setCarregandoPaciente] = useState(true);
+  const [erroPaciente, setErroPaciente] = useState('');
+  const preSimulacaoConfirmada = Boolean((location.state as { preSimulacaoConfirmada?: boolean } | null)?.preSimulacaoConfirmada);
+  const gateSimulacao = useMemo(() => paciente ? avaliarGateSimulacao(paciente, documentos) : null, [paciente, documentos]);
+  const podeExibirResultados = Boolean(
+    gateSimulacao?.botaoHabilitado && (gateSimulacao.estado === 3 || preSimulacaoConfirmada),
+  );
 
   useEffect(() => {
-    if (!id || !paciente) return;
-    if (pacienteId !== id) {
-      navigate(`/pacientes/${id}`, { replace: true });
+    if (!id) {
+      setPaciente(null);
+      setCarregandoPaciente(false);
+      setErroPaciente('Paciente nao informado para iniciar a simulacao.');
+      return undefined;
     }
-  }, [id, paciente, pacienteId, navigate]);
 
-  if (!id || !paciente || pacienteId !== id) {
+    let cancelado = false;
+    setCarregandoPaciente(true);
+    setErroPaciente('');
+
+    Promise.all([
+      getPatient(id).catch(() => {
+          const pacienteMock = getPacienteById(id);
+          if (!pacienteMock) throw new Error('Paciente nao encontrado para iniciar a simulacao.');
+          return pacienteMock;
+        }),
+      listPatientDocuments(id).catch(() => [] as DocumentoPacienteApi[]),
+    ])
+      .then(([dados, docs]) => {
+        if (!cancelado) {
+          setPaciente(dados);
+          setDocumentos(docs);
+        }
+      })
+      .catch((error) => {
+        if (!cancelado) {
+          setPaciente(null);
+          setErroPaciente(error instanceof Error ? error.message : 'Paciente nao encontrado para iniciar a simulacao.');
+        }
+      })
+      .finally(() => {
+        if (!cancelado) setCarregandoPaciente(false);
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [id]);
+
+  useEffect(() => {
+    if (id && paciente && podeExibirResultados && pacienteId !== id) iniciarSimulacao(id);
+  }, [id, paciente, pacienteId, podeExibirResultados, iniciarSimulacao]);
+
+  if (!id || carregandoPaciente || !paciente) {
     return (
       <MainLayout withSidebar>
         <div className="tela-carregamento">
-          {!paciente ? (
+          {carregandoPaciente ? (
+            <p>Carregando gemeo digital do paciente...</p>
+          ) : !paciente ? (
             <>
-              <p>Paciente não encontrado para iniciar a simulação.</p>
+              <p>{erroPaciente || 'Paciente nao encontrado para iniciar a simulacao.'}</p>
               <Link to="/pacientes">Voltar para pacientes</Link>
             </>
           ) : (
-            <p>Redirecionando para o perfil do paciente…</p>
+            <p>Preparando sessao do gemeo digital...</p>
           )}
         </div>
       </MainLayout>
     );
   }
 
-  return <EnsaioInSilicoConteudo paciente={paciente} />;
+  if (!gateSimulacao || !podeExibirResultados) {
+    return <TelaGateSimulacao paciente={paciente} gate={gateSimulacao} />;
+  }
+
+  if (pacienteId !== id) {
+    return (
+      <MainLayout withSidebar>
+        <div className="tela-carregamento">
+          <p>Preparando sessao do gemeo digital...</p>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  return <EnsaioInSilicoConteudo paciente={paciente} documentos={documentos} />;
 }
 
-function EnsaioInSilicoConteudo({ paciente }: { paciente: Paciente }) {
+function TelaGateSimulacao({ paciente, gate }: { paciente: Paciente; gate: AvaliacaoGateSimulacao | null }) {
+  if (!gate) {
+    return (
+      <MainLayout withSidebar>
+        <div className="tela-carregamento">
+          <p>Nao foi possivel avaliar os pre-requisitos da simulacao.</p>
+          <Link to={`/pacientes/${paciente.id}`}>Voltar ao perfil</Link>
+        </div>
+      </MainLayout>
+    );
+  }
+
+  const pendencias = [
+    ...gate.camposClinicosFaltantes,
+    ...gate.bloqueios,
+    ...gate.gruposUniversais.filter((item) => item.status !== 'presente').map((item) => item.titulo),
+    ...gate.requisitosModalidade.filter((item) => item.status !== 'presente').map((item) => item.titulo),
+    ...gate.requisitosTumor.filter((item) => item.status !== 'presente').map((item) => item.titulo),
+  ].slice(0, 8);
+
+  return (
+    <MainLayout withSidebar>
+      <div className="pagina-ensaio pagina-ensaio--bloqueada">
+        <IndicadorConfiancaSimulacao gate={gate} />
+        <section className={`ensaio-gate-bloqueado ensaio-gate-bloqueado--${gate.zonaConfianca}`}>
+          <span>{gate.estadoRotulo}</span>
+          <h1>{gate.estado === 2 ? 'Revisao pre-simulacao obrigatoria' : 'Simulacao bloqueada por seguranca clinica'}</h1>
+          <p>
+            {gate.estado === 2
+              ? 'Os minimos permitem uma simulacao com confianca parcial, mas o medico precisa revisar os parametros estimados antes de abrir o gemeo digital.'
+              : 'O gemeo digital nao deve exibir resultados enquanto os dados clinicos obrigatorios, exames minimos ou bloqueios de incompatibilidade nao forem resolvidos.'}
+          </p>
+          {pendencias.length ? (
+            <div className="ensaio-gate-bloqueado__lista">
+              {pendencias.map((item) => <strong key={item}>{item}</strong>)}
+            </div>
+          ) : null}
+          <Link to={`/pacientes/${paciente.id}`}>Revisar perfil e pre-requisitos</Link>
+        </section>
+      </div>
+    </MainLayout>
+  );
+}
+
+function IndicadorConfiancaSimulacao({ gate }: { gate: AvaliacaoGateSimulacao }) {
+  const pendencias = [
+    ...gate.camposClinicosFaltantes,
+    ...gate.gruposUniversais.filter((item) => item.status !== 'presente').map((item) => item.titulo),
+    ...gate.requisitosModalidade.filter((item) => item.status !== 'presente').map((item) => item.titulo),
+  ].slice(0, 4);
+
+  return (
+    <section className={`ensaio-confianca ensaio-confianca--${gate.zonaConfianca}`}>
+      <div>
+        <span>{gate.estadoRotulo}</span>
+        <strong>{gate.confiancaRotulo}</strong>
+      </div>
+      <p>{gate.confiancaDescricao}</p>
+      <div className="ensaio-confianca__dados">
+        <span>BSA {gate.bsa ? `${gate.bsa.toFixed(2)} m²` : 'ausente'}</span>
+        <span>CrCl {gate.clearanceCreatinina ? `${gate.clearanceCreatinina.toFixed(0)} mL/min` : 'ausente'}</span>
+        {pendencias.length ? <span>Pendências: {pendencias.join(', ')}</span> : <span>Sem pendência crítica no gate atual</span>}
+      </div>
+    </section>
+  );
+}
+
+function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; documentos: DocumentoPacienteApi[] }) {
   const {
     tratamentosAplicados: appliedTreatments,
     setTratamentosAplicados: setAppliedTreatments,
@@ -270,6 +401,7 @@ function EnsaioInSilicoConteudo({ paciente }: { paciente: Paciente }) {
 
   const perfilTumoral = getCancerProfile(paciente);
   const refPDF = useRef<HTMLDivElement>(null);
+  const gateSimulacao = useMemo(() => avaliarGateSimulacao(paciente, documentos), [paciente, documentos]);
 
   const tratamentosDisponiveis = useMemo(
     () => getTreatmentsForProfile(perfilTumoral),
@@ -445,6 +577,7 @@ function EnsaioInSilicoConteudo({ paciente }: { paciente: Paciente }) {
   return (
     <MainLayout withSidebar>
       <div className="pagina-ensaio">
+        <IndicadorConfiancaSimulacao gate={gateSimulacao} />
 
         {/* Grade principal — 3 colunas ocupam todo o espaço restante */}
         <section className="ensaio-carcaca">
