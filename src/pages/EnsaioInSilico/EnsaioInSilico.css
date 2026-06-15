@@ -61,6 +61,17 @@
   white-space: nowrap;
 }
 
+.ensaio-alerta-backend {
+  border: 1px solid rgba(180, 83, 9, 0.24);
+  border-left: 4px solid var(--color-warning);
+  border-radius: 8px;
+  background: rgba(255, 247, 237, 0.9);
+  color: #7c2d12;
+  font-size: 0.88rem;
+  margin: 12px clamp(12px, 2.5vw, 24px) 0;
+  padding: 10px 12px;
+}
+
 .pagina-ensaio--bloqueada {
   overflow: auto;
 }

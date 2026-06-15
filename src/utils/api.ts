@@ -16,6 +16,7 @@ import type {
   TipoProfissional,
 } from '../types/profissional';
 import { getAccessToken } from './session';
+import type { CancerProfile, SimulationTreatment } from '../types/simulacao';
 
 type BackendPatient = {
   id: string;
@@ -165,6 +166,65 @@ export type BiomarkerSnapshot = {
       calculated_at?: string;
     };
   } | null;
+};
+
+export type SimulationTrajectoryApi = {
+  id: string;
+  patient_id: string;
+  trajectory_data: Array<Record<string, number>>;
+  n: number;
+  horizon_days: number;
+  step_hours: number;
+  parameters_used: Record<string, unknown>;
+  is_latest: boolean;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type DigitalTwinApi = {
+  patient: Record<string, unknown>;
+  clinicalProfile: {
+    cancerGroup: CancerProfile;
+    subtype?: string;
+    label: string;
+    markers: Record<string, {
+      available: boolean;
+      status: string;
+      numeric?: number | null;
+      valueText?: string;
+      unit?: string;
+      date?: string;
+    }>;
+  };
+  parameters: Record<string, {
+    label: string;
+    value: number | string | null;
+    unit: string;
+    source: string | null;
+    estimated: boolean;
+    note?: string;
+  }>;
+  metrics: Record<string, unknown>;
+  confidence: {
+    score: number;
+    zone: string;
+    calibrationStage: string;
+    individualizedParameters: string[];
+    estimatedParameters: string[];
+    realDataSources: { documents: number; exams: number };
+  };
+  model: Record<string, unknown>;
+  evidenceSummary: Record<string, unknown>;
+  activeAlerts: Array<Record<string, unknown>>;
+  treatmentProjection: Record<string, unknown>;
+  latestSimulation?: SimulationTrajectoryApi | null;
+  generated_at: string;
+};
+
+export type SimulationTreatmentsApi = {
+  clinicalProfile: DigitalTwinApi['clinicalProfile'];
+  confidence: DigitalTwinApi['confidence'];
+  treatments: SimulationTreatment[];
 };
 
 type CreatePatientInput = {
@@ -381,6 +441,35 @@ export async function listAlerts() {
 
 export async function getLatestBiomarkers(patientId: string) {
   const payload = await cachedApiRequest<{ data: BiomarkerSnapshot | null }>(`/api/patients/${patientId}/biomarkers/latest`);
+  return payload.data;
+}
+
+export async function getPatientDigitalTwin(patientId: string) {
+  const payload = await cachedApiRequest<{ data: DigitalTwinApi }>(`/api/patients/${patientId}/simulation/digital-twin`, 5_000);
+  return payload.data;
+}
+
+export async function listPatientSimulationTreatments(patientId: string) {
+  const payload = await cachedApiRequest<{ data: SimulationTreatmentsApi }>(`/api/patients/${patientId}/simulation/treatments`, 5_000);
+  return payload.data;
+}
+
+export async function runPatientSimulation(patientId: string, input: {
+  treatmentCodes?: string[];
+  n?: number;
+  horizonDays?: number;
+  stepHours?: number;
+} = {}) {
+  const payload = await apiRequest<{ data: SimulationTrajectoryApi }>(`/api/patients/${patientId}/simulation/run`, {
+    method: 'POST',
+    body: JSON.stringify({
+      treatment_codes: input.treatmentCodes,
+      n: input.n,
+      horizonDays: input.horizonDays,
+      stepHours: input.stepHours,
+    }),
+  });
+  invalidateApiReadCache();
   return payload.data;
 }
 

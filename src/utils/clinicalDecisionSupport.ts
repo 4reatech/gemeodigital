@@ -45,8 +45,15 @@ export function getClinicalProfile(paciente: Paciente): CancerProfile {
 export function getClinicalProfileLabel(profile: CancerProfile) {
   const labels: Record<CancerProfile, string> = {
     cpnpc: 'CPNPC / NSCLC',
+    pulmao: 'Cancer de pulmao',
+    mama: 'Cancer de mama',
     melanoma: 'Melanoma',
     renal: 'Carcinoma renal',
+    colorretal: 'Cancer colorretal',
+    gastrico: 'Cancer gastrico',
+    pancreas: 'Cancer de pancreas',
+    prostata: 'Cancer de prostata',
+    outro: 'Outro tumor solido',
     todos: 'Perfil oncologico',
   };
   return labels[profile];
@@ -75,8 +82,15 @@ function getRequiredData(profile: CancerProfile) {
 
   const byProfile: Record<CancerProfile, string[]> = {
     cpnpc:    ['PD-L1', 'EGFR/ALK/ROS1/BRAF/MET/RET/NTRK quando aplicavel', 'ctDNA se houver resistencia suspeita', ...common],
+    pulmao:   ['PD-L1', 'EGFR/ALK/ROS1/BRAF/MET/RET/NTRK quando aplicavel', ...common],
+    mama:     ['ER/PR/HER2', 'BRCA/PIK3CA/ESR1 quando aplicavel', ...common],
     melanoma: ['BRAF V600', 'LDH', 'TMB quando disponivel', ...common],
     renal:    ['Creatinina/eGFR', 'Pressao arterial', 'PCR/LDH', 'Lipase se houver sintomas', ...common],
+    colorretal: ['RAS/RAF', 'MSI/dMMR', 'HER2 quando aplicavel', ...common],
+    gastrico: ['HER2', 'PD-L1 CPS', 'CLDN18.2', 'MSI/dMMR', ...common],
+    pancreas: ['Bilirrubina', 'BRCA1/2', 'MSI/dMMR se suspeito', ...common],
+    prostata: ['PSA', 'Gleason', 'BRCA1/2', 'PSMA quando aplicavel', ...common],
+    outro:    ['Painel molecular amplo quando aplicavel', ...common],
     todos:    common,
   };
 
@@ -170,12 +184,40 @@ function getEvidence(profile: CancerProfile) {
       { label: 'NCI PDQ - CPNPC/NSCLC', url: 'https://www.cancer.gov/types/lung/patient/non-small-cell-lung-treatment-pdq' },
       { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
     ],
+    pulmao: [
+      { label: 'NCI PDQ - Pulmao', url: 'https://www.cancer.gov/types/lung' },
+      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+    ],
+    mama: [
+      { label: 'NCI PDQ - Mama', url: 'https://www.cancer.gov/types/breast' },
+      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+    ],
     melanoma: [
       { label: 'NCI PDQ - Melanoma', url: 'https://www.cancer.gov/types/skin/patient/melanoma-treatment-pdq' },
       { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
     ],
     renal: [
       { label: 'NCI PDQ - Carcinoma renal', url: 'https://www.cancer.gov/types/kidney/hp/kidney-treatment-pdq' },
+      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+    ],
+    colorretal: [
+      { label: 'NCI PDQ - Colorretal', url: 'https://www.cancer.gov/types/colorectal' },
+      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+    ],
+    gastrico: [
+      { label: 'NCI PDQ - Gastrico', url: 'https://www.cancer.gov/types/stomach' },
+      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+    ],
+    pancreas: [
+      { label: 'NCI PDQ - Pancreas', url: 'https://www.cancer.gov/types/pancreatic' },
+      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+    ],
+    prostata: [
+      { label: 'NCI PDQ - Prostata', url: 'https://www.cancer.gov/types/prostate' },
+      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+    ],
+    outro: [
+      { label: 'NCI - Tratamentos de cancer', url: 'https://www.cancer.gov/about-cancer/treatment/types' },
       { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
     ],
     todos: [

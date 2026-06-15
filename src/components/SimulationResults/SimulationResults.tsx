@@ -106,7 +106,7 @@ function obterNotasEvidencia(perfil: SimulationSummary['perfilTumoral']) {
       'A simulação deve ser lida como apoio visual e não como decisão automática.',
     ],
   };
-  return notas[perfil];
+  return notas[perfil as keyof typeof notas] || notas.todos;
 }
 
 /* Texto descritivo sobre o nível de interação entre tratamentos */
@@ -133,7 +133,7 @@ export function SimulationResults({
   setModalClinico,
 }: PropsResultadosSimulacao) {
   const temTratamentos = appliedTreatments.length > 0;
-  const relatorio = relatorioPerfilTumoral[summary.perfilTumoral];
+  const relatorio = relatorioPerfilTumoral[summary.perfilTumoral as keyof typeof relatorioPerfilTumoral] || relatorioPerfilTumoral.todos;
   const racional = useMemo(() => gerarRacionalTratamentos(appliedTreatments), [appliedTreatments]);
   const notasEvidencia = obterNotasEvidencia(summary.perfilTumoral);
 
@@ -203,6 +203,15 @@ export function SimulationResults({
       </section>
 
       {/* Botões clínicos */}
+      <section className="cartao-resultado">
+        <span className="cartao-resultado__titulo-secao">Narrativa clinica</span>
+        <p>{summary.previsao}</p>
+        {summary.confiancaModelo ? <small>Confianca do modelo: {summary.confiancaModelo}</small> : null}
+        {summary.parametrosEstimados?.length ? (
+          <p>Parametros ainda estimados: {summary.parametrosEstimados.slice(0, 5).join(', ')}</p>
+        ) : null}
+      </section>
+
       <div className="botoes-clinicos" style={{ marginTop: '8px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
         <button
           className={`ensaio-contexto__btn-clinico${modalClinico === 'aviso' ? ' ensaio-contexto__btn-clinico--ativo' : ''}`}
