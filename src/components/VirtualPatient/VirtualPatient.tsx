@@ -92,6 +92,7 @@ type PropsPacienteVirtual = {
   appliedTreatments: SimulationTreatment[];
   isDragOver: boolean;
   message: string;
+  pending?: boolean;
   onDragOver: (event: DragEvent<HTMLElement>) => void;
   onDragLeave: () => void;
   onDrop: (event: DragEvent<HTMLElement>) => void;
@@ -128,7 +129,8 @@ export function VirtualPatient({
   paciente,
   appliedTreatments,
   isDragOver,
-  message: _message,
+  message,
+  pending = false,
   onDragOver,
   onDragLeave,
   onDrop,
@@ -180,7 +182,7 @@ export function VirtualPatient({
           <div className="boneco-virtual__chips-container">
             {appliedTreatments.length > 0 ? (
               appliedTreatments.map((t) => (
-                <AppliedTreatmentChip key={t.id} treatment={t} onRemove={onRemove} pequeno compact />
+                <AppliedTreatmentChip key={t.id} treatment={t} onRemove={onRemove} pequeno compact pending={pending} />
               ))
             ) : (
               <p className="boneco-virtual__mensagem-vazia">Nenhum medicamento selecionado</p>
@@ -612,6 +614,11 @@ export function VirtualPatient({
             >
               {isDragOver ? 'Solte para aplicar' : 'Arraste um tratamento'}
             </p>
+            {message ? (
+              <p className="paciente-virtual__mensagem-simulacao" aria-live="polite">
+                {pending ? `${appliedTreatments.length} tratamento(s) prontos para simulacao` : message}
+              </p>
+            ) : null}
           </div>
         </div>
 

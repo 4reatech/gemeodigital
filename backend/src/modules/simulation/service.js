@@ -42,6 +42,10 @@ export async function runSimulationForPatient(doctorId, patientId, options = {})
       `Tratamento incompativel ou sem biomarcador confirmado: ${twin.treatmentProjection.unavailable.join(", ")}`
     );
   }
+  const conflict = findTreatmentConflict(twin.treatmentProjection.selected || []);
+  if (conflict) {
+    throw new ApiError(400, "INCOMPATIBLE_TREATMENT_COMBINATION", conflict);
+  }
 
   const params = twin.model.ode;
   const initialState = twin.model.initialState;
@@ -61,8 +65,24 @@ export async function runSimulationForPatient(doctorId, patientId, options = {})
     },
     seed: options.seed || Date.now() % 2147483647
   });
+  const baselineTwin = treatmentCodes.length
+    ? await buildDigitalTwinForPatient(doctorId, patientId, { treatmentCodes: [] })
+    : twin;
+  const baselineResult = runMonteCarlo({
+    initialState: baselineTwin.model.initialState,
+    params: baselineTwin.model.ode,
+    n,
+    horizonDays,
+    stepHours,
+    sigmas: options.sigmas || {
+      r: Math.max(0.0001, baselineTwin.model.ode.r * 0.1),
+      delta: Math.max(0.00001, baselineTwin.model.ode.delta * 0.1),
+      rho: Math.max(0.001, baselineTwin.model.ode.rho * 0.08)
+    },
+    seed: (options.seed || Date.now() % 2147483647) + 17
+  });
 
-  const pseudoRow = { trajectory_data: result.envelope, horizon_days: horizonDays };
+  const pseudoRow = { trajectory_data: result.envelope, baseline_trajectory_data: baselineResult.envelope, horizon_days: horizonDays };
   const narrative = await generateDigitalTwinNarrative(
     buildSimulationPayloadForAi(twin, pseudoRow),
     { withTreatment: Boolean(treatmentCodes.length) }
@@ -76,6 +96,7 @@ export async function runSimulationForPatient(doctorId, patientId, options = {})
     confidence: twin.confidence,
     evidenceSummary: twin.evidenceSummary,
     treatmentProjection: twin.treatmentProjection,
+    baselineTrajectoryData: baselineResult.envelope,
     aiNarrative: narrative
   };
 
@@ -93,6 +114,35 @@ export async function runSimulationForPatient(doctorId, patientId, options = {})
     .returning("*");
 
   return row;
+}
+
+function findTreatmentConflict(selected) {
+  const groups = new Map();
+  for (const treatment of selected) {
+    const group = treatmentConflictGroup(treatment);
+    if (!group) continue;
+    if (groups.has(group)) {
+      const previous = groups.get(group);
+      if (group === "pd1_pdl1") {
+        return `${treatment.name} e ${previous.name} sao alternativas de checkpoint PD-1/PD-L1; escolha apenas uma ou use um protocolo combinado cadastrado.`;
+      }
+      if (group === "kras_g12c") {
+        return `${treatment.name} e ${previous.name} sao alternativas KRAS G12C; simule uma por vez.`;
+      }
+      return `${treatment.name} e ${previous.name} pertencem ao mesmo grupo terapeutico; simule uma alternativa por vez.`;
+    }
+    groups.set(group, treatment);
+  }
+  return "";
+}
+
+function treatmentConflictGroup(treatment) {
+  const text = `${treatment.code || ""} ${treatment.name || ""} ${treatment.mechanism || ""} ${treatment.indication || ""}`.toLowerCase();
+  if (/sotorasibe|adagrasibe|kras g12c/.test(text)) return "kras_g12c";
+  if (/pembro|nivolumabe|atezolizumabe|durvalumabe|anti-pd-1|anti-pd-l1/.test(text) && !/ipilimumabe|ctla/.test(text)) return "pd1_pdl1";
+  if (/osimertinibe|erlotinibe|gefitinibe|afatinibe|egfr/.test(text)) return "egfr_tki";
+  if (/alectinibe|lorlatinibe|brigatinibe|crizotinibe|alk/.test(text)) return "alk_tki";
+  return "";
 }
 
 export async function persistSimulation(patientId, state, options = {}) {

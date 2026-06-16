@@ -47,6 +47,20 @@
   box-shadow: inset 0 0 0 1px rgba(179, 0, 0, 0.2);
 }
 
+.etiqueta-aplicada--pendente {
+  border-style: dashed;
+  background: #fff7ed;
+  box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.12);
+}
+
+.etiqueta-aplicada__status {
+  color: #92400e;
+  font-size: 0.58rem;
+  font-weight: 950;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 /* Animação de entrada da etiqueta ao ser aplicada */
 @keyframes deslizarEtiqueta {
   from { opacity: 0; transform: translateY(8px) scale(0.96); }

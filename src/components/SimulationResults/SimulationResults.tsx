@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Paciente } from '../../types/paciente';
 import type { SimulationSummary, SimulationTreatment, TreatmentRisk } from '../../types/simulacao';
 import { RiskBadge } from '../RiskBadge/RiskBadge';
@@ -15,7 +15,17 @@ type PropsResultadosSimulacao = {
   onExportarPDF: () => void;
   modalClinico: 'aviso' | 'revisao' | null;
   setModalClinico: (valor: 'aviso' | 'revisao' | null) => void;
+  processing?: boolean;
+  simulationPending?: boolean;
 };
+
+const processingMessages = [
+  'Calculando equacoes diferenciais de cinetica tumoral...',
+  'Executando 1.000 trajetorias Monte Carlo...',
+  'Aplicando filtro de Kalman Estendido...',
+  'Analisando interacoes farmacologicas...',
+  'Gerando narrativa clinica com Llama...',
+];
 
 /* Rótulos por nível de risco */
 const rotuloRisco: Record<TreatmentRisk, string> = {
@@ -131,50 +141,91 @@ export function SimulationResults({
   onExportarPDF,
   modalClinico,
   setModalClinico,
+  processing = false,
+  simulationPending = false,
 }: PropsResultadosSimulacao) {
   const temTratamentos = appliedTreatments.length > 0;
+  const [processingIndex, setProcessingIndex] = useState(0);
+  const [progress, setProgress] = useState(0);
   const relatorio = relatorioPerfilTumoral[summary.perfilTumoral as keyof typeof relatorioPerfilTumoral] || relatorioPerfilTumoral.todos;
   const racional = useMemo(() => gerarRacionalTratamentos(appliedTreatments), [appliedTreatments]);
   const notasEvidencia = obterNotasEvidencia(summary.perfilTumoral);
+  const razaoBeneficioRisco = summary.toxicidade > 0 ? Number((summary.beneficio / summary.toxicidade).toFixed(2)) : null;
+  const janelaTexto = razaoBeneficioRisco == null
+    ? 'Aguardando simulacao.'
+    : razaoBeneficioRisco > 1.2
+      ? 'Beneficio claramente favoravel.'
+      : razaoBeneficioRisco >= 0.8
+        ? 'Equilibrio incerto. Monitoramento rigoroso necessario.'
+        : 'Risco supera beneficio estimado. Considerar alternativa.';
+
+  useEffect(() => {
+    if (!processing) {
+      setProcessingIndex(0);
+      setProgress(0);
+      return undefined;
+    }
+    setProgress(8);
+    const interval = window.setInterval(() => {
+      setProcessingIndex((current) => (current + 1) % processingMessages.length);
+      setProgress((current) => Math.min(94, current + Math.max(4, Math.round(18 / Math.max(appliedTreatments.length, 1)))));
+    }, 1200);
+    return () => window.clearInterval(interval);
+  }, [processing, appliedTreatments.length]);
 
   return (
-    <aside className="resultados-simulacao">
+    <aside className={`resultados-simulacao ${processing ? 'resultados-simulacao--processando' : ''}`}>
       {/* Cabeçalho da coluna de resultados */}
       <header className="resultados-simulacao__cabecalho">
         <span>MÉTRICAS DE IMPACTO E RISCO</span>
         <strong>Resultados previstos</strong>
       </header>
 
-      {/* Cartão de risco de toxicidade com medidor de barra */}
-      <section className={`cartao-resultado cartao-resultado--risco cartao-resultado--${summary.risco}`}>
-        <div className="cartao-resultado__rotulo">
-          <span>Risco de toxicidade</span>
-          <RiskBadge risco={summary.risco} />
+      <section className="cartao-resultado cartao-resultado--beneficio-risco">
+        <div className="beneficio-risco">
+          <div>
+            <span>Beneficio esperado</span>
+            <strong>{summary.beneficio}%</strong>
+            <div className="medidor-beneficio"><span style={{ width: `${summary.beneficio}%` }} /></div>
+            <small>ORR ajustada ao perfil</small>
+          </div>
+          <div>
+            <span>Risco de toxicidade</span>
+            <RiskBadge risco={summary.risco} />
+            <strong>{summary.toxicidade}%</strong>
+            <div className="medidor-toxicidade"><span style={{ width: `${summary.toxicidade}%` }} /></div>
+            <small>{rotuloRisco[summary.risco]}</small>
+          </div>
         </div>
-        {/* Barra de medição da toxicidade */}
-        <div className="medidor-toxicidade">
-          <span style={{ width: `${summary.toxicidade}%` }} />
-        </div>
-        <div className="cartao-resultado__metrica">
-          <small>{rotuloRisco[summary.risco]}</small>
-          <strong>{summary.toxicidade}%</strong>
-        </div>
-        <p>{temTratamentos ? summary.alerta : 'Risco dentro da zona segura antes da simulação.'}</p>
+        <dl className="lista-indicadores lista-indicadores--compacta">
+          <div><dt>ORR literatura</dt><dd>{summary.orrLiteratura != null ? `${summary.orrLiteratura}%` : 'pendente'}</dd></div>
+          <div><dt>PFS mediano</dt><dd>{summary.pfsMedianoMeses != null ? `${summary.pfsMedianoMeses}m` : 'pendente'}</dd></div>
+          <div><dt>OS referencia</dt><dd>{summary.osMedianoMeses != null ? `${summary.osMedianoMeses}m` : 'pendente'}</dd></div>
+          <div><dt>Orgaos em risco</dt><dd>{summary.orgaosRisco?.length ? summary.orgaosRisco.join(', ') : 'aguardando'}</dd></div>
+        </dl>
+        <p>{simulationPending ? 'Tratamentos prontos, mas ainda nao executados. Beneficio e risco serao salvos apos executar a simulacao.' : temTratamentos ? summary.alerta : 'Risco dentro da zona segura antes da simulacao.'}</p>
       </section>
 
       {/* Cartão de projeção tumoral em 90 dias */}
       <section className="cartao-resultado">
         <span className="cartao-resultado__titulo-secao">Projeção tumoral 90d</span>
-        {/* Gráfico de barras simulado */}
-        <div className="grafico-tumor" aria-label="Gráfico simulado de projeção tumoral">
-          {summary.tumor90d.map((valor, indice) => (
-            <div key={`${valor}-${indice}`}>
-              <span style={{ height: `${valor}%` }} />
-              <small>{['Hoje', '30d', '60d', '90d'][indice]}</small>
+        <div className="grafico-tumor grafico-tumor--valores" aria-label="Grafico de projecao tumoral">
+          {(summary.tumor90dValores || []).map((item, indice) => (
+            <div key={`${item.label}-${indice}`} className={`grafico-tumor__item grafico-tumor__item--${item.color}`}>
+              <span style={{ height: `${summary.tumor90d[indice] || 8}%` }} />
+              <strong>{item.volume != null ? `${item.volume} cm3` : '--'}</strong>
+              <small>{item.label}</small>
+              <em>{item.deltaPercent == null ? '' : `${item.deltaPercent > 0 ? '+' : ''}${item.deltaPercent}%`}</em>
             </div>
           ))}
         </div>
-        <p>{temTratamentos ? 'Curva projetada pelo modelo bayesiano + filtro de Kalman.' : 'Adicione um protocolo para estimar a curva.'}</p>
+        {summary.comparativo90d ? (
+          <p>
+            Sem tratamento: {summary.comparativo90d.semTratamento90d ?? '--'} cm3 ({summary.comparativo90d.variacaoSemTratamento != null ? `${summary.comparativo90d.variacaoSemTratamento > 0 ? '+' : ''}${summary.comparativo90d.variacaoSemTratamento}%` : '--'}).
+            {' '}Com tratamento: {summary.comparativo90d.comTratamento90d ?? '--'} cm3 ({summary.comparativo90d.variacaoComTratamento != null ? `${summary.comparativo90d.variacaoComTratamento > 0 ? '+' : ''}${summary.comparativo90d.variacaoComTratamento}%` : '--'}).
+            {' '}Ganho projetado: {summary.comparativo90d.ganhoCm3 ?? '--'} cm3 em 90 dias.
+          </p>
+        ) : null}
       </section>
 
       {/* Cartão de janela terapêutica — benefício vs risco */}
@@ -189,7 +240,7 @@ export function SimulationResults({
           <span style={{ width: `${summary.beneficio}%` }} />
           <span style={{ width: `${summary.toxicidade}%` }} />
         </div>
-        <p>{temTratamentos ? summary.recomendacao : 'Aguardando simulação.'}</p>
+        <p>{temTratamentos ? `Razao ${razaoBeneficioRisco ?? '--'} - ${janelaTexto}` : 'Aguardando simulacao.'}</p>
       </section>
 
       {/* Cartão de indicadores numéricos */}
@@ -199,6 +250,8 @@ export function SimulationResults({
           <div><dt>Interação</dt><dd>{summary.interacao}</dd></div>
           <div><dt>Tempo de efeito</dt><dd>{summary.tempoEfeito}</dd></div>
           <div><dt>Itens aplicados</dt><dd>{appliedTreatments.length}</dd></div>
+          <div><dt>Reducao projetada 90d</dt><dd>{summary.chanceResposta}%</dd></div>
+          <div><dt>Monitorar</dt><dd>{summary.monitoramento?.length ? summary.monitoramento.join(', ') : 'Aguardando protocolo'}</dd></div>
         </dl>
       </section>
 
@@ -211,6 +264,15 @@ export function SimulationResults({
           <p>Parametros ainda estimados: {summary.parametrosEstimados.slice(0, 5).join(', ')}</p>
         ) : null}
       </section>
+
+      {processing ? (
+        <div className="resultados-simulacao__overlay" role="status" aria-live="polite">
+          <div className="resultados-simulacao__spinner" />
+          <strong>{processingMessages[processingIndex]}</strong>
+          <div className="resultados-simulacao__progresso"><span style={{ width: `${progress}%` }} /></div>
+          <small>{progress}% estimado</small>
+        </div>
+      ) : null}
 
       <div className="botoes-clinicos" style={{ marginTop: '8px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
         <button

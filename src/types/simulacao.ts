@@ -28,6 +28,12 @@ export type SimulationTreatment = {
   personalizacao: string;
   impactoResposta: number;
   impactoRisco: number;
+  orr?: number | null;
+  pfsMeses?: number | null;
+  osMeses?: number | null;
+  toxicidadeBase?: number | null;
+  orgaosRisco?: string[];
+  monitoramento?: string[];
   tempoEfeito: string;
   warnings?: string[];
   agents?: Array<Record<string, unknown>>;
@@ -45,6 +51,24 @@ export type SimulationSummary = {
   toxicidade: number;
   beneficio: number;
   tumor90d: number[];
+  tumor90dValores?: Array<{
+    label: string;
+    volume: number | null;
+    deltaPercent: number | null;
+    color: 'verde' | 'amarelo' | 'laranja' | 'vermelho';
+  }>;
+  comparativo90d?: {
+    semTratamento90d: number | null;
+    comTratamento90d: number | null;
+    ganhoCm3: number | null;
+    variacaoSemTratamento: number | null;
+    variacaoComTratamento: number | null;
+  };
+  orrLiteratura?: number | null;
+  pfsMedianoMeses?: number | null;
+  osMedianoMeses?: number | null;
+  orgaosRisco?: string[];
+  monitoramento?: string[];
   narrativaIa?: string;
   confiancaModelo?: string;
   parametrosEstimados?: string[];

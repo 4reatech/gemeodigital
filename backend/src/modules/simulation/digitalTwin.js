@@ -116,8 +116,13 @@ export async function listAvailableSimulationTreatments(doctorId, patientId) {
 
 export function buildSimulationPayloadForAi(twin, simulationRow = null) {
   const envelope = asArray(simulationRow?.trajectory_data);
+  const baselineEnvelope = asArray(simulationRow?.baseline_trajectory_data);
   const first = envelope[0] || null;
   const last = envelope[envelope.length - 1] || null;
+  const p30 = trajectoryPointAt(envelope, 30);
+  const p60 = trajectoryPointAt(envelope, 60);
+  const p90 = trajectoryPointAt(envelope, 90);
+  const baselineP90 = trajectoryPointAt(baselineEnvelope, 90);
   return {
     perfil: {
       tipo_cancer: twin.clinicalProfile.cancerGroup,
@@ -130,7 +135,16 @@ export function buildSimulationPayloadForAi(twin, simulationRow = null) {
     metrics: twin.metrics,
     confidence: twin.confidence,
     treatmentProjection: {
-      selected: twin.treatmentProjection.selected.map((item) => ({ code: item.code, name: item.name, mechanism: item.mechanism })),
+      selected: twin.treatmentProjection.selected.map((item) => ({
+        code: item.code,
+        name: item.name,
+        mechanism: item.mechanism,
+        classe: item.category,
+        ORR_literatura: item.orr ?? null,
+        PFS_mediano_literatura: item.pfsMonths ?? null,
+        OS_mediano_literatura: item.osMonths ?? null,
+        risco_toxicidade_base: item.toxicityBase ?? null
+      })),
       bliss: twin.treatmentProjection.bliss,
       stc: twin.treatmentProjection.stc,
       parameter_effects: twin.treatmentProjection.parameterEffects
@@ -138,12 +152,23 @@ export function buildSimulationPayloadForAi(twin, simulationRow = null) {
     trajectory: {
       horizon_days: simulationRow?.horizon_days || null,
       start_volume_p50: first?.c_p50 ?? null,
+      volume_30d_p50: p30?.c_p50 ?? null,
+      volume_60d_p50: p60?.c_p50 ?? null,
+      volume_90d_p50: p90?.c_p50 ?? null,
+      baseline_volume_90d_p50: baselineP90?.c_p50 ?? null,
       final_volume_p50: last?.c_p50 ?? null,
       final_volume_p10: last?.c_p10 ?? null,
       final_volume_p90: last?.c_p90 ?? null
     },
     activeAlerts: twin.activeAlerts
   };
+}
+
+function trajectoryPointAt(points, days) {
+  if (!points.length) return null;
+  return points.reduce((closest, point) => (
+    Math.abs(Number(point.t) - days) < Math.abs(Number(closest.t) - days) ? point : closest
+  ), points[0]);
 }
 
 function buildEvidence(documents, exams) {
@@ -297,13 +322,28 @@ function buildClinicalProfile(patient, evidence, evidenceText) {
 }
 
 function markerFromEvidence(evidence, keys, markerName) {
-  const rows = evidence
+  let rows = evidence
     .filter((item) => keys.includes(item.key) || keys.some((key) => item.key.includes(key)))
     .sort((a, b) => dateMs(b.date) - dateMs(a.date));
 
+  if (!rows.length && markerName === "kras_g12c") {
+    rows = evidence
+      .filter((item) => item.key === "kras" && /g12c/i.test(`${item.name} ${item.valueText}`))
+      .sort((a, b) => dateMs(b.date) - dateMs(a.date));
+  }
+
+  if (!rows.length && markerName === "braf_v600") {
+    rows = evidence
+      .filter((item) => item.key === "braf" && /v600/i.test(`${item.name} ${item.valueText}`))
+      .sort((a, b) => dateMs(b.date) - dateMs(a.date));
+  }
+
   if (!rows.length) return { available: false, status: "unknown", numeric: null, source: null };
   const latest = rows[0];
-  let status = latest.status || statusFromText(`${latest.name} ${latest.valueText}`);
+  const rawStatus = normalizeText(latest.status);
+  let status = rawStatus && !["normal", "identificado", "identified"].includes(rawStatus)
+    ? statusFromText(`${latest.status} ${latest.name} ${latest.valueText}`)
+    : statusFromText(`${latest.name} ${latest.valueText}`);
   if (markerName === "pd_l1" && Number.isFinite(latest.numeric)) status = latest.numeric >= 1 ? "positive" : "negative";
   if (markerName === "kras_g12c" && /g12c/i.test(`${latest.name} ${latest.valueText}`)) status = status === "negative" ? "negative" : "positive";
   if (markerName === "braf_v600" && /v600/i.test(`${latest.name} ${latest.valueText}`)) status = status === "negative" ? "negative" : "positive";
@@ -607,8 +647,19 @@ function summarizeEvidence(evidence, documents, exams) {
 function chooseGrowthRate(rKi67, rReal, fallback) {
   if (rReal && rKi67) {
     const diff = Math.abs(rReal.value - rKi67.value) / Math.max(0.0001, rKi67.value);
-    if (diff > 0.4) return { ...rReal, note: `r_real diverge do Ki-67 em ${(diff * 100).toFixed(0)}%; imagem usada como fonte primaria.` };
+    if (diff > 0.4) {
+      return {
+        ...rKi67,
+        note: `r_real por imagem diverge do Ki-67 em ${(diff * 100).toFixed(0)}%; imagem marcada para revisao e Ki-67 usado por seguranca clinica.`
+      };
+    }
     return { ...rReal, note: "r_real por imagem disponivel e compativel com Ki-67." };
+  }
+  if (rReal && rReal.value > 0.2) {
+    return {
+      ...fallback,
+      note: `r_real por imagem (${rReal.value.toFixed(3)}/dia) excede limite fisiologico de triagem; parametro populacional usado ate revisao da medida.`
+    };
   }
   if (rReal) return rReal;
   if (rKi67) return rKi67;
@@ -882,7 +933,11 @@ function valueToText(value) {
 function numberFrom(value) {
   if (value == null || value === "") return null;
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  const text = String(value).replace(/\./g, "").replace(",", ".");
+  let text = String(value).trim();
+  const hasComma = text.includes(",");
+  const hasDot = text.includes(".");
+  if (hasComma && hasDot) text = text.replace(/\./g, "").replace(",", ".");
+  else if (hasComma) text = text.replace(",", ".");
   const match = text.match(/-?\d+(?:\.\d+)?/);
   if (!match) return null;
   const parsed = Number(match[0]);

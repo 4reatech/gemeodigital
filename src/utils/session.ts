@@ -12,6 +12,15 @@ export function getAccessToken() {
   return localStorage.getItem('gemeo_access_token');
 }
 
+export function getRefreshToken() {
+  return localStorage.getItem('gemeo_refresh_token');
+}
+
+export function setAuthTokens(tokens: { accessToken: string; refreshToken: string }) {
+  localStorage.setItem('gemeo_access_token', tokens.accessToken);
+  localStorage.setItem('gemeo_refresh_token', tokens.refreshToken);
+}
+
 export function getUsuarioSessao(): UsuarioSessao | null {
   try {
     const bruto = localStorage.getItem('gemeo_user');

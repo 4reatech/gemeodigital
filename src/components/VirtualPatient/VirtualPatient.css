@@ -179,6 +179,14 @@
   color: var(--color-primary);
 }
 
+.paciente-virtual__mensagem-simulacao {
+  margin: 2px 0 0;
+  color: #6b7280;
+  font-size: 0.72rem;
+  font-weight: 850;
+  text-align: center;
+}
+
 .boneco-virtual__rodape-acoes {
   flex-shrink: 0;
   display: flex;

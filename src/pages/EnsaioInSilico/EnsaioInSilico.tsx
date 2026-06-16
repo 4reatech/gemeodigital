@@ -52,7 +52,7 @@ function getRiskByToxicity(toxicidade: number): TreatmentRisk {
 }
 
 /* Detecta o perfil oncológico do paciente a partir do texto
-   do diagnóstico e do protocolo registrados no mock.
+   do diagnóstico e do protocolo registrados no backend.
    Retorno possível: 'cpnpc' | 'melanoma' | 'renal' | 'todos'
    O perfil é usado para:
    - filtrar quais tratamentos aparecem na biblioteca lateral
@@ -111,7 +111,92 @@ function trajectoryPointAt(points: Array<Record<string, number>>, days: number) 
   ), points[0]);
 }
 
-/* Filtra a lista global de tratamentos mock para mostrar apenas
+function projectionColor(deltaPercent: number | null): 'verde' | 'amarelo' | 'laranja' | 'vermelho' {
+  if (deltaPercent == null) return 'laranja';
+  if (deltaPercent <= -30) return 'verde';
+  if (deltaPercent < 0) return 'amarelo';
+  if (deltaPercent === 0) return 'laranja';
+  return 'vermelho';
+}
+
+function averageNumber(values: Array<number | null | undefined>) {
+  const valid = values.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
+  if (!valid.length) return null;
+  return Math.round(valid.reduce((sum, value) => sum + value, 0) / valid.length);
+}
+
+function treatmentSearchText(treatments: SimulationTreatment[]) {
+  return treatments
+    .map((item) => `${item.id} ${item.nome} ${item.descricao} ${item.indicacao} ${(item.biomarcadores || []).join(' ')}`)
+    .join(' ')
+    .toLowerCase();
+}
+
+function markerStatus(digitalTwin: DigitalTwinApi | null, used: Record<string, unknown>, key: string) {
+  const usedMarkers = asRecord(asRecord(used.clinicalProfile).markers);
+  return String(digitalTwin?.clinicalProfile.markers?.[key]?.status || asRecord(usedMarkers[key]).status || '').toLowerCase();
+}
+
+function markerNumeric(digitalTwin: DigitalTwinApi | null, used: Record<string, unknown>, key: string) {
+  const usedMarkers = asRecord(asRecord(used.clinicalProfile).markers);
+  return asNumber(digitalTwin?.clinicalProfile.markers?.[key]?.numeric ?? asRecord(usedMarkers[key]).numeric);
+}
+
+function calculateAdjustedClinicalBenefit(
+  orrLiteratura: number | null,
+  projectedDrop: number,
+  treatments: SimulationTreatment[],
+  paciente: Paciente,
+  digitalTwin: DigitalTwinApi | null,
+  used: Record<string, unknown>,
+) {
+  const base = orrLiteratura ?? averageNumber(treatments.map((item) => item.impactoResposta)) ?? projectedDrop;
+  const text = treatmentSearchText(treatments);
+  const metrics = asRecord(used.metrics);
+  const clinicalParameters = asRecord(used.clinicalParameters);
+  let multiplier = 1;
+
+  const pdL1 = markerNumeric(digitalTwin, used, 'pd_l1');
+  const nlr = asNumber(asRecord(metrics.nlr).value);
+  const r = asNumber(asRecord(clinicalParameters.r).value);
+  const linha = `${paciente.linhaTratamento || ''} ${paciente.protocolo || ''}`.toLowerCase();
+
+  if (/anti-pd|pembro|nivol|atezo|durval|ipilimum|imunoterapia/.test(text)) {
+    if (pdL1 != null && pdL1 >= 50) multiplier *= 1.35;
+    else if (pdL1 != null && pdL1 >= 1) multiplier *= 1.1;
+  }
+  if (/egfr|osimertinibe/.test(text) && markerStatus(digitalTwin, used, 'egfr') === 'positive') multiplier *= 1.2;
+  if (/braf|mek|dabraf|trametinibe/.test(text) && markerStatus(digitalTwin, used, 'braf_v600') === 'positive') multiplier *= 1.15;
+  if (/msi|dmmr|pembro|nivol|dostarlimabe/.test(text) && markerStatus(digitalTwin, used, 'msi') === 'positive') multiplier *= 1.4;
+  if (/kras g12c|sotorasibe|adagrasibe/.test(text) && markerStatus(digitalTwin, used, 'kras_g12c') === 'positive') multiplier *= 1.1;
+
+  if (paciente.ecog >= 2) multiplier *= 0.8;
+  if (/\b3l\b|3l\+|terceira|3ª|3a/.test(linha)) multiplier *= 0.7;
+  if (r != null && r > 0.06) multiplier *= 0.85;
+  if (nlr != null && nlr > 5) multiplier *= 0.8;
+
+  return clamp(Math.round(base * multiplier), 0, 95);
+}
+
+function treatmentConflictReason(current: SimulationTreatment[], next: SimulationTreatment) {
+  const groupOf = (item: SimulationTreatment) => {
+    const text = treatmentSearchText([item]);
+    if (/sotorasibe|adagrasibe|kras g12c/.test(text)) return 'kras_g12c';
+    if (/pembro|nivolumabe|atezolizumabe|durvalumabe|anti-pd-1|anti-pd-l1/.test(text) && !/ipilimumabe|ctla/.test(text)) return 'pd1_pdl1';
+    if (/osimertinibe|erlotinibe|gefitinibe|afatinibe|egfr/.test(text)) return 'egfr_tki';
+    if (/alectinibe|lorlatinibe|brigatinibe|crizotinibe|alk/.test(text)) return 'alk_tki';
+    return null;
+  };
+  const nextGroup = groupOf(next);
+  if (!nextGroup) return '';
+  const conflict = current.find((item) => groupOf(item) === nextGroup);
+  if (!conflict) return '';
+  if (nextGroup === 'pd1_pdl1') return `${next.nome} e ${conflict.nome} sao alternativas de checkpoint PD-1/PD-L1; escolha apenas uma ou use um protocolo combinado ja cadastrado.`;
+  if (nextGroup === 'kras_g12c') return `${next.nome} e ${conflict.nome} sao alternativas KRAS G12C; simule uma por vez.`;
+  return `${next.nome} e ${conflict.nome} pertencem ao mesmo grupo terapeutico; simule uma alternativa por vez.`;
+}
+
+/* Monta o resumo visual a partir da simulacao real salva no backend.
    os relevantes ao perfil tumoral do paciente atual.
    Tratamentos com perfis: ['todos'] sempre aparecem (ex: corticoide, fisioterapia).
    Usada com useMemo para não reprocessar a cada render. */
@@ -147,6 +232,35 @@ function buildSummary(
   digitalTwin: DigitalTwinApi | null,
   latestSimulation: SimulationTrajectoryApi | null,
 ): SimulationSummary {
+  if (!appliedTreatments.length) {
+    return {
+      previsao: 'Nenhuma trajetoria real salva ainda. Execute a simulacao para calcular o gemeo digital a partir dos exames carregados.',
+      perfilTumoral,
+      risco: 'baixo',
+      chanceResposta: 0,
+      interacao: 'Baixa',
+      tempoEfeito: 'Aguardando protocolo',
+      alerta: 'Risco dentro da zona segura antes da simulacao.',
+      recomendacao: 'Selecione um tratamento disponivel para o perfil real do paciente e execute a simulacao.',
+      toxicidade: 0,
+      beneficio: 0,
+      tumor90d: [0, 0, 0, 0],
+      tumor90dValores: ['Hoje', '30d', '60d', '90d'].map((label) => ({ label, volume: null, deltaPercent: null, color: 'laranja' })),
+      comparativo90d: {
+        semTratamento90d: null,
+        comTratamento90d: null,
+        ganhoCm3: null,
+        variacaoSemTratamento: null,
+        variacaoComTratamento: null,
+      },
+      orrLiteratura: null,
+      pfsMedianoMeses: null,
+      osMedianoMeses: null,
+      orgaosRisco: [],
+      monitoramento: [],
+    };
+  }
+
   const used = asRecord(latestSimulation?.parameters_used);
   const projection = asRecord(used.treatmentProjection);
   const confidence = asRecord(used.confidence || digitalTwin?.confidence);
@@ -155,16 +269,37 @@ function buildSummary(
   const bliss = asRecord(projection.bliss);
   const stc = asNumber(projection.stc);
   const points = latestSimulation?.trajectory_data ?? [];
+  const baselinePoints = Array.isArray(used.baselineTrajectoryData)
+    ? used.baselineTrajectoryData as Array<Record<string, number>>
+    : [];
   const first = points[0];
   const p30 = trajectoryPointAt(points, 30);
   const p60 = trajectoryPointAt(points, 60);
   const p90 = trajectoryPointAt(points, 90);
+  const baseP90 = trajectoryPointAt(baselinePoints, 90);
   const baseVolume = asNumber(first?.c_p50);
   const finalVolume = asNumber(p90?.c_p50 ?? points.at(-1)?.c_p50);
+  const baselineBaseVolume = asNumber((baselinePoints[0] ?? first)?.c_p50);
+  const baselineFinalVolume = asNumber(baseP90?.c_p50 ?? baselinePoints.at(-1)?.c_p50);
   const tumor90d = [first, p30, p60, p90].map((point) => {
     const value = asNumber(point?.c_p50);
     if (!baseVolume || value == null) return 0;
     return clamp(Math.round((value / baseVolume) * 100), 2, 100);
+  });
+  const tumor90dValores = [
+    { label: 'Hoje', point: first },
+    { label: '30d', point: p30 },
+    { label: '60d', point: p60 },
+    { label: '90d', point: p90 },
+  ].map(({ label, point }) => {
+    const volume = asNumber(point?.c_p50);
+    const deltaPercent = baseVolume && volume != null ? Math.round((volume / baseVolume - 1) * 100) : null;
+    return {
+      label,
+      volume: volume == null ? null : Number(volume.toFixed(2)),
+      deltaPercent,
+      color: projectionColor(deltaPercent),
+    };
   });
   const projectedDrop = baseVolume && finalVolume != null
     ? clamp(Math.round((1 - finalVolume / baseVolume) * 100), 0, 94)
@@ -182,6 +317,18 @@ function buildSummary(
   const realChanceResposta = appliedTreatments.length ? projectedDrop : 0;
   const parametrosEstimados = asStringArray(confidence.estimatedParameters);
   const parametrosIndividualizados = asStringArray(confidence.individualizedParameters);
+  const orrLiteratura = averageNumber(appliedTreatments.map((item) => item.orr ?? null));
+  const pfsMedianoMeses = averageNumber(appliedTreatments.map((item) => item.pfsMeses ?? null));
+  const osMedianoMeses = averageNumber(appliedTreatments.map((item) => item.osMeses ?? null));
+  const clinicalBenefit = calculateAdjustedClinicalBenefit(orrLiteratura, realChanceResposta, appliedTreatments, paciente, digitalTwin, used);
+  const orgaosRisco = Array.from(new Set(appliedTreatments.flatMap((item) => item.orgaosRisco || []))).slice(0, 6);
+  const monitoramento = Array.from(new Set(appliedTreatments.flatMap((item) => item.monitoramento || []))).slice(0, 6);
+  const variacaoSemTratamento = baselineBaseVolume && baselineFinalVolume != null
+    ? Math.round((baselineFinalVolume / baselineBaseVolume - 1) * 100)
+    : null;
+  const variacaoComTratamento = baseVolume && finalVolume != null
+    ? Math.round((finalVolume / baseVolume - 1) * 100)
+    : null;
 
   if (Date.now() >= 0) return {
     previsao:
@@ -205,8 +352,21 @@ function buildSummary(
         ? 'Considerar reavaliar exames seriados e confirmar tendencia clinica antes de registrar decisao terapeutica.'
         : 'Selecione um tratamento disponivel para o perfil real do paciente e execute a simulacao.',
     toxicidade: realToxicidade,
-    beneficio: realChanceResposta,
+    beneficio: clinicalBenefit,
     tumor90d,
+    tumor90dValores,
+    comparativo90d: {
+      semTratamento90d: baselineFinalVolume == null ? null : Number(baselineFinalVolume.toFixed(2)),
+      comTratamento90d: finalVolume == null ? null : Number(finalVolume.toFixed(2)),
+      ganhoCm3: baselineFinalVolume != null && finalVolume != null ? Number((baselineFinalVolume - finalVolume).toFixed(2)) : null,
+      variacaoSemTratamento,
+      variacaoComTratamento,
+    },
+    orrLiteratura,
+    pfsMedianoMeses,
+    osMedianoMeses,
+    orgaosRisco,
+    monitoramento,
     narrativaIa: String(aiNarrative.text || ''),
     confiancaModelo: String(confidence.zone || digitalTwin?.confidence.zone || ''),
     parametrosEstimados,
@@ -531,11 +691,24 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
   }, [paciente.id, setAppliedTreatments]);
 
   const appliedIds = appliedTreatments.map((item) => item.id);
+  const codigosSimulados = useMemo(() => {
+    const used = asRecord(latestSimulation?.parameters_used);
+    const projection = asRecord(used.treatmentProjection);
+    const selected = Array.isArray(projection.selected) ? projection.selected : [];
+    return selected
+      .map((item) => String(asRecord(item).code || asRecord(item).id || ''))
+      .filter(Boolean)
+      .sort();
+  }, [latestSimulation]);
+  const simulacaoPendente = appliedIds.length > 0 && appliedIds.slice().sort().join('|') !== codigosSimulados.join('|');
 
   const summary = useMemo(
     () => buildSummary(appliedTreatments, paciente, perfilTumoral, digitalTwin, latestSimulation),
     [appliedTreatments, paciente, perfilTumoral, digitalTwin, latestSimulation],
   );
+  const ultimaSimulacaoSalvaEm = latestSimulation?.created_at
+    ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(latestSimulation.created_at))
+    : null;
 
   const relatorioPerfilTumoral = {
     cpnpc: {
@@ -572,6 +745,14 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
 
   const dadosRelatorio: DadosRelatorio = useMemo(() => {
     const relatorio = relatorioPerfilTumoral[summary.perfilTumoral as keyof typeof relatorioPerfilTumoral] || relatorioPerfilTumoral.todos;
+    const razaoBeneficioRisco = summary.toxicidade > 0 ? Number((summary.beneficio / summary.toxicidade).toFixed(2)) : null;
+    const janelaTerapeutica = razaoBeneficioRisco == null
+      ? 'Aguardando simulação.'
+      : razaoBeneficioRisco > 1.2
+        ? `Razão ${razaoBeneficioRisco}: benefício claramente favorável.`
+        : razaoBeneficioRisco >= 0.8
+          ? `Razão ${razaoBeneficioRisco}: equilíbrio incerto, com monitoramento rigoroso necessário.`
+          : `Razão ${razaoBeneficioRisco}: risco supera benefício estimado; considerar alternativa.`;
     const dataAtual = new Date().toLocaleString('pt-BR', {
       day: '2-digit',
       month: '2-digit',
@@ -642,10 +823,31 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
         condutaImediata: summary.recomendacao,
         notaDivergencia: 'Se houver divergência entre imagem e estabilidade clínica, o relatório recomenda considerar reavaliação seriada e confirmação de progressão antes de suspender uma terapia potencialmente eficaz, especialmente em contexto de imunoterapia.',
       },
-      limitesModelo: 'Este relatório é uma simulação de interface para apoio visual. Não substitui julgamento médico, revisão por equipe assistencial, protocolos institucionais, bula, diretrizes locais ou avaliação individual completa. A exportação em PDF serve para análise e discussão do caso.',
+      simulacaoClinica: {
+        modelo: 'EDO (Lotka-Volterra modificado) + Filtro de Kalman Estendido + Monte Carlo (1.000 trajetórias)',
+        confiancaModelo: summary.confiancaModelo,
+        parametrosIndividualizados: summary.parametrosIndividualizados || [],
+        parametrosEstimados: summary.parametrosEstimados || [],
+        beneficio: summary.beneficio,
+        toxicidade: summary.toxicidade,
+        orrLiteratura: summary.orrLiteratura,
+        pfsMedianoMeses: summary.pfsMedianoMeses,
+        osMedianoMeses: summary.osMedianoMeses,
+        janelaTerapeutica,
+        projecao90d: summary.tumor90dValores?.map((item) => ({
+          label: item.label,
+          volume: item.volume,
+          deltaPercent: item.deltaPercent,
+        })) || [],
+        comparativo90d: summary.comparativo90d,
+        orgaosRisco: summary.orgaosRisco || [],
+        monitoramento: summary.monitoramento || [],
+        narrativaClinica: summary.narrativaIa || summary.previsao,
+      },
+      limitesModelo: 'Este relatório é uma simulação computacional de apoio à decisão. Não substitui julgamento médico, revisão por equipe assistencial, protocolos institucionais, bula, diretrizes locais ou avaliação individual completa. Todas as interpretações devem ser validadas pelo oncologista responsável antes de qualquer decisão terapêutica.',
       paginaAtual: 1,
-      totalPaginas: 3,
-      baseConceitual: 'Base conceitual: NCI PDQ para CPNPC, melanoma e carcinoma renal; critério iRECIST para progressão não confirmada em imunoterapia.',
+      totalPaginas: 7,
+      baseConceitual: 'Motor: EDO + Filtro de Kalman Estendido + Monte Carlo. Linguagem de apoio à decisão, sem substituir avaliação clínica.',
     };
   }, [paciente, summary, appliedTreatments]);
 
@@ -685,10 +887,16 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
       setMessage(`${treatment.nome} já está aplicado nesta simulação.`);
       return;
     }
+    const conflict = treatmentConflictReason(appliedTreatments, treatment);
+    if (conflict) {
+      setErroSimulacao(conflict);
+      setMessage(conflict);
+      return;
+    }
+    setErroSimulacao('');
     const next = [...appliedTreatments, treatment];
     setAppliedTreatments(next);
-    void executarSimulacaoReal(next, `${treatment.nome} aplicado ao gemeo digital. Resultados recalculados no backend.`);
-    setMessage(`${treatment.nome} aplicado ao gêmeo digital. Resultados recalculados.`);
+    setMessage(`${next.length} tratamento(s) prontos para simulacao. Clique em Executar e salvar simulacao para calcular EDO, Monte Carlo e Llama.`);
   }
 
   /* Captura o evento de soltar (drop) sobre o boneco.
@@ -706,13 +914,8 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
      antes de atualizar a mensagem. O buildSummary já é reativo, então
      o recálculo visual é apenas estético. */
   function handleRecalculate() {
-    void executarSimulacaoReal(appliedTreatments, 'Nova simulacao executada e salva no backend.');
-    return;
-    setRecalculating(true);
-    window.setTimeout(() => {
-      setRecalculating(false);
-      setMessage('Nova simulação executada com os tratamentos aplicados.');
-    }, 520);
+    if (!appliedTreatments.length || recalculating) return;
+    void executarSimulacaoReal(appliedTreatments, 'Simulacao executada e salva no backend com narrativa Llama local.');
   }
 
   /* Remove um tratamento individual da simulação pelo ID.
@@ -721,24 +924,9 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
     const itemRemovido = appliedTreatments.find((item) => item.id === idToRemove);
     const next = appliedTreatments.filter((item) => item.id !== idToRemove);
     setAppliedTreatments(next);
-    void executarSimulacaoReal(next, itemRemovido ? `${itemRemovido.nome} removido. Gemeo digital recalculado no backend.` : 'Tratamento removido.');
-    const removed = itemRemovido ?? {
-      id: idToRemove,
-      nome: 'Tratamento',
-      categoria: 'Tratamento',
-      descricao: '',
-      indicacao: '',
-      risco: 'baixo',
-      icone: 'T',
-      perfis: ['todos'],
-      biomarcadores: [],
-      personalizacao: '',
-      impactoResposta: 0,
-      impactoRisco: 0,
-      tempoEfeito: '',
-    } satisfies SimulationTreatment;
-    return;
-    setMessage(removed ? `${removed.nome} removido da simulação.` : 'Tratamento removido.');
+    setMessage(itemRemovido
+      ? `${itemRemovido.nome} removido. Execute a simulacao para recalcular o protocolo atualizado.`
+      : 'Tratamento removido. Execute a simulacao para recalcular.');
   }
 
   return (
@@ -762,6 +950,8 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
               temTratamentos={temTratamentos}
               recalculando={recalculating}
               relatorioVisivel={relatorioVisivel}
+              simulacaoPendente={simulacaoPendente}
+              ultimaSimulacaoSalvaEm={ultimaSimulacaoSalvaEm}
               onRecalculate={handleRecalculate}
               onAlternarRelatorio={() => setRelatorioVisivel((atual) => !atual)}
               onExportarPdf={handleExportarPDF}
@@ -773,6 +963,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
             appliedTreatments={appliedTreatments}
             isDragOver={isDragOver}
             message={message}
+            pending={simulacaoPendente}
             onDragOver={(event) => {
               event.preventDefault();
               setIsDragOver(true);
@@ -782,8 +973,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
             onRemove={removeTreatment}
             onClear={() => {
               setAppliedTreatments([]);
-              void executarSimulacaoReal([], 'Simulacao limpa e recalculada no backend.');
-              setMessage('Simulação limpa. Arraste novos tratamentos para recomeçar.');
+              setMessage('Simulacao limpa. Arraste novos tratamentos para recomecar.');
             }}
           />
 
@@ -796,6 +986,8 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
             onExportarPDF={handleExportarPDF}
             modalClinico={modalClinico}
             setModalClinico={setModalClinico}
+            processing={recalculating}
+            simulationPending={simulacaoPendente}
           />
         </section>
 

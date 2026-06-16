@@ -18,6 +18,29 @@ export interface DadosRelatorio {
   seguranca: { nivelInteracao: string; descricaoInteracao: string; alertaMonitoramento: string; resumoToxicidade: string; };
   biomarcadores: { itens: string[]; raciocinoEspecifico: string; alertaProgressao: string; leituraModelo: string; };
   recomendacao: { condutaImediata: string; notaDivergencia: string; };
+  simulacaoClinica?: {
+    modelo: string;
+    confiancaModelo?: string;
+    parametrosIndividualizados: string[];
+    parametrosEstimados: string[];
+    beneficio: number;
+    toxicidade: number;
+    orrLiteratura?: number | null;
+    pfsMedianoMeses?: number | null;
+    osMedianoMeses?: number | null;
+    janelaTerapeutica: string;
+    projecao90d: Array<{ label: string; volume: number | null; deltaPercent: number | null; }>;
+    comparativo90d?: {
+      semTratamento90d: number | null;
+      comTratamento90d: number | null;
+      ganhoCm3: number | null;
+      variacaoSemTratamento: number | null;
+      variacaoComTratamento: number | null;
+    };
+    orgaosRisco: string[];
+    monitoramento: string[];
+    narrativaClinica?: string;
+  };
   limitesModelo: string;
   paginaAtual: number;
   totalPaginas: number;

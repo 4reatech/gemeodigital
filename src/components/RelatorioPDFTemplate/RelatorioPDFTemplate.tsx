@@ -300,6 +300,102 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
           <p style={estiloParagrafo}>{dados.biomarcadores.leituraModelo || '—'}</p>
         </div>
 
+        {dados.simulacaoClinica && (
+          <>
+            <div data-pdf-section="tratamento-simulado" style={estiloSecao}>
+              <h2 style={estiloTituloSecao}>Análise do Tratamento Simulado</h2>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '14px' }}>
+                <div style={{ padding: '14px', backgroundColor: '#f0f4f8', border: '1px solid #d0d7e2', borderRadius: '6px' }}>
+                  <p style={estiloLabel}>Benefício esperado ajustado</p>
+                  <p style={{ ...estiloValor, color: '#1f8f4d', fontSize: '22px' }}>{dados.simulacaoClinica.beneficio}%</p>
+                </div>
+                <div style={{ padding: '14px', backgroundColor: '#f0f4f8', border: '1px solid #d0d7e2', borderRadius: '6px' }}>
+                  <p style={estiloLabel}>Risco de toxicidade</p>
+                  <p style={{ ...estiloValor, color: getCorRisco(dados.simulacaoClinica.toxicidade >= 68 ? 'alto' : dados.simulacaoClinica.toxicidade >= 38 ? 'medio' : 'baixo'), fontSize: '22px' }}>{dados.simulacaoClinica.toxicidade}%</p>
+                </div>
+                <div style={{ padding: '14px', backgroundColor: '#f0f4f8', border: '1px solid #d0d7e2', borderRadius: '6px' }}>
+                  <p style={estiloLabel}>Confiança do modelo</p>
+                  <p style={estiloValor}>{dados.simulacaoClinica.confiancaModelo || 'Parcial'}</p>
+                </div>
+              </div>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', marginBottom: '14px' }}>
+                <tbody>
+                  <tr>
+                    <td style={{ padding: '10px', border: '1px solid #d0d7e2', fontWeight: 'bold' }}>ORR literatura</td>
+                    <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{dados.simulacaoClinica.orrLiteratura != null ? `${dados.simulacaoClinica.orrLiteratura}%` : 'Não disponível'}</td>
+                    <td style={{ padding: '10px', border: '1px solid #d0d7e2', fontWeight: 'bold' }}>PFS mediano</td>
+                    <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{dados.simulacaoClinica.pfsMedianoMeses != null ? `${dados.simulacaoClinica.pfsMedianoMeses} meses` : 'Não disponível'}</td>
+                  </tr>
+                  <tr>
+                    <td style={{ padding: '10px', border: '1px solid #d0d7e2', fontWeight: 'bold' }}>OS referência</td>
+                    <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{dados.simulacaoClinica.osMedianoMeses != null ? `${dados.simulacaoClinica.osMedianoMeses} meses` : 'Não disponível'}</td>
+                    <td style={{ padding: '10px', border: '1px solid #d0d7e2', fontWeight: 'bold' }}>Janela terapêutica</td>
+                    <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{dados.simulacaoClinica.janelaTerapeutica}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p style={estiloParagrafo}><strong>Modelo utilizado:</strong> {dados.simulacaoClinica.modelo}</p>
+              <p style={estiloParagrafo}><strong>Parâmetros individualizados:</strong> {dados.simulacaoClinica.parametrosIndividualizados.length ? dados.simulacaoClinica.parametrosIndividualizados.join(', ') : 'Nenhum parâmetro individualizado informado.'}</p>
+              <p style={estiloParagrafo}><strong>Parâmetros estimados:</strong> {dados.simulacaoClinica.parametrosEstimados.length ? dados.simulacaoClinica.parametrosEstimados.join(', ') : 'Sem estimativas pendentes informadas.'}</p>
+            </div>
+
+            <div data-pdf-section="projecao-tumoral" style={estiloSecao}>
+              <h2 style={estiloTituloSecao}>Projeção Tumoral e Trajetória</h2>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', marginBottom: '14px' }}>
+                <thead>
+                  <tr style={{ backgroundColor: 'rgba(124, 29, 12, 1)', color: '#ffffff' }}>
+                    <th style={{ padding: '10px', border: '1px solid #d0d7e2', textAlign: 'left' }}>Marco</th>
+                    <th style={{ padding: '10px', border: '1px solid #d0d7e2', textAlign: 'left' }}>Volume p50</th>
+                    <th style={{ padding: '10px', border: '1px solid #d0d7e2', textAlign: 'left' }}>Variação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {dados.simulacaoClinica.projecao90d.map((item, i) => (
+                    <tr key={item.label} style={{ backgroundColor: i % 2 === 0 ? '#ffffff' : '#f8f9fb' }}>
+                      <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{item.label}</td>
+                      <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{item.volume != null ? `${item.volume} cm³` : '—'}</td>
+                      <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{item.deltaPercent != null ? `${item.deltaPercent > 0 ? '+' : ''}${item.deltaPercent}%` : '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {dados.simulacaoClinica.comparativo90d && (
+                <p style={estiloParagrafo}>
+                  <strong>Comparativo 90 dias:</strong>{' '}
+                  sem tratamento {dados.simulacaoClinica.comparativo90d.semTratamento90d ?? '—'} cm³
+                  {dados.simulacaoClinica.comparativo90d.variacaoSemTratamento != null ? ` (${dados.simulacaoClinica.comparativo90d.variacaoSemTratamento > 0 ? '+' : ''}${dados.simulacaoClinica.comparativo90d.variacaoSemTratamento}%)` : ''};
+                  {' '}com tratamento {dados.simulacaoClinica.comparativo90d.comTratamento90d ?? '—'} cm³
+                  {dados.simulacaoClinica.comparativo90d.variacaoComTratamento != null ? ` (${dados.simulacaoClinica.comparativo90d.variacaoComTratamento > 0 ? '+' : ''}${dados.simulacaoClinica.comparativo90d.variacaoComTratamento}%)` : ''}.
+                  {' '}Ganho projetado: {dados.simulacaoClinica.comparativo90d.ganhoCm3 ?? '—'} cm³.
+                </p>
+              )}
+            </div>
+
+            <div data-pdf-section="toxicidade-orgaos" style={estiloSecao}>
+              <h2 style={estiloTituloSecao}>Avaliação de Toxicidade por Órgão</h2>
+              <p style={estiloParagrafo}>
+                <strong>Órgãos/sistemas em risco:</strong>{' '}
+                {dados.simulacaoClinica.orgaosRisco.length ? dados.simulacaoClinica.orgaosRisco.join(', ') : 'Nenhum órgão crítico calculado.'}
+              </p>
+              <p style={estiloParagrafo}>
+                <strong>Monitoramento recomendado:</strong>{' '}
+                {dados.simulacaoClinica.monitoramento.length ? dados.simulacaoClinica.monitoramento.join(', ') : 'Monitoramento clínico e laboratorial conforme protocolo.'}
+              </p>
+              <p style={estiloParagrafo}>
+                A interpretação de toxicidade combina risco basal do protocolo, função renal/hepática disponível, número de agentes e interação farmacológica simulada. Os resultados indicam necessidade de revisão clínica, não ordem automática de conduta.
+              </p>
+            </div>
+
+            <div data-pdf-section="narrativa-ia" style={estiloSecao}>
+              <h2 style={estiloTituloSecao}>Interpretação Clínica Assistida por IA</h2>
+              <p style={estiloParagrafo}>{dados.simulacaoClinica.narrativaClinica || 'Narrativa clínica ainda não disponível.'}</p>
+              <p style={{ ...estiloParagrafo, fontSize: '11px', color: '#666', fontStyle: 'italic' }}>
+                Aviso: esta narrativa foi gerada ou complementada a partir dos cálculos do Gêmeo Digital. Não substitui avaliação clínica; o oncologista responsável deve validar todas as interpretações antes de decisão terapêutica.
+              </p>
+            </div>
+          </>
+        )}
+
         {/* SEÇÃO 8 — Recomendação Simulada */}
         <div data-pdf-section="recomendacao" style={{ 
           ...estiloSecao, 

@@ -17,7 +17,7 @@ export type ClinicalReview = {
   profile: CancerProfile;          /* perfil oncológico detectado */
   profileLabel: string;            /* rótulo legível do perfil */
   requiredData: string[];          /* dados necessários para simulação segura */
-  missingData: string[];           /* dados ausentes no mock atual */
+  missingData: string[];           /* dados ausentes nos dados atuais */
   safetyFlags: Array<{
     label: string;                 /* título do alerta */
     status: StatusPaciente;        /* criticidade: 'critico' | 'atencao' | 'estavel' */
@@ -35,10 +35,16 @@ export type ClinicalReview = {
    (as duas são independentes para não criar dependência circular). */
 export function getClinicalProfile(paciente: Paciente): CancerProfile {
   const text = `${paciente.diagnostico} ${paciente.protocolo}`.toLowerCase();
+  if (text.includes('pancre')) return 'pancreas';
+  if (text.includes('colorretal') || text.includes('colon') || text.includes('reto')) return 'colorretal';
+  if (text.includes('mama')) return 'mama';
+  if (text.includes('gastr')) return 'gastrico';
+  if (text.includes('prostata')) return 'prostata';
   if (text.includes('melanoma')) return 'melanoma';
   if (text.includes('renal')) return 'renal';
-  if (text.includes('cpnpc') || text.includes('pulmonar') || text.includes('nsclc')) return 'cpnpc';
-  return 'todos';
+  if (text.includes('cpnpc')) return 'cpnpc';
+  if (text.includes('pulmonar') || text.includes('pulmao') || text.includes('nsclc')) return 'pulmao';
+  return 'outro';
 }
 
 /* Converte o CancerProfile interno em texto legível para exibição. */
@@ -97,7 +103,7 @@ function getRequiredData(profile: CancerProfile) {
   return byProfile[profile];
 }
 
-/* Compara os dados disponíveis no mock com os dados obrigatórios
+/* Compara os dados disponíveis com os dados obrigatórios
    e retorna uma lista de pendências.
    Exibida no ClinicalReviewPanel como "dados faltando". */
 function getMissingData(paciente: Paciente, profile: CancerProfile) {
@@ -115,9 +121,8 @@ function getMissingData(paciente: Paciente, profile: CancerProfile) {
   if (profile === 'cpnpc' && !paciente.documentos.some((doc) => doc.nome.toLowerCase().includes('ct')))
     missing.push('Perfil molecular/ctDNA nao anexado');
 
-  /* Para melanoma: BRAF V600 nunca está no mock (simulado como ausente) */
   if (profile === 'melanoma')
-    missing.push('BRAF V600 nao registrado no mock atual');
+    missing.push('BRAF V600 nao registrado nos dados atuais');
 
   /* Para carcinoma renal: creatinina ausente */
   if (profile === 'renal' && !hasMetric(paciente, 'Creatinina'))
@@ -166,7 +171,7 @@ function getSafetyFlags(paciente: Paciente) {
   /* Se nenhum alerta foi gerado, adiciona um flag positivo */
   if (!flags.length) {
     flags.push({
-      label: 'Sem alerta critico no mock',
+      label: 'Sem alerta critico nos dados atuais',
       status: 'estavel',
       detail: 'Manter revisao de sintomas, exames e protocolo institucional.',
     });
