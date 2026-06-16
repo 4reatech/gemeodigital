@@ -1,29 +1,23 @@
-import { env } from "../../config/env.js";
 import logger from "../../config/logger.js";
+import { env } from "../../config/env.js";
 
-const CURRENT_SYSTEM_PROMPT = `Voce e um oncologista clinico especialista em biologia matematica de tumores.
-Receba os dados calculados do Gemeo Digital de um paciente e gere uma interpretacao clinica em portugues, em linguagem medica direta, sem jargao matematico. Maximo de 200 palavras. Inclua:
-1) O que os dados revelam sobre o estado atual do paciente
-2) A tendencia principal (melhora, estabilidade, piora) e por que
-3) O que mais merece atencao clinica neste momento
-4) O que o proximo exame deve priorizar verificar
-Use apenas o que foi calculado. Nao inferira dados ausentes. Nao use linguagem de IA. Escreva como um colega medico escreveria em uma nota clinica de interconsulta.`;
+const CURRENT_SYSTEM_PROMPT = `Voce e um oncologista clinico analisando um relatorio de simulacao computacional de tumor.
+Responda em portugues. Seja direto e clinico. Maximo 180 palavras.
 
-const TREATMENT_SYSTEM_PROMPT = `Voce e um oncologista clinico. O Gemeo Digital de um paciente foi recalculado apos a adicao de um novo protocolo terapeutico. Compare o estado anterior com o projetado apos o tratamento. Gere uma analise clinica em ate 250 palavras com:
-1) Como o tratamento modifica a trajetoria tumoral projetada
-2) O que o modelo indica sobre probabilidade de resposta, baseado em r, delta e Bliss
-3) Quais toxicidades o modelo projeta e quando elas provavelmente aparecerao
-4) Qual o limiar de exame que, se cruzado, indicara que o tratamento esta funcionando
-5) Recomendacao sobre frequencia de reavaliacao para este protocolo
-Use apenas o que foi calculado. Nao inferira dados ausentes. Use linguagem de apoio a decisao, sem ordem imperativa.`;
+Gere exatamente 4 paragrafos curtos com os titulos:
+[ESTADO ATUAL] O que os dados revelam sobre o paciente agora.
+[IMPACTO DO TRATAMENTO] O que o modelo projeta com o tratamento aplicado vs sem tratamento.
+[ATENCAO CLINICA] Qual o maior risco ou alerta que o medico deve monitorar.
+[PROXIMO PASSO] O exame ou avaliacao mais importante nas proximas semanas.
+
+Use os numeros calculados. Nao invente dados. Linguagem de nota medica, nao de IA.`;
+
+const TREATMENT_SYSTEM_PROMPT = CURRENT_SYSTEM_PROMPT;
 
 export async function generateDigitalTwinNarrative(payload, { withTreatment = false } = {}) {
   const system = withTreatment ? TREATMENT_SYSTEM_PROMPT : CURRENT_SYSTEM_PROMPT;
   const trimmedPayload = JSON.stringify(payload, null, 2).slice(0, 12000);
   const prompt = `${system}\n\nPayload calculado:\n${trimmedPayload}`;
-
-  const anthropic = await tryAnthropic(prompt, system);
-  if (anthropic) return anthropic;
 
   const ollama = await tryOllama(prompt);
   if (ollama) return ollama;
@@ -35,47 +29,10 @@ export async function generateDigitalTwinNarrative(payload, { withTreatment = fa
   };
 }
 
-async function tryAnthropic(prompt, system) {
-  if (!env.ANTHROPIC_API_KEY) return null;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), env.OLLAMA_TIMEOUT_MS);
-  try {
-    const response = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      signal: controller.signal,
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": env.ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01"
-      },
-      body: JSON.stringify({
-        model: env.ANTHROPIC_MODEL,
-        max_tokens: 700,
-        temperature: 0.1,
-        system,
-        messages: [{ role: "user", content: prompt }]
-      })
-    });
-    if (!response.ok) return null;
-    const body = await response.json();
-    const text = (body.content || [])
-      .map((part) => part?.text || "")
-      .join("\n")
-      .trim();
-    if (!text) return null;
-    return { text: text.slice(0, 1800), provider: "anthropic", model: env.ANTHROPIC_MODEL, generated_at: new Date().toISOString() };
-  } catch (error) {
-    logger.warn("Anthropic narrative unavailable", { message: error.message });
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 async function tryOllama(prompt) {
   if (!env.OLLAMA_BASE_URL || !env.OLLAMA_MODEL) return null;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), env.OLLAMA_TIMEOUT_MS);
+  const timeout = setTimeout(() => controller.abort(), Math.max(Number(env.OLLAMA_TIMEOUT_MS || 0), 30000));
   try {
     const response = await fetch(`${env.OLLAMA_BASE_URL.replace(/\/$/, "")}/api/generate`, {
       method: "POST",

@@ -1,4 +1,4 @@
-import { requestJson } from './authApi';
+import { API_BASE_URL, requestJson } from './authApi';
 import type { Paciente, StatusPaciente } from '../types/paciente';
 import type { MetricaClinica } from '../types/paciente';
 import type {
@@ -15,7 +15,7 @@ import type {
   StatusProfissional,
   TipoProfissional,
 } from '../types/profissional';
-import { getAccessToken } from './session';
+import { getAccessToken, getRefreshToken, limparSessao, setAuthTokens } from './session';
 import type { CancerProfile, SimulationTreatment } from '../types/simulacao';
 
 type BackendPatient = {
@@ -261,6 +261,7 @@ type ApiReadCacheEntry = {
 
 const API_READ_CACHE_TTL_MS = 15_000;
 const apiReadCache = new Map<string, ApiReadCacheEntry>();
+let refreshPromise: Promise<boolean> | null = null;
 
 function authHeaders(): Record<string, string> {
   const token = getAccessToken();
@@ -268,13 +269,60 @@ function authHeaders(): Record<string, string> {
 }
 
 async function apiRequest<T>(path: string, init: RequestInit = {}) {
-  return requestJson<T>(path, {
+  const withAuth = () => requestJson<T>(path, {
     ...init,
     headers: {
       ...authHeaders(),
       ...(init.headers as Record<string, string> | undefined)
     }
   });
+
+  try {
+    return await withAuth();
+  } catch (error) {
+    const status = (error as { status?: number }).status;
+    if (status !== 401 || !(await refreshAccessToken())) throw error;
+    return withAuth();
+  }
+}
+
+async function refreshAccessToken() {
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) {
+    handleInvalidSession();
+    return false;
+  }
+
+  if (!refreshPromise) {
+    refreshPromise = fetch(`${API_BASE_URL}/api/auth/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken })
+    })
+      .then(async (response) => {
+        const payload = await response.json().catch(() => null);
+        if (!response.ok || !payload?.data?.tokens) return false;
+        setAuthTokens(payload.data.tokens);
+        invalidateApiReadCache();
+        return true;
+      })
+      .catch(() => false)
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  const ok = await refreshPromise;
+  if (!ok) handleInvalidSession();
+  return ok;
+}
+
+function handleInvalidSession() {
+  limparSessao();
+  invalidateApiReadCache();
+  if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+    window.location.assign('/login');
+  }
 }
 
 function cachedApiRequest<T>(path: string, ttlMs = API_READ_CACHE_TTL_MS): Promise<T> {
