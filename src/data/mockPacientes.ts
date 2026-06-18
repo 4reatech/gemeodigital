@@ -1,42 +1,42 @@
-/* ─────────────────────────────────────────────
-   mockPacientes.ts — Base de pacientes simulados do Gêmeo Digital
-   Consumido por: Dashboard (KPIs e tabela de triagem), Pacientes (grade de cartões),
+﻿/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   mockPacientes.ts â€” Base de pacientes simulados do Onconexo
+   Consumido por: Dashboard (KPIs e tabela de triagem), Pacientes (grade de cartÃµes),
                   DetalhesPaciente (perfil completo), Anamnese, Historico, Resultados,
-                  Exames (/pacientes/:id/exames), EnsaioInSilico (simulação), TomadaDecisao
+                  Exames (/pacientes/:id/exames), EnsaioInSilico (simulaÃ§Ã£o), TomadaDecisao
 
    PACIENTES SIMULADOS:
-   ├── id 2041 — Carlos H. M.   — CPNPC III-B, scoreRisco 8.7, status: CRÍTICO
-   │              enzimas hepáticas em alta, ciclo 18, progressão tumoral
-   ├── id 1987 — Maria A. S.    — Carcinoma pulmonar II-B, scoreRisco 6.1, status: ATENÇÃO
-   │              PCR elevado, tosse persistente, ciclo 14 em monitoramento
-   ├── id 2102 — Roberto C. F.  — Melanoma II-A, scoreRisco 3.2, status: ESTÁVEL
-   │              resposta sustentada, sem toxicidade relevante, ciclo 6
-   └── id 2067 — Fernanda L. K. — Carcinoma renal IV, scoreRisco 7.9, status: CRÍTICO
-                  nova lesão em TC, LDH e PCR muito elevados, ciclo 1
+   â”œâ”€â”€ id 2041 â€” Carlos H. M.   â€” CPNPC III-B, scoreRisco 8.7, status: CRÃTICO
+   â”‚              enzimas hepÃ¡ticas em alta, ciclo 18, progressÃ£o tumoral
+   â”œâ”€â”€ id 1987 â€” Maria A. S.    â€” Carcinoma pulmonar II-B, scoreRisco 6.1, status: ATENÃ‡ÃƒO
+   â”‚              PCR elevado, tosse persistente, ciclo 14 em monitoramento
+   â”œâ”€â”€ id 2102 â€” Roberto C. F.  â€” Melanoma II-A, scoreRisco 3.2, status: ESTÃVEL
+   â”‚              resposta sustentada, sem toxicidade relevante, ciclo 6
+   â””â”€â”€ id 2067 â€” Fernanda L. K. â€” Carcinoma renal IV, scoreRisco 7.9, status: CRÃTICO
+                  nova lesÃ£o em TC, LDH e PCR muito elevados, ciclo 1
 
    CAMPOS-CHAVE (impacto no sistema):
-   - id:         chave primária — usada em rotas /pacientes/:id, linkada em mockConsultas e mockExames
-   - scoreRisco: 0–10 — reduz chanceResposta em buildSummary() (quanto maior, pior o prognóstico)
-   - status:     'critico'|'atencao'|'estavel' — controla cor do avatar, KPIs do Dashboard e triagem
+   - id:         chave primÃ¡ria â€” usada em rotas /pacientes/:id, linkada em mockConsultas e mockExames
+   - scoreRisco: 0â€“10 â€” reduz chanceResposta em buildSummary() (quanto maior, pior o prognÃ³stico)
+   - status:     'critico'|'atencao'|'estavel' â€” controla cor do avatar, KPIs do Dashboard e triagem
    - diagnostico + protocolo: texto lido por getCancerProfile() para determinar o perfil tumoral
-   - metricas[]: alimenta MetricCard.tsx e getClinicalReview() (sinalizadores de segurança)
-   - historico[]: renderizado na linha do tempo de Historico.tsx e aba histórico de DetalhesPaciente
+   - metricas[]: alimenta MetricCard.tsx e getClinicalReview() (sinalizadores de seguranÃ§a)
+   - historico[]: renderizado na linha do tempo de Historico.tsx e aba histÃ³rico de DetalhesPaciente
    - sintomas[]:  exibidos na aba de sintomas de DetalhesPaciente
    - documentos[]: listados em DetalhesPaciente e no modal de galeria de exames
 
    HELPER:
-   - getPacienteById(id): retorna o paciente pelo id ou undefined — usado em todas as páginas
+   - getPacienteById(id): retorna o paciente pelo id ou undefined â€” usado em todas as pÃ¡ginas
      que recebem :id via useParams (DetalhesPaciente, Anamnese, Historico, Resultados, EnsaioInSilico...)
-   ───────────────────────────────────────────── */
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
 import type { Paciente } from '../types/paciente';
 
 export const mockPacientes: Paciente[] = [
-  /* ── CARLOS: CPNPC III-B — CRÍTICO ──────────────────────────────────────────────────
-     Paciente de referência do protótipo. Demonstra o fluxo completo:
-     triagem crítica → detalhes → simulação → tomada de decisão.
-     scoreRisco 8.7 reduz chanceResposta significativamente na simulação.
-     Enzimas ALT/AST elevadas ativam o sinalizador de toxicidade hepática em getClinicalReview(). */
+  /* â”€â”€ CARLOS: CPNPC III-B â€” CRÃTICO â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+     Paciente de referÃªncia do protÃ³tipo. Demonstra o fluxo completo:
+     triagem crÃ­tica â†’ detalhes â†’ simulaÃ§Ã£o â†’ tomada de decisÃ£o.
+     scoreRisco 8.7 reduz chanceResposta significativamente na simulaÃ§Ã£o.
+     Enzimas ALT/AST elevadas ativam o sinalizador de toxicidade hepÃ¡tica em getClinicalReview(). */
   {
     id: '2041',
     nome: 'Carlos H. M.',
@@ -76,10 +76,10 @@ export const mockPacientes: Paciente[] = [
       { id: 'd2', nome: 'Hemograma completo', tipo: 'laboratorio', data: '22/04/2026', formato: 'PDF' },
     ],
   },
-  /* ── MARIA: Carcinoma pulmonar II-B — ATENÇÃO ───────────────────────────────────────
-     Demonstra o estado "atenção": NLR/PCR acima do baseline mas sem progressão confirmada.
-     scoreRisco 6.1 resulta em chanceResposta intermediária na simulação.
-     Boa para demonstrar a fronteira entre monitoramento e intervenção. */
+  /* â”€â”€ MARIA: Carcinoma pulmonar II-B â€” ATENÃ‡ÃƒO â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+     Demonstra o estado "atenÃ§Ã£o": NLR/PCR acima do baseline mas sem progressÃ£o confirmada.
+     scoreRisco 6.1 resulta em chanceResposta intermediÃ¡ria na simulaÃ§Ã£o.
+     Boa para demonstrar a fronteira entre monitoramento e intervenÃ§Ã£o. */
   {
     id: '1987',
     nome: 'Maria A. S.',
@@ -116,10 +116,10 @@ export const mockPacientes: Paciente[] = [
       { id: 'd3', nome: 'PET-CT', tipo: 'imagem', data: '10/04/2026', formato: 'DICOM' },
     ],
   },
-  /* ── ROBERTO: Melanoma II-A — ESTÁVEL ───────────────────────────────────────────────
-     Único paciente com ECOG 0 e todos os biomarcadores dentro da faixa normal.
-     scoreRisco 3.2 produz chanceResposta alta na simulação.
-     Referência para comparar o impacto de diferentes tratamentos de melanoma (BRAF, Nivo). */
+  /* â”€â”€ ROBERTO: Melanoma II-A â€” ESTÃVEL â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+     Ãšnico paciente com ECOG 0 e todos os biomarcadores dentro da faixa normal.
+     scoreRisco 3.2 produz chanceResposta alta na simulaÃ§Ã£o.
+     ReferÃªncia para comparar o impacto de diferentes tratamentos de melanoma (BRAF, Nivo). */
   {
     id: '2102',
     nome: 'Roberto C. F.',
@@ -156,10 +156,10 @@ export const mockPacientes: Paciente[] = [
       { id: 'd4', nome: 'Laudo anatomopatologico', tipo: 'laudo', data: '02/04/2026', formato: 'PDF' },
     ],
   },
-  /* ── FERNANDA: Carcinoma renal IV — CRÍTICO ─────────────────────────────────────────
-     Demonstra estágio IV com ciclo 1: diagnóstico recente, carga tumoral alta (LDH 410, PCR 20).
-     ECOG 2 indica comprometimento funcional — limita quais combinações de tratamento são viáveis.
-     scoreRisco 7.9 e NLR 5.0 ativam múltiplos sinalizadores em getClinicalReview(). */
+  /* â”€â”€ FERNANDA: Carcinoma renal IV â€” CRÃTICO â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+     Demonstra estÃ¡gio IV com ciclo 1: diagnÃ³stico recente, carga tumoral alta (LDH 410, PCR 20).
+     ECOG 2 indica comprometimento funcional â€” limita quais combinaÃ§Ãµes de tratamento sÃ£o viÃ¡veis.
+     scoreRisco 7.9 e NLR 5.0 ativam mÃºltiplos sinalizadores em getClinicalReview(). */
   {
     id: '2067',
     nome: 'Fernanda L. K.',
@@ -198,5 +198,7 @@ export const mockPacientes: Paciente[] = [
   },
 ];
 
-/* Helper de busca por ID — usado em todas as páginas que recebem :id via useParams */
+/* Helper de busca por ID â€” usado em todas as pÃ¡ginas que recebem :id via useParams */
 export const getPacienteById = (id?: string) => mockPacientes.find((paciente) => paciente.id === id);
+
+

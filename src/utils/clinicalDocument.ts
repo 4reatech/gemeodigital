@@ -985,7 +985,7 @@ function gerarLaudoEstruturado(
     { rotulo: 'Recomendação', valor: risco.recomendacao, status: risco.statusPaciente },
     ...risco.justificativas.map((justificativa) => ({ rotulo: 'Justificativa', valor: justificativa, status: risco.statusPaciente })),
   ];
-  secoes.push({ codigo: 'risco_clinico', titulo: 'Leitura do Gêmeo Digital', itens: itensRisco });
+  secoes.push({ codigo: 'risco_clinico', titulo: 'Leitura do Onconexo', itens: itensRisco });
 
   if (biomarcadores.length) {
     secoes.push({

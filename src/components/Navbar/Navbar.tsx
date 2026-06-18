@@ -72,7 +72,7 @@ export function Navbar() {
             <rect x="30" y="22" width="4" height="12" rx="2" fill="#ffffff"/>
             <rect x="26" y="26" width="12" height="4" rx="2" fill="#ffffff"/>
           </svg>
-          Gêmeo <span>Digital</span>
+          Onconexo
         </button>
 
         <nav className="barra-navegacao__links" aria-label="Navegação principal">

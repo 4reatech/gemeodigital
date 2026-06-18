@@ -71,6 +71,7 @@ export async function buildDigitalTwinForPatient(doctorId, patientId, options = 
   const treatmentProjection = calculateTreatmentProjection(selected, parameters, clinicalProfile);
   const model = buildModelParameters(parameters, treatmentProjection);
   const confidence = buildConfidence(parameters, metrics, documents, exams);
+  const visualModel = buildVisualModel(patient, clinicalProfile, parameters, metrics, treatmentProjection);
 
   return {
     patient: {
@@ -86,6 +87,7 @@ export async function buildDigitalTwinForPatient(doctorId, patientId, options = 
     parameters,
     metrics,
     confidence,
+    visualModel,
     model,
     evidenceSummary: summarizeEvidence(evidence, documents, exams),
     activeAlerts: activeAlerts.map((alert) => ({
@@ -249,7 +251,11 @@ function extractTextEvidence(text, date, source) {
     { name: "LDH", regex: /\bldh[^0-9]{0,20}(\d+(?:[,.]\d+)?)/gi, unit: "U/L" },
     { name: "Linfocitos", regex: /linf[oó]citos?[^0-9]{0,20}(\d+(?:[,.]\d+)?)/gi, unit: "celulas/uL" },
     { name: "Neutrofilos", regex: /neutr[oó]filos?[^0-9]{0,20}(\d+(?:[,.]\d+)?)/gi, unit: "celulas/uL" },
-    { name: "Creatinina", regex: /creatinina[^0-9]{0,20}(\d+(?:[,.]\d+)?)/gi, unit: "mg/dL" }
+    { name: "Creatinina", regex: /creatinina[^0-9]{0,20}(\d+(?:[,.]\d+)?)/gi, unit: "mg/dL" },
+    { name: "Albumina", regex: /albumina[^0-9]{0,20}(\d+(?:[,.]\d+)?)/gi, unit: "g/dL" },
+    { name: "ALT", regex: /\b(?:alt|tgp)[^0-9]{0,20}(\d+(?:[,.]\d+)?)/gi, unit: "U/L" },
+    { name: "AST", regex: /\b(?:ast|tgo)[^0-9]{0,20}(\d+(?:[,.]\d+)?)/gi, unit: "U/L" },
+    { name: "Bilirrubina", regex: /bilirrubina[^0-9]{0,20}(\d+(?:[,.]\d+)?)/gi, unit: "mg/dL" }
   ];
 
   for (const pattern of patterns) {
@@ -389,6 +395,10 @@ function buildParameters(patient, demographics, profile, evidence, snapshots) {
   const platelets = latestNumber(evidence, ["platelets", "plaquetas"]);
   const monocytes = latestNumber(evidence, ["monocytes", "monocitos"]);
   const creatinine = latestNumber(evidence, ["creatinine", "creatinina"]);
+  const albumin = latestNumber(evidence, ["albumin", "albumina"]);
+  const alt = latestNumber(evidence, ["alt", "tgp"]);
+  const ast = latestNumber(evidence, ["ast", "tgo"]);
+  const bilirubin = latestNumber(evidence, ["bilirubin", "bilirrubina"]);
   const ldhValues = latestNumbers(evidence, ["ldh"]).slice(0, 5);
   const ldhRef = latestNumber(evidence, ["ldh_ref", "ldh_referencia"])?.value || 250;
   const ecog = Number(patient.ecog || demographics.ecog || 0);
@@ -426,6 +436,10 @@ function buildParameters(patient, demographics, profile, evidence, snapshots) {
     beta: parameter("beta", beta, "adimensional", "tipo_tumoral", true),
     BSA: parameter("BSA", bsa, "m2", "cadastro_peso_altura", !bsa),
     CrCl: parameter("CrCl", crcl, "mL/min", "Cockcroft-Gault", !crcl, crcl && crcl < 60 ? "Ajuste de dose renal deve ser revisado para agentes nefrotoxicos." : ""),
+    albumin: parameter("Albumina", albumin?.value ?? null, "g/dL", albumin?.source || null, !albumin, albumin?.value && albumin.value < 3 ? "Albumina baixa aumenta fracao livre e risco de toxicidade." : ""),
+    ALT: parameter("ALT/TGP", alt?.value ?? null, "U/L", alt?.source || null, !alt),
+    AST: parameter("AST/TGO", ast?.value ?? null, "U/L", ast?.source || null, !ast),
+    bilirubin: parameter("Bilirrubina", bilirubin?.value ?? null, "mg/dL", bilirubin?.source || null, !bilirubin),
     NLR: parameter("NLR", nlr, "razao", "hemograma", nlr == null),
     SIRI: parameter("SIRI", siri?.value ?? null, "indice", siri?.source || "hemograma/pd_l1/ctdna", !siri?.complete, siri?.note),
     IAMT: parameter("IAMT", iamt, "indice", "LDH seriado", iamt == null),
@@ -516,6 +530,9 @@ export function calculateTreatmentProjection(selectedTreatments, parameters, pro
 
   const bsa = Number(parameters.BSA.value || 1.73);
   const crcl = Number(parameters.CrCl.value || 90);
+  const albumin = Number(parameters.albumin?.value || 4);
+  const alt = Number(parameters.ALT?.value || 0);
+  const ast = Number(parameters.AST?.value || 0);
   const bilirubin = Number(profile.markers.bilirubin?.numeric || 0);
   const agents = selectedTreatments.flatMap((treatment) => treatment.agents.map((item) => ({ ...item, treatment: treatment.name, treatmentCode: treatment.code, category: treatment.category })));
   const curves = agents.map((item) => concentrationCurve(item, bsa, crcl, bilirubin));
@@ -531,6 +548,8 @@ export function calculateTreatmentProjection(selectedTreatments, parameters, pro
   const stc = effects.length
     ? calcSTC(agents.map((item, index) => ({ id: item.name, toxicity: Number(item.toxicity || 0), weight: effects[index] || 0 })))
     : 0;
+  const toxicityAdjustments = patientToxicityAdjustments({ agents, crcl, albumin, alt, ast, bilirubin, bliss, treatmentCount: selectedTreatments.length });
+  const adjustedStc = Math.min(0.99, stc + toxicityAdjustments.reduce((sum, item) => sum + item.value, 0));
   const chemoTargetEffect = selectedTreatments
     .filter((item) => item.category === "chemotherapy" || item.category === "targeted")
     .reduce((sum, item) => sum + (item.responseImpact || 0), 0) / 100;
@@ -560,7 +579,9 @@ export function calculateTreatmentProjection(selectedTreatments, parameters, pro
       index: Number(bliss.index.toFixed(4)),
       classification: bliss.classification
     } : null,
-    stc: Number(stc.toFixed(4)),
+    stc: Number(adjustedStc.toFixed(4)),
+    baselineStc: Number(stc.toFixed(4)),
+    toxicityAdjustments,
     parameterEffects: {
       rReduction: Math.min(0.75, chemoTargetEffect * 0.7 + combinedEffect * 0.18),
       deltaBoost: Math.min(0.85, immunoEffect * 0.9),
@@ -568,6 +589,28 @@ export function calculateTreatmentProjection(selectedTreatments, parameters, pro
     },
     warnings
   };
+}
+
+function patientToxicityAdjustments({ agents, crcl, albumin, alt, ast, bilirubin, bliss, treatmentCount }) {
+  const adjustments = [];
+  const hasRenalClearance = agents.some((agentDef) => agentDef.clearance_type === "renal");
+  const hasHepaticClearance = agents.some((agentDef) => agentDef.clearance_type === "hepatic");
+  if (hasRenalClearance && crcl < 60) {
+    adjustments.push({ factor: "CrCl < 60 mL/min com agente renal", value: 0.15, organ: "Rim" });
+  }
+  if (albumin < 3) {
+    adjustments.push({ factor: "Albumina < 3,0 g/dL", value: 0.1, organ: "Sistemico" });
+  }
+  if (hasHepaticClearance && (bilirubin > 1.5 || alt > 120 || ast > 120)) {
+    adjustments.push({ factor: "Funcao hepatica basal alterada com agente hepatico", value: 0.12, organ: "Figado" });
+  }
+  if (treatmentCount >= 2 || agents.length >= 2) {
+    adjustments.push({ factor: "Protocolo com dois ou mais agentes", value: 0.12, organ: "Medula" });
+  }
+  if (bliss?.index > 1.2) {
+    adjustments.push({ factor: "Indice de Bliss com sinergia elevada", value: 0.08, organ: "Sistemico" });
+  }
+  return adjustments;
 }
 
 function concentrationCurve(agentDef, bsa, crcl, bilirubin) {
@@ -613,6 +656,165 @@ function buildConfidence(parameters, metrics, documents, exams) {
       documents: documents.length,
       exams: exams.length
     }
+  };
+}
+
+function buildVisualModel(patient, profile, parameters, metrics, treatmentProjection) {
+  const primary = organForProfile(profile, patient);
+  const volume = numberFrom(parameters.V0?.value);
+  const growthRate = numberFrom(parameters.r?.value);
+  const iamt = numberFrom(parameters.IAMT?.value);
+  const alertLevel = numberFrom(metrics.currentAlertLevel) || 0;
+  const baselineIntensity = tumorVisualIntensity(volume, growthRate, alertLevel);
+  const projectedIntensity90d = projectedTumorIntensity(baselineIntensity, treatmentProjection);
+
+  return {
+    source: "patient_profile_documents_exams",
+    primaryOrgan: {
+      ...primary,
+      intensity: baselineIntensity,
+      projectedIntensity90d,
+      volumeCm3: roundNullable(volume, 2),
+      volumeSource: parameters.V0?.source || null,
+      volumeEstimated: Boolean(parameters.V0?.estimated),
+      volumeNote: parameters.V0?.note || "",
+      growthRateR: roundNullable(growthRate, 4),
+      growthRateSource: parameters.r?.source || null,
+      growthRateEstimated: Boolean(parameters.r?.estimated),
+      iamt: roundNullable(iamt, 2),
+      iamtSource: parameters.IAMT?.source || null
+    },
+    surveillanceOrgans: buildSurveillanceOrgans(parameters, treatmentProjection),
+    individuality: {
+      patientId: patient.id,
+      cancerGroup: profile.cancerGroup,
+      subtype: profile.subtype,
+      individualizedParameters: Object.entries(parameters)
+        .filter(([, item]) => item && typeof item === "object" && item.value != null && !item.estimated)
+        .map(([key]) => key),
+      estimatedParameters: Object.entries(parameters)
+        .filter(([, item]) => item && typeof item === "object" && (item.value == null || item.estimated))
+        .map(([key]) => key)
+    }
+  };
+}
+
+function organForProfile(profile, patient) {
+  const raw = normalizeText([
+    profile.cancerGroup,
+    profile.subtype,
+    patient?.tumor_type,
+    patient?.treatment_line
+  ].join(" "));
+  if (raw.includes("pulmao") || raw.includes("cpnpc") || raw.includes("cppc")) return { id: "pulmoes", label: "Pulmoes", system: "respiratorio" };
+  if (raw.includes("mama")) return { id: "mama", label: "Mama", system: "mamario" };
+  if (raw.includes("colorretal") || raw.includes("colon") || raw.includes("reto")) return { id: "colon", label: "Colon e reto", system: "gastrointestinal" };
+  if (raw.includes("pancrea")) return { id: "pancreas", label: "Pancreas", system: "gastrointestinal" };
+  if (raw.includes("gastric") || raw.includes("gastrico") || raw.includes("estomago")) return { id: "estomago", label: "Estomago", system: "gastrointestinal" };
+  if (raw.includes("renal") || raw.includes("rim")) return { id: "rins", label: "Rins", system: "renal" };
+  if (raw.includes("prostata")) return { id: "prostata", label: "Prostata", system: "geniturinario" };
+  if (raw.includes("melanoma")) return { id: "pele", label: "Pele", system: "tegumentar" };
+  return { id: "pulmoes", label: "Sitio tumoral", system: "oncologico" };
+}
+
+function tumorVisualIntensity(volume, growthRate, alertLevel) {
+  const volumeScore = Number.isFinite(volume) ? normalizeMinMax(volume, 1, 200) : 0.35;
+  const growthScore = Number.isFinite(growthRate) ? normalizeMinMax(growthRate, 0.008, 0.082) : 0.25;
+  const alertScore = normalizeMinMax(alertLevel, 0, 3);
+  return roundNullable(clampNumber(0.22 + volumeScore * 0.42 + growthScore * 0.28 + alertScore * 0.08, 0.18, 1), 2);
+}
+
+function projectedTumorIntensity(baselineIntensity, treatmentProjection) {
+  const reduction = Number(treatmentProjection?.parameterEffects?.rReduction || 0);
+  const alphaReduction = Number(treatmentProjection?.parameterEffects?.alphaReduction || 0);
+  const deltaBoost = Number(treatmentProjection?.parameterEffects?.deltaBoost || 0);
+  const treatmentEffect = reduction * 0.55 + alphaReduction * 0.2 + deltaBoost * 0.15;
+  return roundNullable(clampNumber(Number(baselineIntensity || 0.4) - treatmentEffect, 0.12, 1), 2);
+}
+
+function buildSurveillanceOrgans(parameters, treatmentProjection) {
+  const selected = asArray(treatmentProjection?.selected);
+  const organsRisk = selected.flatMap((item) => asArray(item.organsRisk || item.orgaosRisco || item.organs_risk));
+  const adjustments = asArray(treatmentProjection?.toxicityAdjustments);
+  const riskText = normalizeText([...organsRisk, ...adjustments.map((item) => item.organ)].join(" "));
+  const rows = [];
+
+  const bilirubin = numberFrom(parameters.bilirubin?.value);
+  const alt = numberFrom(parameters.ALT?.value);
+  const ast = numberFrom(parameters.AST?.value);
+  const liverIntensity = Math.max(
+    labRiskIntensity(bilirubin, 1.5, 3),
+    labRiskIntensity(alt, 80, 200),
+    labRiskIntensity(ast, 80, 200),
+    riskText.includes("figado") ? 0.48 : 0.22
+  );
+  rows.push({
+    id: "figado",
+    label: "Figado",
+    system: "hepatico",
+    intensity: roundNullable(clampNumber(liverIntensity, 0.18, 1), 2),
+    severity: severityFromIntensity(liverIntensity),
+    basis: [
+      evidenceLine("ALT/TGP", alt, parameters.ALT?.unit, parameters.ALT?.source),
+      evidenceLine("AST/TGO", ast, parameters.AST?.unit, parameters.AST?.source),
+      evidenceLine("Bilirrubina", bilirubin, parameters.bilirubin?.unit, parameters.bilirubin?.source)
+    ],
+    threshold: "ALT/AST >= 5x LSN ou bilirrubina >= 3 mg/dL exige revisao clinica imediata."
+  });
+
+  const crcl = numberFrom(parameters.CrCl?.value);
+  const kidneyIntensity = Math.max(labRiskIntensity(crcl == null ? null : 90 - crcl, 30, 60), riskText.includes("rim") ? 0.5 : 0.2);
+  rows.push({
+    id: "rins",
+    label: "Rins",
+    system: "renal",
+    intensity: roundNullable(clampNumber(kidneyIntensity, 0.18, 1), 2),
+    severity: severityFromIntensity(kidneyIntensity),
+    basis: [evidenceLine("CrCl", crcl, parameters.CrCl?.unit, parameters.CrCl?.source)],
+    threshold: "CrCl < 60 mL/min sinaliza necessidade de revisar dose de agentes renais."
+  });
+
+  const platelets = numberFrom(parameters.platelets?.value);
+  const marrowIntensity = Math.max(
+    labRiskIntensity(platelets == null ? null : 150000 - platelets, 50000, 120000),
+    riskText.includes("medula") ? 0.52 : 0.2
+  );
+  rows.push({
+    id: "baco",
+    label: "Medula ossea",
+    system: "hematologico",
+    intensity: roundNullable(clampNumber(marrowIntensity, 0.18, 1), 2),
+    severity: severityFromIntensity(marrowIntensity),
+    basis: [
+      evidenceLine("Plaquetas", platelets, parameters.platelets?.unit, parameters.platelets?.source),
+      evidenceLine("Reserva medular", parameters.eta?.value, parameters.eta?.unit, parameters.eta?.source)
+    ],
+    threshold: "Neutrofilos < 1.000/uL ou plaquetas < 50.000/uL indicam risco hematologico elevado."
+  });
+
+  return rows;
+}
+
+function labRiskIntensity(value, warning, critical) {
+  if (!Number.isFinite(value)) return 0.18;
+  if (value >= critical) return 0.86;
+  if (value >= warning) return 0.58;
+  return 0.24;
+}
+
+function severityFromIntensity(intensity) {
+  if (intensity >= 0.78) return "HIGH";
+  if (intensity >= 0.5) return "MODERATE";
+  return "LOW";
+}
+
+function evidenceLine(label, value, unit, source) {
+  return {
+    label,
+    value: Number.isFinite(Number(value)) ? roundNullable(Number(value), 2) : null,
+    unit: unit || "",
+    source: source || null,
+    status: value == null ? "ausente" : "calculado"
   };
 }
 
@@ -907,6 +1109,16 @@ function average(values) {
   return clean.length ? clean.reduce((sum, value) => sum + value, 0) / clean.length : null;
 }
 
+function clampNumber(value, min, max) {
+  return Math.min(max, Math.max(min, Number(value)));
+}
+
+function roundNullable(value, decimals = 2) {
+  if (!Number.isFinite(value)) return null;
+  const factor = 10 ** decimals;
+  return Math.round(value * factor) / factor;
+}
+
 function calculateAge(birthDate) {
   if (!birthDate) return null;
   const born = new Date(birthDate);
@@ -980,6 +1192,9 @@ function canonicalKey(name) {
   if (text.includes("plaqueta") || text.includes("platelet")) return "platelets";
   if (text.includes("monoc")) return "monocytes";
   if (text.includes("creatin")) return "creatinine";
+  if (text.includes("albumin")) return "albumin";
+  if (text === "alt" || text.includes("tgp") || text.includes("alanina")) return "alt";
+  if (text === "ast" || text.includes("tgo") || text.includes("aspartato")) return "ast";
   if (text.includes("bilirr") || text.includes("bilirub")) return "bilirubin";
   if (text.includes("ldh_ref")) return "ldh_ref";
   if (text === "ldh" || text.includes("_ldh") || text.includes("ldh_")) return "ldh";

@@ -98,5 +98,5 @@ export async function exportarRelatorioParaPDF(
     .replace(/\s+/g, '_')
     .toLowerCase();
 
-  pdf.save(`relatorio_${nome}_${data}.pdf`);
+  pdf.save(`onconexo_relatorio_${nome}_${data}.pdf`);
 }

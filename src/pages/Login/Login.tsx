@@ -53,7 +53,7 @@ export function Login() {
           <Input
             label="E-mail"
             type="email"
-            placeholder="medico@gemeodigital.local"
+            placeholder="medico@onconexo.local"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required

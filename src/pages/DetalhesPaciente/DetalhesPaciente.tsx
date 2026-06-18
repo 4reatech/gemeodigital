@@ -847,7 +847,7 @@ export function DetalhesPaciente() {
             {gateSimulacao ? (
               <Card
                 className="coluna-12"
-                title="Gate de simulação do Gêmeo Digital"
+                title="Gate de simulação do Onconexo"
                 subtitle="Pré-requisitos clínicos, exames mínimos e confiança do modelo antes de liberar a simulação."
               >
                 <div className={`gate-simulacao gate-simulacao--${gateSimulacao.zonaConfianca}`}>
@@ -1070,7 +1070,7 @@ export function DetalhesPaciente() {
             <Card className="coluna-12" title="Destino dos dados">
               <div className="lista-informacoes">
                 <p><span>Paciente</span><strong>{paciente.nomeCompleto}</strong></p>
-                <p><span>ID do gemeo</span><strong>{paciente.id}</strong></p>
+                <p><span>ID Onconexo</span><strong>{paciente.id}</strong></p>
               </div>
             </Card>
           </div>
@@ -1080,7 +1080,7 @@ export function DetalhesPaciente() {
       <Modal
         open={modalPreSimulacao}
         onClose={() => setModalPreSimulacao(false)}
-        title="Pré-simulação do Gêmeo Digital"
+        title="Pré-simulação do Onconexo"
         description="Revise os dados clínicos, pendências e a confiança do modelo antes de iniciar a simulação."
         footer={(
           <>

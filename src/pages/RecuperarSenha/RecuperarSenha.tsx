@@ -57,7 +57,7 @@ export function RecuperarSenha() {
             <p className="pagina__descricao">Informe seu e-mail institucional para gerar um token local de redefinicao.</p>
           </div>
           <form className="pagina" onSubmit={handleSolicitarReset}>
-            <Input label="E-mail institucional" type="email" placeholder="medico@gemeodigital.local" value={email} onChange={(event) => setEmail(event.target.value)} required error={!token ? erro : undefined} />
+            <Input label="E-mail institucional" type="email" placeholder="medico@onconexo.local" value={email} onChange={(event) => setEmail(event.target.value)} required error={!token ? erro : undefined} />
             <Button type="submit" disabled={carregando}>{carregando ? 'Enviando...' : 'Enviar instrucoes'}</Button>
           </form>
           {mensagem ? <p className="opaco">{mensagem}</p> : null}

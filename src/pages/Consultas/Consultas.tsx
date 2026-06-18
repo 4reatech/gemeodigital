@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Card } from '../../components/Card/Card';
@@ -407,7 +407,7 @@ export function Consultas() {
         </header>
 
         <div className="consultas-frase-conceito">
-          O hospital ja sabe quando o paciente tem consulta. O Gemeo Digital mostra quando ele talvez nao possa esperar ate ela.
+          O hospital ja sabe quando o paciente tem consulta. O Onconexo mostra quando ele talvez nao possa esperar ate ela.
         </div>
 
         {feedback ? <div className="feedback-sucesso" role="status">{feedback}</div> : null}
@@ -546,3 +546,4 @@ export function Consultas() {
     </MainLayout>
   );
 }
+

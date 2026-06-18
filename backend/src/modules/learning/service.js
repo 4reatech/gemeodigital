@@ -1,4 +1,4 @@
-import db from "../../config/db.js";
+﻿import db from "../../config/db.js";
 import { env } from "../../config/env.js";
 import logger from "../../config/logger.js";
 import {
@@ -46,7 +46,7 @@ async function explainWithLocalAI({ patient, snapshot, profile, prediction, domi
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), env.OLLAMA_TIMEOUT_MS);
   try {
-    const prompt = `Voce e a IA local do Gemeo Digital Oncologico. Explique, em portugues brasileiro, o que o modelo de aprendizado online acabou de aprender sobre este paciente. Nao prescreva condutas. Responda em JSON valido com {"resumo":string,"fatores":string[],"confianca":string}.
+    const prompt = `Voce e a IA local do Onconexo. Explique, em portugues brasileiro, o que o modelo de aprendizado online acabou de aprender sobre este paciente. Nao prescreva condutas. Responda em JSON valido com {"resumo":string,"fatores":string[],"confianca":string}.
 
 Paciente: ${patient.name}
 Tipo tumoral: ${patient.tumor_type}
@@ -201,3 +201,4 @@ export async function learningEvents(patientId, limit = 20) {
     .orderBy("created_at", "desc")
     .limit(limit);
 }
+

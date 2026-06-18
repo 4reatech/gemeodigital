@@ -1,9 +1,9 @@
-import type { DragEvent } from 'react';
+﻿import type { DragEvent } from 'react';
 import type { SimulationTreatment } from '../../types/simulacao';
 import { RiskBadge } from '../RiskBadge/RiskBadge';
 import './TreatmentCard.css';
 
-/* Propriedades do cartão de tratamento */
+/* Propriedades do cartÃ£o de tratamento */
 type PropsCartaoTratamento = {
   treatment: SimulationTreatment;
   applied: boolean;
@@ -11,7 +11,7 @@ type PropsCartaoTratamento = {
   compacto?: boolean;
 };
 
-/* Cartão de tratamento — arrastável para aplicar no gêmeo digital */
+/* CartÃ£o de tratamento â€” arrastÃ¡vel para aplicar no Onconexo */
 export function TreatmentCard({ treatment, applied, onApply, compacto = false }: PropsCartaoTratamento) {
   /* Registra o ID do tratamento nos dados de arrasto */
   function handleDragStart(event: DragEvent<HTMLElement>) {
@@ -34,9 +34,9 @@ export function TreatmentCard({ treatment, applied, onApply, compacto = false }:
       role="button"
       tabIndex={applied ? -1 : 0}
       aria-disabled={applied}
-      title={applied ? 'Tratamento já aplicado' : 'Clique ou arraste para aplicar'}
+      title={applied ? 'Tratamento jÃ¡ aplicado' : 'Clique ou arraste para aplicar'}
     >
-      {/* Ícone colorido conforme o nível de risco do tratamento */}
+      {/* Ãcone colorido conforme o nÃ­vel de risco do tratamento */}
       <div className={`cartao-tratamento__icone cartao-tratamento__icone--${treatment.risco}`}>{treatment.icone}</div>
 
       <div className="cartao-tratamento__conteudo">
@@ -63,3 +63,5 @@ export function TreatmentCard({ treatment, applied, onApply, compacto = false }:
     </article>
   );
 }
+
+

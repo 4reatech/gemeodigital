@@ -19,7 +19,7 @@ const Cadastro: React.FC = () => {
   return (
     <div className="cadastro-page">
       <div className="cadastro-logo">
-        Gêmeo <span className="text-red">Digital</span>
+        Onconexo
       </div>
 
       <div className="cadastro-card">

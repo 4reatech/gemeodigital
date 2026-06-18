@@ -10,7 +10,21 @@ export interface Relatorio {
 export interface DadosRelatorio {
   titulo: string;
   dataGeracao: string;
-  paciente: { nome: string; id: string; diagnostico: string; estagio: string; protocoloAtual: string; scoreRisco: number; };
+  paciente: {
+    nome: string;
+    id: string;
+    diagnostico: string;
+    estagio: string;
+    protocoloAtual: string;
+    scoreRisco: number;
+    idade?: number;
+    cpf?: string;
+    dataDiagnostico?: string;
+    intencaoTerapeutica?: string;
+    linhaTratamento?: string;
+    bsa?: number | null;
+    crcl?: number | null;
+  };
   contextoOncologico: { descricao: string; objetivo: string; resumoSimulacao: string; respostaClinicaEstimada: number; toxicidadeEstimada: number; riscoInteracao: string; };
   itensAplicados: Array<{ item: string; categoria: string; risco: string; biomarcadores: string; }>;
   racionalTratamentos: { tipoTerapia: string; objetivo: string; detalhes: Array<{ nome: string; indicacao: string; tempoEfeito: string; indicacaoSimulada: string; }>; };
@@ -45,4 +59,12 @@ export interface DadosRelatorio {
   paginaAtual: number;
   totalPaginas: number;
   baseConceitual: string;
+  assinatura?: {
+    medicoNome: string;
+    crm: string;
+    especialidade: string;
+    instituicao?: string;
+    dataHoraExtenso: string;
+    codigoAutenticidade: string;
+  };
 }

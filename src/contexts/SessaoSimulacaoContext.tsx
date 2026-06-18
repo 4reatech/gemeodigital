@@ -1,9 +1,9 @@
-import type { ReactNode } from 'react';
+﻿import type { ReactNode } from 'react';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import type { SimulationTreatment } from '../types/simulacao';
 
 const MENSAGEM_INICIAL =
-  'Arraste tratamentos para o gêmeo digital e simule possíveis respostas clínicas.';
+  'Arraste tratamentos para o Onconexo e simule possÃ­veis respostas clÃ­nicas.';
 
 type ModalClinico = 'aviso' | 'revisao' | null;
 
@@ -106,3 +106,5 @@ export function useSessaoSimulacao() {
   }
   return ctx;
 }
+
+

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Input, Select } from '../../components/Input/Input';
@@ -90,8 +90,9 @@ function CardEmpty({ onCreate }: { onCreate: () => void }) {
   return (
     <div className="cartao-vazio">
       <strong>Nenhum paciente vinculado a esta conta.</strong>
-      <p className="opaco">Crie o primeiro paciente para iniciar o acompanhamento do gemeo digital.</p>
+      <p className="opaco">Crie o primeiro paciente para iniciar o acompanhamento do Onconexo.</p>
       <Button type="button" onClick={onCreate}>Cadastrar paciente</Button>
     </div>
   );
 }
+

@@ -1,11 +1,11 @@
-import { app } from "./app.js";
+﻿import { app } from "./app.js";
 import { env } from "./src/config/env.js";
 import { logger } from "./src/config/logger.js";
 import { startSimulationJob } from "./src/jobs/simulationJob.js";
 
-const listenHost = process.env.HOST || undefined;
+const listenHost = process.env.HOST || "127.0.0.1";
 const server = app.listen(env.PORT, listenHost, () => {
-  logger.info(`Gemeo Digital API running on ${listenHost || "0.0.0.0"}:${env.PORT}`);
+  logger.info(`Onconexo API running on ${listenHost}:${env.PORT}`);
 });
 
 startSimulationJob();
@@ -16,3 +16,4 @@ const shutdown = () => {
 
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
+

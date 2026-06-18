@@ -1,6 +1,6 @@
-# Gemeo Digital
+﻿# Onconexo
 
-Front-end do projeto **Gemeo Digital**, uma aplicacao React para apoio visual a decisao clinica em imunoterapia oncologica. O sistema simula um gemeo digital do paciente, organiza dados clinicos mockados, permite ensaios in silico de tratamentos e gera relatorios simulados para apoiar a analise da equipe.
+Front-end do projeto **Onconexo**, uma aplicacao React para apoio visual a decisao clinica em imunoterapia oncologica. O sistema simula um Onconexo do paciente, organiza dados clinicos mockados, permite ensaios in silico de tratamentos e gera relatorios simulados para apoiar a analise da equipe.
 
 > Este projeto e uma simulacao academica/prototipo de interface. Nao substitui avaliacao medica, prontuario completo, protocolos institucionais ou validacao por equipe assistencial.
 
@@ -12,7 +12,7 @@ Front-end do projeto **Gemeo Digital**, uma aplicacao React para apoio visual a 
 - Perfil do paciente com dados clinicos, metricas, sintomas, historico e exames.
 - Tela de **Ensaio In Silico** com:
   - biblioteca terapeutica personalizada por tipo tumoral;
-  - arrastar e soltar tratamentos no gemeo digital;
+  - arrastar e soltar tratamentos no Onconexo;
   - aplicacao por clique/toque para mobile;
   - resultados simulados de resposta, toxicidade, interacao e projecao tumoral;
   - relatorio detalhado em 3 paginas com exportacao para PDF.
@@ -137,3 +137,4 @@ src/
 ## Observacoes clinicas do prototipo
 
 O projeto usa conceitos de apoio a decisao clinica, como biomarcadores, toxicidade, iRECIST, simulacao in silico e revisao de risco. Todos os resultados sao mockados e devem ser interpretados apenas como demonstracao de interface.
+

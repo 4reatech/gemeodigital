@@ -213,6 +213,47 @@ export type DigitalTwinApi = {
     estimatedParameters: string[];
     realDataSources: { documents: number; exams: number };
   };
+  visualModel?: {
+    source: string;
+    primaryOrgan: {
+      id: string;
+      label: string;
+      system?: string;
+      intensity: number | null;
+      projectedIntensity90d?: number | null;
+      volumeCm3?: number | null;
+      volumeSource?: string | null;
+      volumeEstimated?: boolean;
+      volumeNote?: string;
+      growthRateR?: number | null;
+      growthRateSource?: string | null;
+      growthRateEstimated?: boolean;
+      iamt?: number | null;
+      iamtSource?: string | null;
+    };
+    surveillanceOrgans: Array<{
+      id: string;
+      label: string;
+      system?: string;
+      intensity: number | null;
+      severity?: 'LOW' | 'MODERATE' | 'HIGH' | string;
+      basis?: Array<{
+        label: string;
+        value: number | string | null;
+        unit?: string;
+        source?: string | null;
+        status?: string;
+      }>;
+      threshold?: string;
+    }>;
+    individuality?: {
+      patientId: string;
+      cancerGroup?: string;
+      subtype?: string;
+      individualizedParameters?: string[];
+      estimatedParameters?: string[];
+    };
+  };
   model: Record<string, unknown>;
   evidenceSummary: Record<string, unknown>;
   activeAlerts: Array<Record<string, unknown>>;

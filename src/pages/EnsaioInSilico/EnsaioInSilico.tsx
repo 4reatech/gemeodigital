@@ -1,4 +1,4 @@
-import type { DragEvent } from 'react';
+﻿import type { DragEvent } from 'react';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useSessaoSimulacao } from '../../contexts/SessaoSimulacaoContext';
@@ -10,6 +10,7 @@ import { SimulationToolbox } from '../../components/SimulationToolbox/Simulation
 import { VirtualPatient } from '../../components/VirtualPatient/VirtualPatient';
 import { RelatorioPDFTemplate } from '../../components/RelatorioPDFTemplate/RelatorioPDFTemplate';
 import { exportarRelatorioParaPDF } from '../../utils/exportarRelatorioParaPDF';
+import { getUsuarioSessao } from '../../utils/session';
 import {
   getPatient,
   getPatientDigitalTwin,
@@ -27,22 +28,40 @@ import type { DadosRelatorio } from '../../types/relatorio';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
 import './EnsaioInSilico.css';
 
-/* ─────────────────────────────────────────────
-   FUNÇÕES UTILITÁRIAS DO MOTOR DE SIMULAÇÃO
-   Estas funções são usadas exclusivamente dentro
-   desta página para calcular os resultados do ensaio.
-   ───────────────────────────────────────────── */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   FUNÃ‡Ã•ES UTILITÃRIAS DO MOTOR DE SIMULAÃ‡ÃƒO
+   Estas funÃ§Ãµes sÃ£o usadas exclusivamente dentro
+   desta pÃ¡gina para calcular os resultados do ensaio.
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 
-/* Limita um número entre um mínimo e um máximo.
-   Exemplo: clamp(120, 0, 100) → 100
+/* Limita um nÃºmero entre um mÃ­nimo e um mÃ¡ximo.
+   Exemplo: clamp(120, 0, 100) â†’ 100
    Usada para garantir que toxicidade e chanceResposta
-   nunca saiam da escala de 0–100. */
+   nunca saiam da escala de 0â€“100. */
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
-/* Converte um número de toxicidade calculado em um nível de risco textual.
-   ≥ 68 → 'alto' | ≥ 38 → 'medio' | abaixo → 'baixo'
+function hashRelatorio(input: string) {
+  let hash = 0;
+  for (let index = 0; index < input.length; index += 1) {
+    hash = ((hash << 5) - hash + input.charCodeAt(index)) | 0;
+  }
+  return `ONC-${Math.abs(hash).toString(16).toUpperCase().padStart(8, '0')}`;
+}
+
+function dataPorExtenso(data: Date) {
+  return data.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+/* Converte um nÃºmero de toxicidade calculado em um nÃ­vel de risco textual.
+   â‰¥ 68 â†’ 'alto' | â‰¥ 38 â†’ 'medio' | abaixo â†’ 'baixo'
    O resultado alimenta o campo `risco` do SimulationSummary
    e define a cor/mensagem exibida no painel de resultados. */
 function getRiskByToxicity(toxicidade: number): TreatmentRisk {
@@ -51,13 +70,13 @@ function getRiskByToxicity(toxicidade: number): TreatmentRisk {
   return 'baixo';
 }
 
-/* Detecta o perfil oncológico do paciente a partir do texto
-   do diagnóstico e do protocolo registrados no backend.
-   Retorno possível: 'cpnpc' | 'melanoma' | 'renal' | 'todos'
-   O perfil é usado para:
+/* Detecta o perfil oncolÃ³gico do paciente a partir do texto
+   do diagnÃ³stico e do protocolo registrados no backend.
+   Retorno possÃ­vel: 'cpnpc' | 'melanoma' | 'renal' | 'todos'
+   O perfil Ã© usado para:
    - filtrar quais tratamentos aparecem na biblioteca lateral
    - ajustar a baseline de resposta no buildSummary
-   - exibir o rótulo correto no cabeçalho do ensaio */
+   - exibir o rÃ³tulo correto no cabeÃ§alho do ensaio */
 function getCancerProfile(paciente?: Paciente): CancerProfile {
   const text = `${paciente?.diagnostico ?? ''} ${paciente?.protocolo ?? ''}`.toLowerCase();
   if (text.includes('pancre')) return 'pancreas';
@@ -72,8 +91,8 @@ function getCancerProfile(paciente?: Paciente): CancerProfile {
   return 'todos';
 }
 
-/* Converte o CancerProfile (chave interna) em texto legível para o usuário.
-   Exibido no cabeçalho do ensaio e na biblioteca de tratamentos. */
+/* Converte o CancerProfile (chave interna) em texto legÃ­vel para o usuÃ¡rio.
+   Exibido no cabeÃ§alho do ensaio e na biblioteca de tratamentos. */
 function getCancerLabel(profile: CancerProfile) {
   const labels: Record<CancerProfile, string> = {
     cpnpc: 'CPNPC / NSCLC',
@@ -86,7 +105,7 @@ function getCancerLabel(profile: CancerProfile) {
     pancreas: 'Cancer de pancreas',
     prostata: 'Cancer de prostata',
     outro: 'Outro tumor solido',
-    todos: 'Perfil oncológico',
+    todos: 'Perfil oncolÃ³gico',
   };
   return labels[profile];
 }
@@ -171,7 +190,7 @@ function calculateAdjustedClinicalBenefit(
   if (/kras g12c|sotorasibe|adagrasibe/.test(text) && markerStatus(digitalTwin, used, 'kras_g12c') === 'positive') multiplier *= 1.1;
 
   if (paciente.ecog >= 2) multiplier *= 0.8;
-  if (/\b3l\b|3l\+|terceira|3ª|3a/.test(linha)) multiplier *= 0.7;
+  if (/\b3l\b|3l\+|terceira|3Âª|3a/.test(linha)) multiplier *= 0.7;
   if (r != null && r > 0.06) multiplier *= 0.85;
   if (nlr != null && nlr > 5) multiplier *= 0.8;
 
@@ -199,32 +218,32 @@ function treatmentConflictReason(current: SimulationTreatment[], next: Simulatio
 /* Monta o resumo visual a partir da simulacao real salva no backend.
    os relevantes ao perfil tumoral do paciente atual.
    Tratamentos com perfis: ['todos'] sempre aparecem (ex: corticoide, fisioterapia).
-   Usada com useMemo para não reprocessar a cada render. */
-/* ─────────────────────────────────────────────
-   MOTOR PRINCIPAL DA SIMULAÇÃO
-   buildSummary — recebe os tratamentos arrastados
+   Usada com useMemo para nÃ£o reprocessar a cada render. */
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   MOTOR PRINCIPAL DA SIMULAÃ‡ÃƒO
+   buildSummary â€” recebe os tratamentos arrastados
    e calcula todos os resultados exibidos no painel direito.
 
    ENTRADAS:
-   - appliedTreatments: lista de tratamentos que o usuário aplicou
-   - paciente: dados clínicos do paciente atual (score, status, métricas)
+   - appliedTreatments: lista de tratamentos que o usuÃ¡rio aplicou
+   - paciente: dados clÃ­nicos do paciente atual (score, status, mÃ©tricas)
    - perfilTumoral: perfil detectado por getCancerProfile()
 
-   SAÍDA: SimulationSummary com:
-   - chanceResposta (0–94%): probabilidade simulada de resposta
-   - toxicidade (8–96): índice de toxicidade da combinação
+   SAÃDA: SimulationSummary com:
+   - chanceResposta (0â€“94%): probabilidade simulada de resposta
+   - toxicidade (8â€“96): Ã­ndice de toxicidade da combinaÃ§Ã£o
    - risco: 'baixo' | 'medio' | 'alto'
-   - interacao: texto descritivo da interação medicamentosa
-   - tumor90d: array com 4 pontos de projeção tumoral em 90 dias
-   - previsao / alerta / recomendacao: textos clínicos gerados
+   - interacao: texto descritivo da interaÃ§Ã£o medicamentosa
+   - tumor90d: array com 4 pontos de projeÃ§Ã£o tumoral em 90 dias
+   - previsao / alerta / recomendacao: textos clÃ­nicos gerados
 
-   LÓGICA DE CÁLCULO (simplificada para protótipo):
-   1. baseline de resposta varia por tipo tumoral (42–48%)
+   LÃ“GICA DE CÃLCULO (simplificada para protÃ³tipo):
+   1. baseline de resposta varia por tipo tumoral (42â€“48%)
    2. cada tratamento contribui com impactoResposta e impactoRisco
    3. tratamentos de alto risco penalizam chanceResposta e aumentam toxicidade
    4. imunoterapias combinadas (2+) somam penalidade de 16 por excedente
    5. scoreRisco do paciente reduz chanceResposta proporcionalmente
-   ───────────────────────────────────────────── */
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 function buildSummary(
   appliedTreatments: SimulationTreatment[],
   paciente: Paciente,
@@ -234,7 +253,7 @@ function buildSummary(
 ): SimulationSummary {
   if (!appliedTreatments.length) {
     return {
-      previsao: 'Nenhuma trajetoria real salva ainda. Execute a simulacao para calcular o gemeo digital a partir dos exames carregados.',
+      previsao: 'Nenhuma trajetoria real salva ainda. Execute a simulacao para calcular o Onconexo a partir dos exames carregados.',
       perfilTumoral,
       risco: 'baixo',
       chanceResposta: 0,
@@ -335,7 +354,7 @@ function buildSummary(
       String(aiNarrative.text || '') ||
       (latestSimulation
         ? `Trajetoria calculada a partir dos exames reais do paciente. O modelo projeta variacao de ${realChanceResposta}% na carga tumoral em 90 dias.`
-        : 'Nenhuma trajetoria real salva ainda. Execute a simulacao para calcular o gemeo digital a partir dos exames carregados.'),
+        : 'Nenhuma trajetoria real salva ainda. Execute a simulacao para calcular o Onconexo a partir dos exames carregados.'),
     perfilTumoral,
     risco: realRisco,
     chanceResposta: realChanceResposta,
@@ -376,21 +395,21 @@ function buildSummary(
   /* Sem tratamentos aplicados: retorna estado inicial neutro */
   if (!appliedTreatments.length) {
     return {
-      previsao: 'Os resultados aparecerão após a aplicação de um ou mais tratamentos.',
+      previsao: 'Os resultados aparecerÃ£o apÃ³s a aplicaÃ§Ã£o de um ou mais tratamentos.',
       perfilTumoral,
       risco: 'baixo',
       chanceResposta: 0,
       interacao: 'Baixa',
       tempoEfeito: 'Aguardando protocolo',
-      alerta: 'Nenhuma incompatibilidade crítica identificada.',
+      alerta: 'Nenhuma incompatibilidade crÃ­tica identificada.',
       recomendacao: 'Arraste um tratamento para iniciar o ensaio in silico.',
       toxicidade: 35,
       beneficio: 12,
-      tumor90d: [72, 68, 61, 58], /* curva de referência sem intervenção */
+      tumor90d: [72, 68, 61, 58], /* curva de referÃªncia sem intervenÃ§Ã£o */
     };
   }
 
-  /* Risco base do paciente: crítico penaliza mais, estável penaliza menos */
+  /* Risco base do paciente: crÃ­tico penaliza mais, estÃ¡vel penaliza menos */
   const baselineRisk = paciente.status === 'critico'
     ? 18
     : paciente.status === 'risco-biologico'
@@ -399,10 +418,10 @@ function buildSummary(
         ? 10
         : 4;
 
-  /* Resposta base por tipo tumoral: melanoma responde melhor à imunoterapia */
+  /* Resposta base por tipo tumoral: melanoma responde melhor Ã  imunoterapia */
   const baselineResponse = perfilTumoral === 'melanoma' ? 48 : perfilTumoral === 'renal' ? 44 : 42;
 
-  /* Bônus quando tratamentos coincidem com o perfil do paciente */
+  /* BÃ´nus quando tratamentos coincidem com o perfil do paciente */
   const matchedTreatments = appliedTreatments.filter(
     (item) => item.perfis.includes(perfilTumoral) || item.perfis.includes('todos'),
   ).length;
@@ -418,11 +437,11 @@ function buildSummary(
     22 + baselineRisk,
   );
 
-  /* Penalidades extras por combinações perigosas */
+  /* Penalidades extras por combinaÃ§Ãµes perigosas */
   const highRiskCount = appliedTreatments.filter((item) => item.risco === 'alto').length;
   const immunotherapyCount = appliedTreatments.filter((item) => item.descricao.includes('Anti-')).length;
 
-  /* Toxicidade final: soma risco base + penalidade por alto risco + sobreposição de imunoterapia */
+  /* Toxicidade final: soma risco base + penalidade por alto risco + sobreposiÃ§Ã£o de imunoterapia */
   const toxicidade = clamp(
     riskImpact + highRiskCount * 12 + Math.max(immunotherapyCount - 1, 0) * 16,
     8, 96,
@@ -437,20 +456,20 @@ function buildSummary(
   const risco = getRiskByToxicity(toxicidade);
   const interacao = toxicidade >= 68 ? 'Alta' : toxicidade >= 38 ? 'Moderada' : 'Baixa';
 
-  /* Curva de benefício espelhada na chanceResposta (usada no gráfico) */
+  /* Curva de benefÃ­cio espelhada na chanceResposta (usada no grÃ¡fico) */
   const benefitCurve = clamp(chanceResposta, 20, 92);
 
   /* Queda tumoral em 90 dias: quanto maior a resposta, maior a queda */
   const tumorDrop = clamp(Math.round(chanceResposta / 4), 8, 24);
 
-  /* Textos clínicos gerados dinamicamente conforme a chanceResposta e o risco */
+  /* Textos clÃ­nicos gerados dinamicamente conforme a chanceResposta e o risco */
   return {
     previsao:
       chanceResposta >= 72
-        ? `Paciente com ${getCancerLabel(perfilTumoral).toLowerCase()} apresenta tendência de resposta favorável, desde que biomarcadores e sintomas permaneçam sob monitoramento.`
+        ? `Paciente com ${getCancerLabel(perfilTumoral).toLowerCase()} apresenta tendÃªncia de resposta favorÃ¡vel, desde que biomarcadores e sintomas permaneÃ§am sob monitoramento.`
         : chanceResposta >= 50
-          ? `Tendência de melhora moderada para ${getCancerLabel(perfilTumoral).toLowerCase()}, com necessidade de revisar NLR, LDH e sinais de toxicidade antes do próximo ciclo.`
-          : 'Resposta clínica incerta. O modelo sugere cautela, atualização de exames e reavaliação antes de intensificar a conduta.',
+          ? `TendÃªncia de melhora moderada para ${getCancerLabel(perfilTumoral).toLowerCase()}, com necessidade de revisar NLR, LDH e sinais de toxicidade antes do prÃ³ximo ciclo.`
+          : 'Resposta clÃ­nica incerta. O modelo sugere cautela, atualizaÃ§Ã£o de exames e reavaliaÃ§Ã£o antes de intensificar a conduta.',
     perfilTumoral,
     risco,
     chanceResposta,
@@ -459,14 +478,14 @@ function buildSummary(
     tempoEfeito: appliedTreatments.map((item) => item.tempoEfeito)[0] ?? '2 a 6 horas',
     alerta:
       risco === 'alto'
-        ? `Combinação com risco aumentado para ${getCancerLabel(perfilTumoral).toLowerCase()}. Revisar dose, janela terapêutica e sinais vitais.`
+        ? `CombinaÃ§Ã£o com risco aumentado para ${getCancerLabel(perfilTumoral).toLowerCase()}. Revisar dose, janela terapÃªutica e sinais vitais.`
         : risco === 'medio'
-          ? 'Há risco moderado de interação. Recomenda-se monitoramento laboratorial e clínico nas próximas horas.'
-          : 'Nenhuma incompatibilidade crítica identificada para a combinação atual.',
+          ? 'HÃ¡ risco moderado de interaÃ§Ã£o. Recomenda-se monitoramento laboratorial e clÃ­nico nas prÃ³ximas horas.'
+          : 'Nenhuma incompatibilidade crÃ­tica identificada para a combinaÃ§Ã£o atual.',
     recomendacao:
       risco === 'alto'
-        ? 'Considerar redução de dose, escalonamento gradual ou confirmação iRECIST antes de registrar decisão clínica.'
-        : 'Monitorar sinais vitais, biomarcadores e resposta clínica após 6 horas.',
+        ? 'Considerar reduÃ§Ã£o de dose, escalonamento gradual ou confirmaÃ§Ã£o iRECIST antes de registrar decisÃ£o clÃ­nica.'
+        : 'Monitorar sinais vitais, biomarcadores e resposta clÃ­nica apÃ³s 6 horas.',
     toxicidade,
     beneficio: benefitCurve,
     /* 4 pontos da curva tumoral: baseline 76%, depois cai conforme tumorDrop */
@@ -479,12 +498,12 @@ function buildSummary(
   };
 }
 
-/* ─────────────────────────────────────────────
-   COMPONENTE PRINCIPAL DA PÁGINA
+/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+   COMPONENTE PRINCIPAL DA PÃGINA
    Rota: /pacientes/:id/simulacao
    Conecta: SimulationToolbox (esquerda) + VirtualPatient (centro)
             + SimulationResults (direita)
-   ───────────────────────────────────────────── */
+   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 export function EnsaioInSilico() {
   const { id } = useParams();
   const location = useLocation();
@@ -545,14 +564,14 @@ export function EnsaioInSilico() {
       <MainLayout withSidebar>
         <div className="tela-carregamento">
           {carregandoPaciente ? (
-            <p>Carregando gemeo digital do paciente...</p>
+            <p>Carregando Onconexo do paciente...</p>
           ) : !paciente ? (
             <>
               <p>{erroPaciente || 'Paciente nao encontrado para iniciar a simulacao.'}</p>
               <Link to="/pacientes">Voltar para pacientes</Link>
             </>
           ) : (
-            <p>Preparando sessao do gemeo digital...</p>
+            <p>Preparando sessao do Onconexo...</p>
           )}
         </div>
       </MainLayout>
@@ -567,7 +586,7 @@ export function EnsaioInSilico() {
     return (
       <MainLayout withSidebar>
         <div className="tela-carregamento">
-          <p>Preparando sessao do gemeo digital...</p>
+          <p>Preparando sessao do Onconexo...</p>
         </div>
       </MainLayout>
     );
@@ -605,8 +624,8 @@ function TelaGateSimulacao({ paciente, gate }: { paciente: Paciente; gate: Avali
           <h1>{gate.estado === 2 ? 'Revisao pre-simulacao obrigatoria' : 'Simulacao bloqueada por seguranca clinica'}</h1>
           <p>
             {gate.estado === 2
-              ? 'Os minimos permitem uma simulacao com confianca parcial, mas o medico precisa revisar os parametros estimados antes de abrir o gemeo digital.'
-              : 'O gemeo digital nao deve exibir resultados enquanto os dados clinicos obrigatorios, exames minimos ou bloqueios de incompatibilidade nao forem resolvidos.'}
+              ? 'Os minimos permitem uma simulacao com confianca parcial, mas o medico precisa revisar os parametros estimados antes de abrir o Onconexo.'
+              : 'O Onconexo nao deve exibir resultados enquanto os dados clinicos obrigatorios, exames minimos ou bloqueios de incompatibilidade nao forem resolvidos.'}
           </p>
           {pendencias.length ? (
             <div className="ensaio-gate-bloqueado__lista">
@@ -635,9 +654,9 @@ function IndicadorConfiancaSimulacao({ gate }: { gate: AvaliacaoGateSimulacao })
       </div>
       <p>{gate.confiancaDescricao}</p>
       <div className="ensaio-confianca__dados">
-        <span>BSA {gate.bsa ? `${gate.bsa.toFixed(2)} m²` : 'ausente'}</span>
+        <span>BSA {gate.bsa ? `${gate.bsa.toFixed(2)} mÂ²` : 'ausente'}</span>
         <span>CrCl {gate.clearanceCreatinina ? `${gate.clearanceCreatinina.toFixed(0)} mL/min` : 'ausente'}</span>
-        {pendencias.length ? <span>Pendências: {pendencias.join(', ')}</span> : <span>Sem pendência crítica no gate atual</span>}
+        {pendencias.length ? <span>PendÃªncias: {pendencias.join(', ')}</span> : <span>Sem pendÃªncia crÃ­tica no gate atual</span>}
       </div>
     </section>
   );
@@ -681,7 +700,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
       })
       .catch((error) => {
         if (!cancelado) {
-          setErroSimulacao(error instanceof Error ? error.message : 'Nao foi possivel carregar o gemeo digital real.');
+          setErroSimulacao(error instanceof Error ? error.message : 'Nao foi possivel carregar o Onconexo real.');
           setTratamentosDisponiveis([]);
         }
       });
@@ -713,33 +732,33 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
   const relatorioPerfilTumoral = {
     cpnpc: {
       nome: 'CPNPC / NSCLC',
-      contexto: 'Em câncer de pulmão não pequenas células, a simulação prioriza o equilíbrio entre imunoterapia, quimioterapia, terapia alvo e biomarcadores como PD-L1, EGFR, NLR, LDH e ctDNA.',
-      foco: 'Validar se a combinação favorece controle tumoral sem elevar toxicidade pulmonar, hepática ou hematológica.',
-      monitoramento: ['PD-L1 e perfil molecular quando disponíveis', 'NLR, LDH e PCR como tendência inflamatória', 'Hemograma, ALT, AST e sintomas respiratórios', 'Confirmação iRECIST quando houver progressão radiológica duvidosa'],
+      contexto: 'Em cÃ¢ncer de pulmÃ£o nÃ£o pequenas cÃ©lulas, a simulaÃ§Ã£o prioriza o equilÃ­brio entre imunoterapia, quimioterapia, terapia alvo e biomarcadores como PD-L1, EGFR, NLR, LDH e ctDNA.',
+      foco: 'Validar se a combinaÃ§Ã£o favorece controle tumoral sem elevar toxicidade pulmonar, hepÃ¡tica ou hematolÃ³gica.',
+      monitoramento: ['PD-L1 e perfil molecular quando disponÃ­veis', 'NLR, LDH e PCR como tendÃªncia inflamatÃ³ria', 'Hemograma, ALT, AST e sintomas respiratÃ³rios', 'ConfirmaÃ§Ã£o iRECIST quando houver progressÃ£o radiolÃ³gica duvidosa'],
     },
     melanoma: {
       nome: 'Melanoma',
-      contexto: 'Em melanoma, o relatório diferencia estratégias de checkpoint imune e terapia alvo BRAF/MEK, considerando LDH, TMB, BRAF V600, ECOG e sinais de toxicidade imune.',
-      foco: 'Comparar resposta rápida por alvo molecular com resposta imune mais sustentada, mantendo vigilância para eventos autoimunes.',
-      monitoramento: ['BRAF V600 quando houver terapia alvo', 'LDH e volume tumoral como tendência de carga de doença', 'ECOG, fadiga, pele, diarreia e enzimas hepáticas', 'Reavaliação de pseudoprogressão quando a clínica permanece estável'],
+      contexto: 'Em melanoma, o relatÃ³rio diferencia estratÃ©gias de checkpoint imune e terapia alvo BRAF/MEK, considerando LDH, TMB, BRAF V600, ECOG e sinais de toxicidade imune.',
+      foco: 'Comparar resposta rÃ¡pida por alvo molecular com resposta imune mais sustentada, mantendo vigilÃ¢ncia para eventos autoimunes.',
+      monitoramento: ['BRAF V600 quando houver terapia alvo', 'LDH e volume tumoral como tendÃªncia de carga de doenÃ§a', 'ECOG, fadiga, pele, diarreia e enzimas hepÃ¡ticas', 'ReavaliaÃ§Ã£o de pseudoprogressÃ£o quando a clÃ­nica permanece estÃ¡vel'],
     },
     renal: {
       nome: 'Carcinoma renal',
-      contexto: 'Em carcinoma renal, a simulação avalia combinações de imunoterapia e inibidores de tirosina quinase, com atenção especial à função renal, hipertensão, PCR e toxicidade gastrointestinal.',
-      foco: 'Estimar a janela terapêutica entre resposta tumoral, toxicidade renal/metabólica e tolerância ao protocolo.',
-      monitoramento: ['Creatinina, ureia e pressão arterial', 'PCR, LDH e sintomas sistêmicos', 'Diarreia, fadiga, lipase e função hepática', 'Ajuste de dose quando toxicidade ultrapassa o baseline individual'],
+      contexto: 'Em carcinoma renal, a simulaÃ§Ã£o avalia combinaÃ§Ãµes de imunoterapia e inibidores de tirosina quinase, com atenÃ§Ã£o especial Ã  funÃ§Ã£o renal, hipertensÃ£o, PCR e toxicidade gastrointestinal.',
+      foco: 'Estimar a janela terapÃªutica entre resposta tumoral, toxicidade renal/metabÃ³lica e tolerÃ¢ncia ao protocolo.',
+      monitoramento: ['Creatinina, ureia e pressÃ£o arterial', 'PCR, LDH e sintomas sistÃªmicos', 'Diarreia, fadiga, lipase e funÃ§Ã£o hepÃ¡tica', 'Ajuste de dose quando toxicidade ultrapassa o baseline individual'],
     },
     todos: {
-      nome: 'Perfil oncológico',
-      contexto: 'A simulação usa um perfil oncológico geral quando o diagnóstico não permite classificação automática.',
-      foco: 'Combinar resposta esperada, risco de toxicidade e necessidade de novos exames antes da decisão.',
-      monitoramento: ['NLR, LDH e PCR', 'ALT, AST, lipase e hemograma', 'Sintomas diários e ECOG', 'Reavaliação de imagem quando houver divergência clínico-radiológica'],
+      nome: 'Perfil oncolÃ³gico',
+      contexto: 'A simulaÃ§Ã£o usa um perfil oncolÃ³gico geral quando o diagnÃ³stico nÃ£o permite classificaÃ§Ã£o automÃ¡tica.',
+      foco: 'Combinar resposta esperada, risco de toxicidade e necessidade de novos exames antes da decisÃ£o.',
+      monitoramento: ['NLR, LDH e PCR', 'ALT, AST, lipase e hemograma', 'Sintomas diÃ¡rios e ECOG', 'ReavaliaÃ§Ã£o de imagem quando houver divergÃªncia clÃ­nico-radiolÃ³gica'],
     },
   };
 
   const rotuloRisco: Record<string, string> = {
     baixo: 'Baixo',
-    medio: 'Médio',
+    medio: 'MÃ©dio',
     alto: 'Alto',
   };
 
@@ -747,19 +766,30 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
     const relatorio = relatorioPerfilTumoral[summary.perfilTumoral as keyof typeof relatorioPerfilTumoral] || relatorioPerfilTumoral.todos;
     const razaoBeneficioRisco = summary.toxicidade > 0 ? Number((summary.beneficio / summary.toxicidade).toFixed(2)) : null;
     const janelaTerapeutica = razaoBeneficioRisco == null
-      ? 'Aguardando simulação.'
+      ? 'Aguardando simulaÃ§Ã£o.'
       : razaoBeneficioRisco > 1.2
-        ? `Razão ${razaoBeneficioRisco}: benefício claramente favorável.`
+        ? `RazÃ£o ${razaoBeneficioRisco}: benefÃ­cio claramente favorÃ¡vel.`
         : razaoBeneficioRisco >= 0.8
-          ? `Razão ${razaoBeneficioRisco}: equilíbrio incerto, com monitoramento rigoroso necessário.`
-          : `Razão ${razaoBeneficioRisco}: risco supera benefício estimado; considerar alternativa.`;
-    const dataAtual = new Date().toLocaleString('pt-BR', {
+          ? `RazÃ£o ${razaoBeneficioRisco}: equilÃ­brio incerto, com monitoramento rigoroso necessÃ¡rio.`
+          : `RazÃ£o ${razaoBeneficioRisco}: risco supera benefÃ­cio estimado; considerar alternativa.`;
+    const agora = new Date();
+    const dataAtual = agora.toLocaleString('pt-BR', {
       day: '2-digit',
       month: '2-digit',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
     });
+    const usuario = getUsuarioSessao();
+    const bsaCalculado = asNumber(digitalTwin?.parameters?.BSA?.value ?? paciente.bsa);
+    const crclCalculado = asNumber(digitalTwin?.parameters?.CrCl?.value);
+    const codigoAutenticidade = hashRelatorio([
+      paciente.id,
+      dataAtual,
+      summary.beneficio,
+      summary.toxicidade,
+      appliedTreatments.map((item) => item.id).join('|'),
+    ].join('|'));
     return {
       titulo: `Ensaio In Silico - ${relatorio.nome}`,
       dataGeracao: dataAtual,
@@ -770,11 +800,18 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
         estagio: paciente.estagio,
         protocoloAtual: paciente.protocolo,
         scoreRisco: paciente.scoreRisco,
+        idade: paciente.idade,
+        cpf: paciente.cpf,
+        dataDiagnostico: paciente.dataDiagnostico,
+        intencaoTerapeutica: paciente.intencaoTerapeutica,
+        linhaTratamento: paciente.linhaTratamento,
+        bsa: bsaCalculado,
+        crcl: crclCalculado,
       },
       contextoOncologico: {
         descricao: relatorio.contexto,
         objetivo: relatorio.foco,
-        resumoSimulacao: 'A simulação integra sinais clínicos, biomarcadores e o histórico recente para estimar uma resposta individualizada. O objetivo não é substituir o protocolo institucional, mas organizar hipóteses de benefício, toxicidade e necessidade de confirmação.',
+        resumoSimulacao: 'A simulaÃ§Ã£o integra sinais clÃ­nicos, biomarcadores e o histÃ³rico recente para estimar uma resposta individualizada. O objetivo nÃ£o Ã© substituir o protocolo institucional, mas organizar hipÃ³teses de benefÃ­cio, toxicidade e necessidade de confirmaÃ§Ã£o.',
         respostaClinicaEstimada: summary.chanceResposta,
         toxicidadeEstimada: summary.toxicidade,
         riscoInteracao: summary.interacao,
@@ -787,7 +824,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
       })),
       racionalTratamentos: {
         tipoTerapia: appliedTreatments.some(item => item.descricao.includes('Anti-') || item.nome.includes('mabe') || item.nome.includes('lumabe') || item.nome.includes('zumabe')) ? 'Imunoterapia aplicada' : 'Tratamentos aplicados',
-        objetivo: 'Ampliar resposta imune antitumoral, com vigilância para toxicidade autoimune.',
+        objetivo: 'Ampliar resposta imune antitumoral, com vigilÃ¢ncia para toxicidade autoimune.',
         detalhes: appliedTreatments.map(item => ({
           nome: item.nome,
           indicacao: item.indicacao,
@@ -797,34 +834,34 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
       },
       interpretacaoMecanistica: {
         analise: summary.chanceResposta >= 72
-          ? `Paciente com ${relatorio.nome.toLowerCase()} apresenta tendência de resposta favorável, desde que biomarcadores e sintomas permaneçam sob monitoramento.`
+          ? `Paciente com ${relatorio.nome.toLowerCase()} apresenta tendÃªncia de resposta favorÃ¡vel, desde que biomarcadores e sintomas permaneÃ§am sob monitoramento.`
           : summary.chanceResposta >= 50
-          ? `Tendência de melhora moderada para ${relatorio.nome.toLowerCase()}, com necessidade de revisar NLR, LDH e sinais de toxicidade antes do próximo ciclo.`
-          : 'Resposta clínica incerta. O modelo sugere cautela, atualização de exames e reavaliação antes de intensificar a conduta.',
-        curvaDias: 'A curva de 90 dias sugere uma tendência relativa de carga tumoral, não uma predição absoluta. Alterações em sintomas, novos exames ou variação laboratorial devem recalibrar o gêmeo digital antes de consolidar uma decisão.',
+          ? `TendÃªncia de melhora moderada para ${relatorio.nome.toLowerCase()}, com necessidade de revisar NLR, LDH e sinais de toxicidade antes do prÃ³ximo ciclo.`
+          : 'Resposta clÃ­nica incerta. O modelo sugere cautela, atualizaÃ§Ã£o de exames e reavaliaÃ§Ã£o antes de intensificar a conduta.',
+        curvaDias: 'A curva de 90 dias sugere uma tendÃªncia relativa de carga tumoral, nÃ£o uma prediÃ§Ã£o absoluta. AlteraÃ§Ãµes em sintomas, novos exames ou variaÃ§Ã£o laboratorial devem recalibrar o Onconexo antes de consolidar uma decisÃ£o.',
       },
       seguranca: {
         nivelInteracao: summary.interacao,
         descricaoInteracao: summary.interacao === 'Alta'
-          ? 'Interação alta simulada. Recomenda-se revisar dose, sequenciamento e critério de suspensão.'
+          ? 'InteraÃ§Ã£o alta simulada. Recomenda-se revisar dose, sequenciamento e critÃ©rio de suspensÃ£o.'
           : summary.interacao === 'Moderada'
-          ? 'Interação moderada simulada. O protocolo pode ser plausível, mas exige monitoramento de laboratório e sintomas antes do próximo ciclo.'
-          : 'Interação baixa simulada. Não foram identificadas incompatibilidades críticas no modelo, mantendo necessidade de validação clínica.',
+          ? 'InteraÃ§Ã£o moderada simulada. O protocolo pode ser plausÃ­vel, mas exige monitoramento de laboratÃ³rio e sintomas antes do prÃ³ximo ciclo.'
+          : 'InteraÃ§Ã£o baixa simulada. NÃ£o foram identificadas incompatibilidades crÃ­ticas no modelo, mantendo necessidade de validaÃ§Ã£o clÃ­nica.',
         alertaMonitoramento: summary.alerta,
-        resumoToxicidade: `O risco de toxicidade foi estimado em ${summary.toxicidade}%, com interação ${summary.interacao.toLowerCase()}. Esse valor combina risco basal do paciente, número de tratamentos aplicados, terapias de maior risco e possível sobreposição imunológica.`,
+        resumoToxicidade: `O risco de toxicidade foi estimado em ${summary.toxicidade}%, com interaÃ§Ã£o ${summary.interacao.toLowerCase()}. Esse valor combina risco basal do paciente, nÃºmero de tratamentos aplicados, terapias de maior risco e possÃ­vel sobreposiÃ§Ã£o imunolÃ³gica.`,
       },
       biomarcadores: {
         itens: [...relatorio.monitoramento],
-        raciocinoEspecifico: `Para ${relatorio.nome}, o raciocínio combina imunoterapia, quimioterapia e terapias alvo conforme biomarcadores como PD-L1, EGFR, NLR, LDH e ctDNA.`,
-        alertaProgressao: 'Quando houver piora radiológica sem deterioração proporcional dos biomarcadores, a simulação recomenda cautela antes de classificar progressão como falha definitiva.',
-        leituraModelo: 'A leitura do modelo deve considerar sintomas respiratórios, hemograma, função hepática e sinais de pneumonite ou toxicidade sistêmica.',
+        raciocinoEspecifico: `Para ${relatorio.nome}, o raciocÃ­nio combina imunoterapia, quimioterapia e terapias alvo conforme biomarcadores como PD-L1, EGFR, NLR, LDH e ctDNA.`,
+        alertaProgressao: 'Quando houver piora radiolÃ³gica sem deterioraÃ§Ã£o proporcional dos biomarcadores, a simulaÃ§Ã£o recomenda cautela antes de classificar progressÃ£o como falha definitiva.',
+        leituraModelo: 'A leitura do modelo deve considerar sintomas respiratÃ³rios, hemograma, funÃ§Ã£o hepÃ¡tica e sinais de pneumonite ou toxicidade sistÃªmica.',
       },
       recomendacao: {
         condutaImediata: summary.recomendacao,
-        notaDivergencia: 'Se houver divergência entre imagem e estabilidade clínica, o relatório recomenda considerar reavaliação seriada e confirmação de progressão antes de suspender uma terapia potencialmente eficaz, especialmente em contexto de imunoterapia.',
+        notaDivergencia: 'Se houver divergÃªncia entre imagem e estabilidade clÃ­nica, o relatÃ³rio recomenda considerar reavaliaÃ§Ã£o seriada e confirmaÃ§Ã£o de progressÃ£o antes de suspender uma terapia potencialmente eficaz, especialmente em contexto de imunoterapia.',
       },
       simulacaoClinica: {
-        modelo: 'EDO (Lotka-Volterra modificado) + Filtro de Kalman Estendido + Monte Carlo (1.000 trajetórias)',
+        modelo: 'EDO (Lotka-Volterra modificado) + Filtro de Kalman Estendido + Monte Carlo (1.000 trajetÃ³rias)',
         confiancaModelo: summary.confiancaModelo,
         parametrosIndividualizados: summary.parametrosIndividualizados || [],
         parametrosEstimados: summary.parametrosEstimados || [],
@@ -844,14 +881,22 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
         monitoramento: summary.monitoramento || [],
         narrativaClinica: summary.narrativaIa || summary.previsao,
       },
-      limitesModelo: 'Este relatório é uma simulação computacional de apoio à decisão. Não substitui julgamento médico, revisão por equipe assistencial, protocolos institucionais, bula, diretrizes locais ou avaliação individual completa. Todas as interpretações devem ser validadas pelo oncologista responsável antes de qualquer decisão terapêutica.',
+      limitesModelo: 'Este relatÃ³rio Ã© uma simulaÃ§Ã£o computacional de apoio Ã  decisÃ£o. NÃ£o substitui julgamento mÃ©dico, revisÃ£o por equipe assistencial, protocolos institucionais, bula, diretrizes locais ou avaliaÃ§Ã£o individual completa. Todas as interpretaÃ§Ãµes devem ser validadas pelo oncologista responsÃ¡vel antes de qualquer decisÃ£o terapÃªutica.',
       paginaAtual: 1,
       totalPaginas: 7,
-      baseConceitual: 'Motor: EDO + Filtro de Kalman Estendido + Monte Carlo. Linguagem de apoio à decisão, sem substituir avaliação clínica.',
+      baseConceitual: 'Motor: EDO + Filtro de Kalman Estendido + Monte Carlo. Linguagem de apoio Ã  decisÃ£o, sem substituir avaliaÃ§Ã£o clÃ­nica.',
+      assinatura: {
+        medicoNome: usuario?.name || 'Medico responsavel',
+        crm: usuario?.crm || 'CRM nao informado',
+        especialidade: usuario?.specialty || 'Oncologia clinica',
+        instituicao: usuario?.institution || '',
+        dataHoraExtenso: dataPorExtenso(agora),
+        codigoAutenticidade,
+      },
     };
-  }, [paciente, summary, appliedTreatments]);
+  }, [paciente, summary, appliedTreatments, digitalTwin]);
 
-  const tituloModal = modalClinico === 'aviso' ? 'Aviso de Segurança Clínica' : 'Revisão Clínica';
+  const tituloModal = modalClinico === 'aviso' ? 'Aviso de SeguranÃ§a ClÃ­nica' : 'RevisÃ£o ClÃ­nica';
   const [relatorioVisivel, setRelatorioVisivel] = useState(false);
   const temTratamentos = appliedTreatments.length > 0;
 
@@ -874,7 +919,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
       setDigitalTwin(twin);
       setMessage(mensagemSucesso);
     } catch (error) {
-      const messageText = error instanceof Error ? error.message : 'Nao foi possivel recalcular o gemeo digital.';
+      const messageText = error instanceof Error ? error.message : 'Nao foi possivel recalcular o Onconexo.';
       setErroSimulacao(messageText);
       setMessage(messageText);
     } finally {
@@ -884,7 +929,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
 
   function applyTreatment(treatment: SimulationTreatment) {
     if (appliedTreatments.some((item) => item.id === treatment.id)) {
-      setMessage(`${treatment.nome} já está aplicado nesta simulação.`);
+      setMessage(`${treatment.nome} jÃ¡ estÃ¡ aplicado nesta simulaÃ§Ã£o.`);
       return;
     }
     const conflict = treatmentConflictReason(appliedTreatments, treatment);
@@ -900,7 +945,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
   }
 
   /* Captura o evento de soltar (drop) sobre o boneco.
-     Lê o ID do tratamento que foi arrastado via dataTransfer
+     LÃª o ID do tratamento que foi arrastado via dataTransfer
      e chama applyTreatment se encontrar o item correspondente. */
   function handleDrop(event: DragEvent<HTMLElement>) {
     event.preventDefault();
@@ -910,16 +955,16 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
     if (treatment) applyTreatment(treatment);
   }
 
-  /* Simula um "recálculo manual" — exibe o estado de loading por 520ms
-     antes de atualizar a mensagem. O buildSummary já é reativo, então
-     o recálculo visual é apenas estético. */
+  /* Simula um "recÃ¡lculo manual" â€” exibe o estado de loading por 520ms
+     antes de atualizar a mensagem. O buildSummary jÃ¡ Ã© reativo, entÃ£o
+     o recÃ¡lculo visual Ã© apenas estÃ©tico. */
   function handleRecalculate() {
     if (!appliedTreatments.length || recalculating) return;
     void executarSimulacaoReal(appliedTreatments, 'Simulacao executada e salva no backend com narrativa Llama local.');
   }
 
-  /* Remove um tratamento individual da simulação pelo ID.
-     O summary é recalculado automaticamente pelo useMemo. */
+  /* Remove um tratamento individual da simulaÃ§Ã£o pelo ID.
+     O summary Ã© recalculado automaticamente pelo useMemo. */
   function removeTreatment(idToRemove: string) {
     const itemRemovido = appliedTreatments.find((item) => item.id === idToRemove);
     const next = appliedTreatments.filter((item) => item.id !== idToRemove);
@@ -937,7 +982,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
           <div className="ensaio-alerta-backend" role="alert">{erroSimulacao}</div>
         ) : null}
 
-        {/* Grade principal — 3 colunas ocupam todo o espaço restante */}
+        {/* Grade principal â€” 3 colunas ocupam todo o espaÃ§o restante */}
         <section className="ensaio-carcaca">
           <div className="ensaio-coluna-esquerda">
             <SimulationToolbox
@@ -960,6 +1005,8 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
 
           <VirtualPatient
             paciente={paciente}
+            digitalTwin={digitalTwin}
+            summary={summary}
             appliedTreatments={appliedTreatments}
             isDragOver={isDragOver}
             message={message}
@@ -991,7 +1038,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
           />
         </section>
 
-        {/* Modal de informações clínicas — aparece ao clicar nos botões da barra */}
+        {/* Modal de informaÃ§Ãµes clÃ­nicas â€” aparece ao clicar nos botÃµes da barra */}
         {modalClinico && (
           <div
             className="ensaio-modal-overlay"
@@ -1008,7 +1055,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
                   onClick={() => setModalClinico(null)}
                   aria-label="Fechar"
                 >
-                  ✕
+                  âœ•
                 </button>
               </div>
               <div className="ensaio-modal-corpo">
@@ -1027,3 +1074,5 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
     </MainLayout>
   );
 }
+
+

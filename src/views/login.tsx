@@ -8,7 +8,7 @@ const Login: React.FC = () => {
   return (
     <div className="login-wrapper">
       <div className="login-logo">
-        Gêmeo <span className="red-text">Digital</span>
+        Onconexo
       </div>
 
       <div className="login-card">

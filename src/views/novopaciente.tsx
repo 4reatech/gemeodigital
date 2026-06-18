@@ -11,7 +11,7 @@ const NovoPaciente: React.FC = () => {
       {/* HEADER PADRONIZADO */}
       <nav className="dash-header">
         <div className="logo" onClick={() => navigate('/dashboard')} style={{cursor: 'pointer'}}>
-          Gêmeo <span className="vermelho">Digital</span>
+          Onconexo
         </div>
         <div className="menu-links">
           <span onClick={() => navigate('/dashboard')}>Triagem de Risco</span>

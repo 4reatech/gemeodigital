@@ -1,12 +1,12 @@
-import { Link } from 'react-router-dom';
+﻿import { Link } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import './Home.css';
 
-/* Página inicial (landing page) — apresentação da plataforma */
+/* PÃ¡gina inicial (landing page) â€” apresentaÃ§Ã£o da plataforma */
 export function Home() {
   return (
     <main className="home-pagina">
-      {/* Barra de navegação da landing page */}
+      {/* Barra de navegaÃ§Ã£o da landing page */}
       <header className="home-nav">
         <Link className="home-nav__marca" to="/">
           <svg className="home-nav__marca-icone" viewBox="0 0 64 64" aria-hidden="true">
@@ -20,7 +20,7 @@ export function Home() {
             <rect x="30" y="22" width="4" height="12" rx="2" fill="#ffffff"/>
             <rect x="26" y="26" width="12" height="4" rx="2" fill="#ffffff"/>
           </svg>
-          Gêmeo <span>Digital</span>
+          Onconexo
         </Link>
         <nav>
           <Link to="/login">Login</Link>
@@ -28,13 +28,13 @@ export function Home() {
         </nav>
       </header>
 
-      {/* Seção hero — título, descrição e personagem do gêmeo digital */}
+      {/* Seção hero: título, descrição e representação computacional do paciente */}
       <section className="home-hero">
         <div className="home-hero__conteudo">
-          <p className="pagina__rotulo-superior">Imunoterapia oncológica personalizada</p>
-          <h1>Gêmeo <span>Digital</span><br />Oncológico</h1>
+          <p className="pagina__rotulo-superior">Imunoterapia oncolÃ³gica personalizada</p>
+          <h1>Onconexo<br />OncolÃ³gico</h1>
           <p>
-            Modelo individual para monitoramento contínuo, simulação in silico e apoio à decisão clínica em pacientes
+            Modelo individual para monitoramento contÃ­nuo, simulaÃ§Ã£o in silico e apoio Ã  decisÃ£o clÃ­nica em pacientes
             tratados com imunoterapia.
           </p>
           <div className="home-hero__acoes">
@@ -42,8 +42,8 @@ export function Home() {
           </div>
         </div>
 
-        {/* Personagem animado do gêmeo digital */}
-        <div className="gemeo-digital" aria-label="Modelo tecnológico do gêmeo digital">
+        {/* Representação visual da plataforma */}
+        <div className="gemeo-digital" aria-label="Modelo computacional do paciente no Onconexo">
           <div className="gemeo-digital__anel gemeo-digital__anel--um" />
           <div className="gemeo-digital__anel gemeo-digital__anel--dois" />
           <div className="gemeo-digital__cabeca" aria-hidden="true">
@@ -62,3 +62,5 @@ export function Home() {
     </main>
   );
 }
+
+

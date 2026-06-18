@@ -8,7 +8,7 @@ export const logger = winston.createLogger({
     winston.format.errors({ stack: true }),
     winston.format.json()
   ),
-  defaultMeta: { service: "gemeo-digital-backend" },
+  defaultMeta: { service: "onconexo-backend" },
   transports: [new winston.transports.Console()]
 });
 
