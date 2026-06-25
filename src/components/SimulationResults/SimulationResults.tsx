@@ -228,6 +228,26 @@ export function SimulationResults({
         ) : null}
       </section>
 
+      <section className="cartao-resultado cartao-resultado--pseudoprogressao">
+        <span className="cartao-resultado__titulo-secao">Pseudoprogressao imunologica</span>
+        <div className="pseudoprogressao-resumo">
+          <div>
+            <strong>{summary.pseudoProgressionIndex ?? '--'}</strong>
+            <small>PPI / 100</small>
+          </div>
+          <div>
+            <strong>{summary.pseudoProgressionClassification || 'Padrao indeterminado'}</strong>
+            <small>Confianca {summary.pseudoProgressionConfidence || 'nao informada'}</small>
+          </div>
+        </div>
+        <dl className="lista-indicadores lista-indicadores--compacta">
+          <div><dt>Tumor viavel</dt><dd>{summary.viableTumorVolume90d != null ? `${summary.viableTumorVolume90d} cm3` : 'pendente'}</dd></div>
+          <div><dt>Massa inflamatoria</dt><dd>{summary.inflammatoryVolume90d != null ? `${summary.inflammatoryVolume90d} cm3` : 'pendente'}</dd></div>
+          <div><dt>Volume observado</dt><dd>{summary.observedVolume90d != null ? `${summary.observedVolume90d} cm3` : 'pendente'}</dd></div>
+        </dl>
+        <p>{summary.pseudoProgressionJustification || 'O modulo separa T(t), M(t) e V(t)=T(t)+M(t) quando a simulacao real estiver disponivel.'}</p>
+      </section>
+
       {/* CartÃ£o de janela terapÃªutica â€” benefÃ­cio vs risco */}
       <section className={`cartao-resultado cartao-resultado--janela ${summary.risco === 'alto' ? 'esta-alerta' : ''}`}>
         <span className="cartao-resultado__titulo-secao">Janela terapÃªutica</span>

@@ -176,6 +176,12 @@ export type SimulationTrajectoryApi = {
   horizon_days: number;
   step_hours: number;
   parameters_used: Record<string, unknown>;
+  pseudoprogression_index?: number | string | null;
+  pseudoprogression_classification?: string | null;
+  pseudoprogression_confidence?: string | null;
+  viable_tumor_volume?: number | string | null;
+  inflammatory_volume?: number | string | null;
+  observed_volume?: number | string | null;
   is_latest: boolean;
   created_at?: string;
   updated_at?: string;
@@ -213,6 +219,25 @@ export type DigitalTwinApi = {
     estimatedParameters: string[];
     realDataSources: { documents: number; exams: number };
   };
+  pseudoprogression?: {
+    ppi: number;
+    classification: string;
+    confidence: string;
+    immunotherapyActive?: boolean;
+    projected?: {
+      viableTumorVolume?: number | null;
+      inflammatoryVolume?: number | null;
+      observedVolume?: number | null;
+      baselineObservedVolume?: number | null;
+    };
+    deltas?: {
+      viableTumorPercent?: number | null;
+      inflammatoryPercent?: number | null;
+      observedPercent?: number | null;
+      ctDnaPercent?: number | null;
+    };
+    justification?: string;
+  };
   visualModel?: {
     source: string;
     primaryOrgan: {
@@ -222,6 +247,8 @@ export type DigitalTwinApi = {
       intensity: number | null;
       projectedIntensity90d?: number | null;
       volumeCm3?: number | null;
+      viableVolumeCm3?: number | null;
+      inflammatoryVolumeCm3?: number | null;
       volumeSource?: string | null;
       volumeEstimated?: boolean;
       volumeNote?: string;

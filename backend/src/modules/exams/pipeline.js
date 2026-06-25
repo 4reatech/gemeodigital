@@ -2,7 +2,7 @@ import db from "../../config/db.js";
 import logger from "../../config/logger.js";
 import { adaptiveZScore, confluenceAlertLevel, confluenceScore, overallAlertLevel } from "../../engine/alerts.js";
 import { calcDeltaNLR, calcIAMT, calcLDHRate, calcNLR, calcSIRI, nlrAlertLevel, normalizeMinMax } from "../../engine/biomarkers.js";
-import { singleSystemDerivatives } from "../../engine/odes.js";
+import { pseudoProgressionSystemDerivatives } from "../../engine/odes.js";
 import { runEKFStep } from "../../engine/kalman.js";
 import { dirichletMean, evolveLambda, updateDirichletAlphas } from "../../engine/lambda.js";
 import { learnFromSnapshot } from "../learning/service.js";
@@ -72,7 +72,18 @@ export async function processExam(examId) {
 
     await db("patient_state")
       .where({ patient_id: patient.id })
-      .update({ state_vector: JSON.stringify(ekf.state), p_matrix: JSON.stringify(ekf.covariance), updated_at: db.fn.now() });
+      .update({
+        state_vector: JSON.stringify(ekf.state),
+        p_matrix: JSON.stringify(ekf.covariance),
+        model_version: "tumor_immune_pseudo_progression_v1",
+        state_components: JSON.stringify({
+          viableTumor: ekf.state[0],
+          inflammatoryMass: ekf.state[1],
+          immuneActivity: ekf.state[2],
+          observedVolume: ekf.state[0] + ekf.state[1]
+        }),
+        updated_at: db.fn.now()
+      });
 
     if (exam.exam_type_code === "tomografia" || (await shouldRefreshSimulation(patient.id))) {
       await persistSimulation(patient.id, { ...state, state_vector: ekf.state, p_matrix: ekf.covariance }, { n: 1000, horizonDays: 30, stepHours: 6 });
@@ -88,16 +99,16 @@ export async function processExam(examId) {
 
 function runExamEKF(state, exam) {
   const params = stateParams(state);
-  const current = state.state_vector;
+  const current = normalizePseudoState(state.state_vector);
   const observation = observationFromExam(exam, current);
   const variance = Math.max(0.01, 1 - Number(exam.trust_weight));
   return runEKFStep({
-    derivativeFn: singleSystemDerivatives,
+    derivativeFn: pseudoProgressionSystemDerivatives,
     state: current,
-    covariance: state.p_matrix,
-    processNoise: state.q_matrix,
+    covariance: normalizePseudoMatrix(state.p_matrix, [[5, 0, 0], [0, 3, 0], [0, 0, 5]]),
+    processNoise: normalizePseudoMatrix(state.q_matrix, [[0.05, 0, 0], [0, 0.03, 0], [0, 0, 0.05]]),
     measurementNoise: [[variance, 0], [0, variance]],
-    measurementMatrix: [[1, 0], [0, 1]],
+    measurementMatrix: measurementMatrixForExam(exam),
     measurement: observation,
     params,
     dt: 0.25
@@ -106,10 +117,50 @@ function runExamEKF(state, exam) {
 
 function observationFromExam(exam, current) {
   const values = exam.values || {};
-  if (exam.exam_type_code === "tomografia") return [Number(values.tumor_burden ?? values.volume ?? values.diameter ?? current[0]), current[1]];
-  if (exam.exam_type_code === "hemograma") return [current[0], Number(values.lymphocytes ?? current[1]) / 20];
-  if (exam.exam_type_code === "ctdna") return [Number(values.ctdna ?? current[0]), current[1]];
-  return current;
+  const observedVolume = current[0] + current[1];
+  if (exam.exam_type_code === "tomografia") return [Number(values.tumor_burden ?? values.volume ?? values.diameter ?? observedVolume), current[2]];
+  if (exam.exam_type_code === "hemograma") return [observedVolume, Number(values.lymphocytes ?? current[2] * 20) / 20];
+  if (exam.exam_type_code === "ctdna") return [Number(values.ctdna ?? current[0]), current[2]];
+  return [observedVolume, current[2]];
+}
+
+function measurementMatrixForExam(exam) {
+  if (exam.exam_type_code === "ctdna") return [[1, 0, 0], [0, 0, 1]];
+  return [[1, 1, 0], [0, 0, 1]];
+}
+
+function normalizePseudoState(value) {
+  const parsed = parseJson(value, []);
+  if (Array.isArray(parsed) && parsed.length >= 3) return parsed.slice(0, 3).map((item) => Number(item) || 0);
+  const observedVolume = Math.max(0.1, Number(parsed?.[0] ?? 100));
+  const immune = Math.max(5, Number(parsed?.[1] ?? 80));
+  const inflammatory = Math.max(0, observedVolume * 0.08);
+  return [Math.max(0.1, observedVolume - inflammatory), inflammatory, immune];
+}
+
+function normalizePseudoMatrix(value, fallback) {
+  const parsed = parseJson(value, fallback);
+  if (Array.isArray(parsed) && parsed.length >= 3 && Array.isArray(parsed[0]) && parsed[0].length >= 3) {
+    return parsed.slice(0, 3).map((row) => row.slice(0, 3).map((item) => Number(item) || 0));
+  }
+  if (Array.isArray(parsed) && parsed.length >= 2 && Array.isArray(parsed[0]) && parsed[0].length >= 2) {
+    return [
+      [Number(parsed[0][0]) || fallback[0][0], 0, 0],
+      [0, fallback[1][1], 0],
+      [0, 0, Number(parsed[1][1]) || fallback[2][2]]
+    ];
+  }
+  return fallback;
+}
+
+function parseJson(value, fallback) {
+  if (!value) return fallback;
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return fallback;
+  }
 }
 
 async function calculateBiomarkers(patient, exam, history) {

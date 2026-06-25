@@ -4,6 +4,7 @@ import { runMonteCarlo } from "../../engine/montecarlo.js";
 import { generateDigitalTwinNarrative } from "./aiNarrative.js";
 import {
   buildDigitalTwinForPatient,
+  buildPseudoprogressionAssessment,
   buildSimulationPayloadForAi,
   listAvailableSimulationTreatments
 } from "./digitalTwin.js";
@@ -61,7 +62,9 @@ export async function runSimulationForPatient(doctorId, patientId, options = {})
     sigmas: options.sigmas || {
       r: Math.max(0.0001, params.r * 0.1),
       delta: Math.max(0.00001, params.delta * 0.1),
-      rho: Math.max(0.001, params.rho * 0.08)
+      rho: Math.max(0.001, params.rho * 0.08),
+      betaInflammation: Math.max(0.0005, (params.betaInflammation || 0.015) * 0.12),
+      gammaInflammation: Math.max(0.001, (params.gammaInflammation || 0.08) * 0.1)
     },
     seed: options.seed || Date.now() % 2147483647
   });
@@ -77,12 +80,28 @@ export async function runSimulationForPatient(doctorId, patientId, options = {})
     sigmas: options.sigmas || {
       r: Math.max(0.0001, baselineTwin.model.ode.r * 0.1),
       delta: Math.max(0.00001, baselineTwin.model.ode.delta * 0.1),
-      rho: Math.max(0.001, baselineTwin.model.ode.rho * 0.08)
+      rho: Math.max(0.001, baselineTwin.model.ode.rho * 0.08),
+      betaInflammation: Math.max(0.0005, (baselineTwin.model.ode.betaInflammation || 0.015) * 0.12),
+      gammaInflammation: Math.max(0.001, (baselineTwin.model.ode.gammaInflammation || 0.08) * 0.1)
     },
     seed: (options.seed || Date.now() % 2147483647) + 17
   });
 
-  const pseudoRow = { trajectory_data: result.envelope, baseline_trajectory_data: baselineResult.envelope, horizon_days: horizonDays };
+  const pseudoprogression = buildPseudoprogressionAssessment({
+    parameters: twin.parameters,
+    metrics: twin.metrics,
+    confidence: twin.confidence,
+    treatmentProjection: twin.treatmentProjection,
+    model: twin.model,
+    envelope: result.envelope,
+    baselineEnvelope: baselineResult.envelope
+  });
+  const pseudoRow = {
+    trajectory_data: result.envelope,
+    baseline_trajectory_data: baselineResult.envelope,
+    horizon_days: horizonDays,
+    pseudoprogression
+  };
   const narrative = await generateDigitalTwinNarrative(
     buildSimulationPayloadForAi(twin, pseudoRow),
     { withTreatment: Boolean(treatmentCodes.length) }
@@ -97,6 +116,7 @@ export async function runSimulationForPatient(doctorId, patientId, options = {})
     evidenceSummary: twin.evidenceSummary,
     treatmentProjection: twin.treatmentProjection,
     baselineTrajectoryData: baselineResult.envelope,
+    pseudoprogression,
     aiNarrative: narrative
   };
 
@@ -109,6 +129,12 @@ export async function runSimulationForPatient(doctorId, patientId, options = {})
       horizon_days: horizonDays,
       step_hours: stepHours,
       parameters_used: JSON.stringify(parametersUsed),
+      pseudoprogression_index: pseudoprogression.ppi,
+      pseudoprogression_classification: pseudoprogression.classification,
+      pseudoprogression_confidence: pseudoprogression.confidence,
+      viable_tumor_volume: pseudoprogression.projected.viableTumorVolume,
+      inflammatory_volume: pseudoprogression.projected.inflammatoryVolume,
+      observed_volume: pseudoprogression.projected.observedVolume,
       is_latest: true
     })
     .returning("*");
@@ -174,6 +200,7 @@ export async function persistSimulation(patientId, state, options = {}) {
 
 export function stateParams(state) {
   return {
+    model_type: "pseudo_progression_v1",
     r: Number(state.r),
     K: Number(state.k),
     delta: Number(state.delta),
@@ -181,7 +208,11 @@ export function stateParams(state) {
     rho: Number(state.rho),
     eta: Number(state.eta),
     mu: Number(state.mu),
-    alpha: Number(state.alpha)
+    alpha: Number(state.alpha),
+    betaInflammation: Number(state.beta_inflammation ?? 0.015),
+    gammaInflammation: Number(state.gamma_inflammation ?? 0.08),
+    inflammationEta: Number(state.inflammation_eta ?? state.eta ?? 75),
+    inflammationImmuneFeedback: Number(state.inflammation_immune_feedback ?? 0.012)
   };
 }
 

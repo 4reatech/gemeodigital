@@ -72,6 +72,7 @@ export async function buildDigitalTwinForPatient(doctorId, patientId, options = 
   const model = buildModelParameters(parameters, treatmentProjection);
   const confidence = buildConfidence(parameters, metrics, documents, exams);
   const visualModel = buildVisualModel(patient, clinicalProfile, parameters, metrics, treatmentProjection);
+  const pseudoprogression = buildPseudoprogressionAssessment({ parameters, metrics, confidence, treatmentProjection, model });
 
   return {
     patient: {
@@ -87,6 +88,7 @@ export async function buildDigitalTwinForPatient(doctorId, patientId, options = 
     parameters,
     metrics,
     confidence,
+    pseudoprogression,
     visualModel,
     model,
     evidenceSummary: summarizeEvidence(evidence, documents, exams),
@@ -125,6 +127,7 @@ export function buildSimulationPayloadForAi(twin, simulationRow = null) {
   const p60 = trajectoryPointAt(envelope, 60);
   const p90 = trajectoryPointAt(envelope, 90);
   const baselineP90 = trajectoryPointAt(baselineEnvelope, 90);
+  const pseudoprogression = simulationRow?.pseudoprogression || twin.pseudoprogression || null;
   return {
     perfil: {
       tipo_cancer: twin.clinicalProfile.cancerGroup,
@@ -157,11 +160,15 @@ export function buildSimulationPayloadForAi(twin, simulationRow = null) {
       volume_30d_p50: p30?.c_p50 ?? null,
       volume_60d_p50: p60?.c_p50 ?? null,
       volume_90d_p50: p90?.c_p50 ?? null,
+      viable_tumor_90d_p50: p90?.tumor_p50 ?? null,
+      inflammatory_90d_p50: p90?.inflam_p50 ?? null,
+      observed_90d_p50: p90?.observed_p50 ?? p90?.c_p50 ?? null,
       baseline_volume_90d_p50: baselineP90?.c_p50 ?? null,
       final_volume_p50: last?.c_p50 ?? null,
       final_volume_p10: last?.c_p10 ?? null,
       final_volume_p90: last?.c_p90 ?? null
     },
+    pseudoprogression,
     activeAlerts: twin.activeAlerts
   };
 }
@@ -399,6 +406,8 @@ function buildParameters(patient, demographics, profile, evidence, snapshots) {
   const alt = latestNumber(evidence, ["alt", "tgp"]);
   const ast = latestNumber(evidence, ["ast", "tgo"]);
   const bilirubin = latestNumber(evidence, ["bilirubin", "bilirrubina"]);
+  const ctDna = latestNumber(evidence, ["ctdna"]);
+  const ctDnaValues = latestNumbers(evidence, ["ctdna"]).slice(0, 2);
   const ldhValues = latestNumbers(evidence, ["ldh"]).slice(0, 5);
   const ldhRef = latestNumber(evidence, ["ldh_ref", "ldh_referencia"])?.value || 250;
   const ecog = Number(patient.ecog || demographics.ecog || 0);
@@ -419,7 +428,13 @@ function buildParameters(patient, demographics, profile, evidence, snapshots) {
   const ldhRate = ldhValues.length >= 2 ? rateBetween(ldhValues[1], ldhValues[0]) : 0;
   const beta = betaForProfile(profile);
   const iamt = ldhValues[0]?.value && ldhRef ? calcIAMT(ldhValues[0].value, ldhRef, ldhRate, beta) : null;
-  const siri = buildSiri(profile, nlr, lymphocytes?.value, profile.markers.pd_l1?.numeric, latestNumber(evidence, ["ctdna"])?.value);
+  const siri = buildSiri(profile, nlr, lymphocytes?.value, profile.markers.pd_l1?.numeric, ctDna?.value);
+  const inflammationSeed = estimateInflammationSeed(profile, patient, nlr, profile.markers.pd_l1?.numeric);
+  const betaInflammation = estimateInflammationBeta(profile, patient, profile.markers.pd_l1?.numeric, siri?.value);
+  const gammaInflammation = estimateInflammationGamma(patient, nlr);
+  const ctDnaDelta = ctDnaValues.length >= 2 && ctDnaValues[1].value
+    ? ((ctDnaValues[0].value - ctDnaValues[1].value) / ctDnaValues[1].value) * 100
+    : null;
 
   return {
     r: parameter("r", r.value, "por dia", r.source, r.estimated, r.note),
@@ -443,6 +458,11 @@ function buildParameters(patient, demographics, profile, evidence, snapshots) {
     NLR: parameter("NLR", nlr, "razao", "hemograma", nlr == null),
     SIRI: parameter("SIRI", siri?.value ?? null, "indice", siri?.source || "hemograma/pd_l1/ctdna", !siri?.complete, siri?.note),
     IAMT: parameter("IAMT", iamt, "indice", "LDH seriado", iamt == null),
+    ctDNA: parameter("ctDNA", ctDna?.value ?? null, "unidade relativa", ctDna?.source || null, !ctDna, "Proxy de massa tumoral viavel quando seriado."),
+    ctDNA_delta: parameter("Delta ctDNA", ctDnaDelta, "%", "ctDNA seriado", ctDnaDelta == null),
+    M0: parameter("M(t0)", volume.value * inflammationSeed, "cm3", "inferencia_imuno_radiologica", true, "Massa inflamatoria estimada: linfocitos infiltrantes, edema e inflamacao local."),
+    betaInflammation: parameter("betaInflammation", betaInflammation, "por dia", "modalidade_imune/PD-L1/SIRI", true, "Intensidade de infiltracao imune local."),
+    gammaInflammation: parameter("gammaInflammation", gammaInflammation, "por dia", "ECOG/NLR", true, "Velocidade de resolucao do edema e infiltrado inflamatorio."),
     platelets: parameter("Plaquetas", platelets?.value ?? null, "celulas/uL", platelets?.source || null, !platelets),
     monocytes: parameter("Monocitos", monocytes?.value ?? null, "celulas/uL", monocytes?.source || null, !monocytes),
     snapshots: snapshots.map((snapshot) => ({
@@ -485,13 +505,26 @@ function buildMetrics(profile, evidence, snapshots, parameters) {
 
 function buildModelParameters(parameters, projection) {
   const V0 = Number(parameters.V0.value || 100);
+  const M0 = clampNumber(Number(parameters.M0?.value || V0 * 0.06), 0, V0 * 0.45);
+  const T0 = Math.max(0.1, V0 - M0);
   const lymphocytes = Number(parameters.E0.value || 1500);
   const immuneState = Math.max(5, lymphocytes / 20);
   const r = Math.max(0.001, Number(parameters.r.value || 0.025) * (1 - (projection.parameterEffects.rReduction || 0)));
   const deltaClinical = Number(parameters.delta.value || 0.05) * (1 + (projection.parameterEffects.deltaBoost || 0));
   const alphaClinical = Math.max(0.001, Number(parameters.alpha.value || 0.03) * (1 - (projection.parameterEffects.alphaReduction || 0)));
+  const betaInflammation = Math.max(
+    0.001,
+    Number(parameters.betaInflammation?.value || 0.015) * (1 + (projection.parameterEffects.betaInflammationBoost || 0))
+  );
+  const gammaInflammation = Math.max(
+    0.01,
+    Number(parameters.gammaInflammation?.value || 0.08) * (1 - (projection.parameterEffects.gammaInflammationReduction || 0))
+  );
   return {
-    initialState: [Math.max(0.1, V0), immuneState],
+    modelVersion: "tumor_immune_pseudo_progression_v1",
+    stateVariables: ["T_viable_tumor", "M_inflammatory_mass", "I_immune_activity"],
+    observedEquation: "V(t)=T(t)+M(t)",
+    initialState: [T0, M0, immuneState],
     clinical: {
       r,
       K: Number(parameters.K.value || 1000),
@@ -500,9 +533,15 @@ function buildModelParameters(parameters, projection) {
       rho: Number(parameters.rho.value || 0.08),
       eta: Number(parameters.eta.value || 0.08),
       mu: Number(parameters.mu.value || 0.02),
-      alpha: alphaClinical
+      alpha: alphaClinical,
+      betaInflammation,
+      gammaInflammation,
+      initialObservedVolume: V0,
+      initialViableTumor: T0,
+      initialInflammatoryMass: M0
     },
     ode: {
+      model_type: "pseudo_progression_v1",
       r,
       K: Number(parameters.K.value || 1000),
       delta: Math.max(0.0001, deltaClinical / 100),
@@ -510,7 +549,11 @@ function buildModelParameters(parameters, projection) {
       rho: Number(parameters.rho.value || 0.08),
       eta: Math.max(10, immuneState),
       mu: Number(parameters.mu.value || 0.02),
-      alpha: Math.max(0.00005, alphaClinical / 100)
+      alpha: Math.max(0.00005, alphaClinical / 100),
+      betaInflammation,
+      gammaInflammation,
+      inflammationEta: Math.max(10, T0 * 0.5),
+      inflammationImmuneFeedback: 0.012
     }
   };
 }
@@ -523,7 +566,7 @@ export function calculateTreatmentProjection(selectedTreatments, parameters, pro
       agentEffects: [],
       bliss: null,
       stc: 0,
-      parameterEffects: { rReduction: 0, deltaBoost: 0, alphaReduction: 0 },
+      parameterEffects: { rReduction: 0, deltaBoost: 0, alphaReduction: 0, betaInflammationBoost: 0, gammaInflammationReduction: 0 },
       warnings: []
     };
   }
@@ -585,7 +628,9 @@ export function calculateTreatmentProjection(selectedTreatments, parameters, pro
     parameterEffects: {
       rReduction: Math.min(0.75, chemoTargetEffect * 0.7 + combinedEffect * 0.18),
       deltaBoost: Math.min(0.85, immunoEffect * 0.9),
-      alphaReduction: Math.min(0.45, targetEffect * 0.35)
+      alphaReduction: Math.min(0.45, targetEffect * 0.35),
+      betaInflammationBoost: Math.min(1.6, immunoEffect * 1.35),
+      gammaInflammationReduction: Math.min(0.4, immunoEffect * 0.25)
     },
     warnings
   };
@@ -659,9 +704,112 @@ function buildConfidence(parameters, metrics, documents, exams) {
   };
 }
 
+export function buildPseudoprogressionAssessment({
+  parameters,
+  metrics,
+  confidence,
+  treatmentProjection,
+  model,
+  envelope = [],
+  baselineEnvelope = []
+}) {
+  const points = asArray(envelope);
+  const first = points[0] || null;
+  const last = trajectoryPointAt(points, Math.min(90, Number(points.at(-1)?.t ?? 90))) || points.at(-1) || null;
+  const baselineFirst = asArray(baselineEnvelope)[0] || first;
+  const baselineLast = trajectoryPointAt(asArray(baselineEnvelope), Math.min(90, Number(asArray(baselineEnvelope).at(-1)?.t ?? 90))) || asArray(baselineEnvelope).at(-1) || baselineFirst;
+
+  const initialState = asArray(model?.initialState);
+  const initialT = numberFrom(first?.tumor_p50) ?? numberFrom(initialState[0]) ?? Math.max(0.1, Number(parameters?.V0?.value || 100));
+  const initialM = numberFrom(first?.inflam_p50) ?? numberFrom(initialState[1]) ?? Number(parameters?.M0?.value || 0);
+  const initialV = numberFrom(first?.c_p50) ?? initialT + initialM;
+  const finalT = numberFrom(last?.tumor_p50) ?? initialT;
+  const finalM = numberFrom(last?.inflam_p50) ?? initialM;
+  const finalV = numberFrom(last?.c_p50) ?? finalT + finalM;
+  const baselineFinalV = numberFrom(baselineLast?.c_p50);
+
+  const deltaT = percentChange(initialT, finalT);
+  const deltaM = percentChange(initialM, finalM);
+  const deltaV = percentChange(initialV, finalV);
+  const ctDnaDelta = numberFrom(parameters?.ctDNA_delta?.value);
+  const siri = numberFrom(metrics?.siri?.value ?? parameters?.SIRI?.value);
+  const nlr = numberFrom(metrics?.nlr?.value ?? parameters?.NLR?.value);
+  const immunotherapyActive = asArray(treatmentProjection?.selected).some((item) => item?.category === "immunotherapy");
+  const immuneActivityScore = clampNumber((normalizeMinMax(siri ?? 0.45, 0, 1) * 55) + (normalizeMinMax(5 - Math.min(nlr ?? 4, 8), -3, 4) * 25) + (immunotherapyActive ? 20 : 0), 0, 100);
+  const radiologicIncreaseScore = clampNumber((deltaV ?? 0) * 1.6, 0, 35);
+  const viableTumorDropScore = clampNumber((-(deltaT ?? 0)) * 1.3, 0, 30);
+  const biomarkerDropScore = clampNumber((-(ctDnaDelta ?? 0)) * 0.8, 0, 20);
+  const inflammatoryFraction = finalV > 0 ? finalM / finalV : 0;
+  const inflammationScore = clampNumber(inflammatoryFraction * 100, 0, 35);
+  const ppi = Math.round(clampNumber(
+    radiologicIncreaseScore + viableTumorDropScore + biomarkerDropScore + inflammationScore + immuneActivityScore * 0.12,
+    0,
+    100
+  ));
+
+  const scenario = classifyPseudoProgressionScenario({ deltaT, deltaM, deltaV, finalM, finalV, ppi });
+  const confidenceLabel = pseudoprogressionConfidence(confidence, parameters, points, immunotherapyActive);
+  const justification = buildPseudoProgressionJustification({
+    scenario,
+    deltaV,
+    deltaT,
+    deltaM,
+    ctDnaDelta,
+    finalT,
+    finalM,
+    finalV,
+    ppi,
+    confidenceLabel,
+    immunotherapyActive
+  });
+
+  return {
+    modelVersion: "pseudo_progression_v1",
+    equations: [
+      "dT/dt = r*T*(1-T/K) - delta*I*T",
+      "dM/dt = betaInflammation*I*T/(inflammationEta+T) - gammaInflammation*M",
+      "dI/dt = sigma + rho*I*T/(eta+T) - mu*I - alpha*T*I + feedback*M/(inflammationEta+M)",
+      "V(t) = T(t) + M(t)"
+    ],
+    ppi,
+    classification: scenario,
+    confidence: confidenceLabel,
+    immunotherapyActive,
+    initial: {
+      viableTumorVolume: roundNullable(initialT, 2),
+      inflammatoryVolume: roundNullable(initialM, 2),
+      observedVolume: roundNullable(initialV, 2)
+    },
+    projected: {
+      viableTumorVolume: roundNullable(finalT, 2),
+      inflammatoryVolume: roundNullable(finalM, 2),
+      observedVolume: roundNullable(finalV, 2),
+      baselineObservedVolume: roundNullable(baselineFinalV, 2)
+    },
+    deltas: {
+      viableTumorPercent: roundNullable(deltaT, 1),
+      inflammatoryPercent: roundNullable(deltaM, 1),
+      observedPercent: roundNullable(deltaV, 1),
+      ctDnaPercent: roundNullable(ctDnaDelta, 1)
+    },
+    components: {
+      immuneActivityScore: roundNullable(immuneActivityScore, 1),
+      radiologicIncreaseScore: roundNullable(radiologicIncreaseScore, 1),
+      viableTumorDropScore: roundNullable(viableTumorDropScore, 1),
+      biomarkerDropScore: roundNullable(biomarkerDropScore, 1),
+      inflammationScore: roundNullable(inflammationScore, 1)
+    },
+    justification
+  };
+}
+
 function buildVisualModel(patient, profile, parameters, metrics, treatmentProjection) {
   const primary = organForProfile(profile, patient);
   const volume = numberFrom(parameters.V0?.value);
+  const inflammatoryVolume = numberFrom(parameters.M0?.value);
+  const viableVolume = Number.isFinite(volume) && Number.isFinite(inflammatoryVolume)
+    ? Math.max(0, volume - inflammatoryVolume)
+    : null;
   const growthRate = numberFrom(parameters.r?.value);
   const iamt = numberFrom(parameters.IAMT?.value);
   const alertLevel = numberFrom(metrics.currentAlertLevel) || 0;
@@ -675,6 +823,8 @@ function buildVisualModel(patient, profile, parameters, metrics, treatmentProjec
       intensity: baselineIntensity,
       projectedIntensity90d,
       volumeCm3: roundNullable(volume, 2),
+      viableVolumeCm3: roundNullable(viableVolume, 2),
+      inflammatoryVolumeCm3: roundNullable(inflammatoryVolume, 2),
       volumeSource: parameters.V0?.source || null,
       volumeEstimated: Boolean(parameters.V0?.estimated),
       volumeNote: parameters.V0?.note || "",
@@ -1014,6 +1164,41 @@ function betaForProfile(profile) {
   return BETA_BY_CANCER[profile.cancerGroup] || BETA_BY_CANCER.outro;
 }
 
+function estimateInflammationSeed(profile, patient, nlr, pdL1) {
+  let fraction = 0.05;
+  const demographics = asObject(patient?.demographics);
+  const line = normalizeText(patient?.treatment_line);
+  const modality = normalizeText(demographics.treatment_modality || demographics.modalidade_principal || "");
+  if (modality.includes("imuno") || modality.includes("pd") || line.includes("imuno")) fraction += 0.05;
+  if (profile.cancerGroup === "melanoma" || profile.cancerGroup === "renal" || profile.cancerGroup === "pulmao") fraction += 0.025;
+  if (Number.isFinite(pdL1) && pdL1 >= 50) fraction += 0.04;
+  if (Number.isFinite(nlr) && nlr < 3) fraction += 0.025;
+  if (Number.isFinite(nlr) && nlr > 5) fraction -= 0.025;
+  return clampNumber(fraction, 0.02, 0.28);
+}
+
+function estimateInflammationBeta(profile, patient, pdL1, siri) {
+  let beta = 0.012;
+  const demographics = asObject(patient?.demographics);
+  const line = normalizeText(patient?.treatment_line);
+  const modality = normalizeText(demographics.treatment_modality || demographics.modalidade_principal || "");
+  if (modality.includes("imuno") || modality.includes("pd") || line.includes("imuno")) beta *= 1.8;
+  if (profile.cancerGroup === "melanoma" || profile.cancerGroup === "renal") beta *= 1.25;
+  if (profile.cancerGroup === "pulmao") beta *= 1.15;
+  if (Number.isFinite(pdL1) && pdL1 >= 50) beta *= 1.25;
+  if (Number.isFinite(siri) && siri >= 0.6) beta *= 1.18;
+  return clampNumber(beta, 0.004, 0.055);
+}
+
+function estimateInflammationGamma(patient, nlr) {
+  let gamma = 0.07;
+  const ecog = Number(patient?.ecog || 0);
+  if (ecog >= 2) gamma *= 0.85;
+  if (Number.isFinite(nlr) && nlr > 5) gamma *= 0.9;
+  if (Number.isFinite(nlr) && nlr < 3) gamma *= 1.08;
+  return clampNumber(gamma, 0.025, 0.16);
+}
+
 function buildSiri(profile, nlr, lymphocytes, pdL1, ctDna) {
   if (![nlr, lymphocytes, pdL1].every(Number.isFinite)) {
     return { value: null, complete: false, source: "dados_parciais", note: "SIRI requer NLR, PD-L1, linfocitos e preferencialmente ctDNA." };
@@ -1027,6 +1212,57 @@ function buildSiri(profile, nlr, lymphocytes, pdL1, ctDna) {
     weights
   });
   return { value, complete: Number.isFinite(ctDna), source: "hemograma/PD-L1/ctDNA", note: Number.isFinite(ctDna) ? "" : "ctDNA ausente; componente tratado como zero." };
+}
+
+function percentChange(initial, final) {
+  if (!Number.isFinite(initial) || !Number.isFinite(final) || Math.abs(initial) < 1e-9) return null;
+  return ((final - initial) / initial) * 100;
+}
+
+function classifyPseudoProgressionScenario({ deltaT, deltaM, deltaV, finalM, finalV, ppi }) {
+  const inflammatoryFraction = finalV > 0 ? finalM / finalV : 0;
+  if ((deltaT ?? 0) < -5 && (deltaM ?? 0) > 10 && (deltaV ?? 0) > 5 && ppi >= 55) return "Pseudoprogressao provavel";
+  if ((deltaT ?? 0) > 5 && inflammatoryFraction < 0.18 && (deltaV ?? 0) > 5) return "Progressao tumoral provavel";
+  if ((deltaT ?? 0) < -5 && (deltaM ?? 0) < 5 && (deltaV ?? 0) < -5) return "Resposta terapeutica provavel";
+  if (ppi >= 45 && (deltaV ?? 0) > 0) return "Pseudoprogressao possivel";
+  return "Padrao indeterminado";
+}
+
+function pseudoprogressionConfidence(confidence, parameters, points, immunotherapyActive) {
+  let score = Number(confidence?.score || 0);
+  if (Number.isFinite(parameters?.ctDNA_delta?.value)) score += 8;
+  if (points.length >= 4) score += 6;
+  if (immunotherapyActive) score += 6;
+  if (Number(parameters?.V0?.estimated)) score -= 10;
+  if (score >= 78) return "alta";
+  if (score >= 56) return "moderada";
+  if (score >= 38) return "parcial";
+  return "baixa";
+}
+
+function buildPseudoProgressionJustification({
+  scenario,
+  deltaV,
+  deltaT,
+  deltaM,
+  ctDnaDelta,
+  finalT,
+  finalM,
+  finalV,
+  ppi,
+  confidenceLabel,
+  immunotherapyActive
+}) {
+  const parts = [];
+  parts.push(`Classificacao: ${scenario}.`);
+  parts.push(`Volume observado V=T+M projetado em ${roundNullable(finalV, 2)} cm3, com tumor viavel estimado em ${roundNullable(finalT, 2)} cm3 e massa inflamatoria estimada em ${roundNullable(finalM, 2)} cm3.`);
+  if (Number.isFinite(deltaV)) parts.push(`Variacao radiologica observada: ${roundNullable(deltaV, 1)}%.`);
+  if (Number.isFinite(deltaT)) parts.push(`Variacao estimada do tumor viavel: ${roundNullable(deltaT, 1)}%.`);
+  if (Number.isFinite(deltaM)) parts.push(`Variacao estimada do componente inflamatorio: ${roundNullable(deltaM, 1)}%.`);
+  if (Number.isFinite(ctDnaDelta)) parts.push(`Delta ctDNA: ${roundNullable(ctDnaDelta, 1)}%.`);
+  parts.push(`PPI=${ppi}/100, confianca ${confidenceLabel}.`);
+  if (!immunotherapyActive) parts.push("Sem imunoterapia ativa selecionada, a interpretacao de pseudoprogressao deve ser conservadora.");
+  return parts.join(" ");
 }
 
 function buildZScores(snapshots, current) {

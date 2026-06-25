@@ -363,6 +363,21 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
               <p style={estiloParagrafo}><strong>Modelo utilizado:</strong> {dados.simulacaoClinica.modelo}</p>
               <p style={estiloParagrafo}><strong>ParÃ¢metros individualizados:</strong> {dados.simulacaoClinica.parametrosIndividualizados.length ? dados.simulacaoClinica.parametrosIndividualizados.join(', ') : 'Nenhum parÃ¢metro individualizado informado.'}</p>
               <p style={estiloParagrafo}><strong>ParÃ¢metros estimados:</strong> {dados.simulacaoClinica.parametrosEstimados.length ? dados.simulacaoClinica.parametrosEstimados.join(', ') : 'Sem estimativas pendentes informadas.'}</p>
+              {dados.simulacaoClinica.pseudoprogressao && (
+                <div style={{ marginTop: '10px', border: '1px solid #bfdbfe', borderRadius: '8px', background: '#eff6ff', padding: '10px' }}>
+                  <p style={estiloParagrafo}>
+                    <strong>Pseudoprogressao:</strong> {dados.simulacaoClinica.pseudoprogressao.classificacao}
+                    {' '}| PPI {dados.simulacaoClinica.pseudoprogressao.indice ?? 'nao calculado'}/100
+                    {' '}| confianca {dados.simulacaoClinica.pseudoprogressao.confianca}.
+                  </p>
+                  <p style={estiloParagrafo}>
+                    Tumor viavel estimado: {dados.simulacaoClinica.pseudoprogressao.volumeTumoralViavel ?? 'nao disponivel'} cmÂ³;
+                    {' '}massa inflamatoria: {dados.simulacaoClinica.pseudoprogressao.volumeInflamatorio ?? 'nao disponivel'} cmÂ³;
+                    {' '}volume observado: {dados.simulacaoClinica.pseudoprogressao.volumeObservado ?? 'nao disponivel'} cmÂ³.
+                  </p>
+                  <p style={estiloParagrafo}>{dados.simulacaoClinica.pseudoprogressao.justificativa}</p>
+                </div>
+              )}
             </div>
 
             <div data-pdf-section="projecao-tumoral" style={estiloSecao}>

@@ -71,6 +71,46 @@
   border-color: rgba(22, 128, 58, 0.25);
 }
 
+.cartao-resultado--pseudoprogressao {
+  border-color: rgba(29, 78, 216, 0.28);
+  background: linear-gradient(180deg, rgba(239, 246, 255, 0.72), var(--color-surface));
+}
+
+.pseudoprogressao-resumo {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 8px;
+  align-items: stretch;
+  margin-top: 7px;
+}
+
+.pseudoprogressao-resumo > div {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  border: 1px solid rgba(29, 78, 216, 0.18);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 7px;
+}
+
+.pseudoprogressao-resumo strong {
+  color: #1d4ed8;
+  font-size: 0.82rem;
+  line-height: 1.15;
+}
+
+.pseudoprogressao-resumo > div:first-child strong {
+  font-size: 1.18rem;
+}
+
+.pseudoprogressao-resumo small {
+  color: var(--color-muted);
+  font-size: 0.62rem;
+  font-weight: 850;
+}
+
 .beneficio-risco {
   display: grid;
   grid-template-columns: 1fr 1fr;

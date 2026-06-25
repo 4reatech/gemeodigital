@@ -576,7 +576,7 @@ export async function createPatientSymptom(doctorId, patientId, input) {
 export function defaultPatientState(patientId) {
   return {
     patient_id: patientId,
-    state_vector: JSON.stringify([100, 80]),
+    state_vector: JSON.stringify([92, 8, 80]),
     r: 0.025,
     k: 1000,
     delta: 0.0008,
@@ -585,9 +585,13 @@ export function defaultPatientState(patientId) {
     eta: 75,
     mu: 0.01,
     alpha: 0.0003,
-    p_matrix: JSON.stringify([[5, 0], [0, 5]]),
-    q_matrix: JSON.stringify([[0.05, 0], [0, 0.05]]),
+    beta_inflammation: 0.015,
+    gamma_inflammation: 0.08,
+    inflammation_eta: 75,
+    inflammation_immune_feedback: 0.012,
+    p_matrix: JSON.stringify([[5, 0, 0], [0, 3, 0], [0, 0, 5]]),
+    q_matrix: JSON.stringify([[0.05, 0, 0], [0, 0.03, 0], [0, 0, 0.05]]),
     r_matrix: JSON.stringify([[0.1, 0], [0, 0.1]]),
-    mode: "single"
+    mode: "pseudo_progression"
   };
 }

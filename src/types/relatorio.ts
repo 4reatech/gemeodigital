@@ -54,6 +54,21 @@ export interface DadosRelatorio {
     orgaosRisco: string[];
     monitoramento: string[];
     narrativaClinica?: string;
+    pseudoprogressao?: {
+      indice: number | null;
+      classificacao: string;
+      confianca: string;
+      justificativa: string;
+      volumeTumoralViavel: number | null;
+      volumeInflamatorio: number | null;
+      volumeObservado: number | null;
+      deltas?: {
+        tumorViavel?: number | null;
+        inflamatorio?: number | null;
+        observado?: number | null;
+        ctDna?: number | null;
+      };
+    };
   };
   limitesModelo: string;
   paginaAtual: number;
