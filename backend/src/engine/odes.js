@@ -28,6 +28,25 @@ export function singleSystemDerivatives(_t, state, params) {
   return [tumorDerivative(C, I, params), immuneDerivative(C, I, params)];
 }
 
+export function pseudoProgressionSystemDerivatives(_t, state, params) {
+  assertVector(state, "state");
+  if (state.length < 3) throw new Error("state must contain [T, M, I]");
+  validateTumorImmuneParams(params);
+  const T = Math.max(0, state[0]);
+  const M = Math.max(0, state[1]);
+  const I = Math.max(0, state[2]);
+  const betaInflammation = finiteOr(params.betaInflammation, 0.015);
+  const gammaInflammation = finiteOr(params.gammaInflammation, 0.08);
+  const inflammationEta = Math.max(1, finiteOr(params.inflammationEta, 75));
+  const immuneFeedback = finiteOr(params.inflammationImmuneFeedback, 0.015);
+
+  const dT = tumorDerivative(T, I, params);
+  const infiltrationDrive = betaInflammation * I * T / (inflammationEta + T);
+  const dM = infiltrationDrive - gammaInflammation * M;
+  const dI = immuneDerivative(T, I, params) + immuneFeedback * M / (inflammationEta + M);
+  return [dT, dM, dI];
+}
+
 export function expandedSystemDerivatives(_t, state, params) {
   assertVector(state, "state");
   if (state.length < 6) throw new Error("expanded state must contain [C, I, Q, R, A, S]");
@@ -53,4 +72,9 @@ export function expandedSystemDerivatives(_t, state, params) {
     (params.antigenSource || 0.01) * C - (params.antigenDecay || 0.05) * A,
     (params.suppressorSource || 0.005) * C - (params.suppressorDecay || 0.05) * S
   ];
+}
+
+function finiteOr(value, fallback) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
 }

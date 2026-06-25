@@ -282,6 +282,9 @@ function buildSummary(
 
   const used = asRecord(latestSimulation?.parameters_used);
   const projection = asRecord(used.treatmentProjection);
+  const pseudoprogression = asRecord(used.pseudoprogression || digitalTwin?.pseudoprogression);
+  const pseudoProjected = asRecord(pseudoprogression.projected);
+  const pseudoDeltas = asRecord(pseudoprogression.deltas);
   const confidence = asRecord(used.confidence || digitalTwin?.confidence);
   const aiNarrative = asRecord(used.aiNarrative);
   const warnings = asStringArray(projection.warnings);
@@ -298,6 +301,9 @@ function buildSummary(
   const baseP90 = trajectoryPointAt(baselinePoints, 90);
   const baseVolume = asNumber(first?.c_p50);
   const finalVolume = asNumber(p90?.c_p50 ?? points.at(-1)?.c_p50);
+  const viableTumorVolume90d = asNumber(p90?.tumor_p50 ?? pseudoProjected.viableTumorVolume);
+  const inflammatoryVolume90d = asNumber(p90?.inflam_p50 ?? pseudoProjected.inflammatoryVolume);
+  const observedVolume90d = asNumber(p90?.observed_p50 ?? p90?.c_p50 ?? pseudoProjected.observedVolume);
   const baselineBaseVolume = asNumber((baselinePoints[0] ?? first)?.c_p50);
   const baselineFinalVolume = asNumber(baseP90?.c_p50 ?? baselinePoints.at(-1)?.c_p50);
   const tumor90d = [first, p30, p60, p90].map((point) => {
@@ -390,6 +396,19 @@ function buildSummary(
     confiancaModelo: String(confidence.zone || digitalTwin?.confidence.zone || ''),
     parametrosEstimados,
     parametrosIndividualizados,
+    pseudoProgressionIndex: asNumber(pseudoprogression.ppi ?? latestSimulation?.pseudoprogression_index),
+    pseudoProgressionClassification: String(pseudoprogression.classification || latestSimulation?.pseudoprogression_classification || 'Padrao indeterminado'),
+    pseudoProgressionConfidence: String(pseudoprogression.confidence || latestSimulation?.pseudoprogression_confidence || ''),
+    pseudoProgressionJustification: String(pseudoprogression.justification || ''),
+    viableTumorVolume90d: viableTumorVolume90d == null ? null : Number(viableTumorVolume90d.toFixed(2)),
+    inflammatoryVolume90d: inflammatoryVolume90d == null ? null : Number(inflammatoryVolume90d.toFixed(2)),
+    observedVolume90d: observedVolume90d == null ? null : Number(observedVolume90d.toFixed(2)),
+    pseudoProgressionDeltas: {
+      viableTumorPercent: asNumber(pseudoDeltas.viableTumorPercent),
+      inflammatoryPercent: asNumber(pseudoDeltas.inflammatoryPercent),
+      observedPercent: asNumber(pseudoDeltas.observedPercent),
+      ctDnaPercent: asNumber(pseudoDeltas.ctDnaPercent),
+    },
   };
 
   /* Sem tratamentos aplicados: retorna estado inicial neutro */
@@ -861,7 +880,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
         notaDivergencia: 'Se houver divergÃªncia entre imagem e estabilidade clÃ­nica, o relatÃ³rio recomenda considerar reavaliaÃ§Ã£o seriada e confirmaÃ§Ã£o de progressÃ£o antes de suspender uma terapia potencialmente eficaz, especialmente em contexto de imunoterapia.',
       },
       simulacaoClinica: {
-        modelo: 'EDO (Lotka-Volterra modificado) + Filtro de Kalman Estendido + Monte Carlo (1.000 trajetÃ³rias)',
+        modelo: 'EDO tumor-imune com pseudoprogressao (T, M, I; V=T+M) + Filtro de Kalman Estendido + Monte Carlo (1.000 trajetorias)',
         confiancaModelo: summary.confiancaModelo,
         parametrosIndividualizados: summary.parametrosIndividualizados || [],
         parametrosEstimados: summary.parametrosEstimados || [],
@@ -880,6 +899,21 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
         orgaosRisco: summary.orgaosRisco || [],
         monitoramento: summary.monitoramento || [],
         narrativaClinica: summary.narrativaIa || summary.previsao,
+        pseudoprogressao: {
+          indice: summary.pseudoProgressionIndex ?? null,
+          classificacao: summary.pseudoProgressionClassification || 'Padrao indeterminado',
+          confianca: summary.pseudoProgressionConfidence || 'nao informada',
+          justificativa: summary.pseudoProgressionJustification || 'Avaliacao de pseudoprogressao ainda nao disponivel para esta simulacao.',
+          volumeTumoralViavel: summary.viableTumorVolume90d ?? null,
+          volumeInflamatorio: summary.inflammatoryVolume90d ?? null,
+          volumeObservado: summary.observedVolume90d ?? null,
+          deltas: {
+            tumorViavel: summary.pseudoProgressionDeltas?.viableTumorPercent ?? null,
+            inflamatorio: summary.pseudoProgressionDeltas?.inflammatoryPercent ?? null,
+            observado: summary.pseudoProgressionDeltas?.observedPercent ?? null,
+            ctDna: summary.pseudoProgressionDeltas?.ctDnaPercent ?? null,
+          },
+        },
       },
       limitesModelo: 'Este relatÃ³rio Ã© uma simulaÃ§Ã£o computacional de apoio Ã  decisÃ£o. NÃ£o substitui julgamento mÃ©dico, revisÃ£o por equipe assistencial, protocolos institucionais, bula, diretrizes locais ou avaliaÃ§Ã£o individual completa. Todas as interpretaÃ§Ãµes devem ser validadas pelo oncologista responsÃ¡vel antes de qualquer decisÃ£o terapÃªutica.',
       paginaAtual: 1,

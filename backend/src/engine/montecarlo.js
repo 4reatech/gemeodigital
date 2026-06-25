@@ -1,15 +1,33 @@
-import { singleSystemDerivatives } from "./odes.js";
+import { pseudoProgressionSystemDerivatives, singleSystemDerivatives } from "./odes.js";
 import { integrateRK4 } from "./rk4.js";
 import { assertFiniteNumber, percentile } from "../utils/math.js";
 
 export function deterministicTrajectory({ initialState, params, horizonDays = 30, stepHours = 6 }) {
   const dt = stepHours / 24;
   const steps = Math.round(horizonDays / dt);
-  return integrateRK4(singleSystemDerivatives, initialState, params, { dt, steps }).map((point) => ({
-    t: point.t,
-    C: point.state[0],
-    I: point.state[1]
-  }));
+  const usePseudoProgression = initialState.length >= 3 || params.model_type === "pseudo_progression_v1";
+  const derivativeFn = usePseudoProgression ? pseudoProgressionSystemDerivatives : singleSystemDerivatives;
+  return integrateRK4(derivativeFn, initialState, params, { dt, steps }).map((point) => {
+    if (!usePseudoProgression) {
+      return {
+        t: point.t,
+        C: point.state[0],
+        I: point.state[1]
+      };
+    }
+    const T = Math.max(0, point.state[0]);
+    const M = Math.max(0, point.state[1]);
+    const I = Math.max(0, point.state[2]);
+    const V = T + M;
+    return {
+      t: point.t,
+      C: V,
+      V,
+      T,
+      M,
+      I
+    };
+  });
 }
 
 export function runMonteCarlo({ initialState, params, n = 1000, horizonDays = 30, stepHours = 6, sigmas = {}, seed = 12345 }) {
@@ -32,14 +50,23 @@ export function synthesizeEnvelope(trajectories) {
   const pointCount = trajectories[0].length;
   const ps = [1, 5, 10, 50, 90, 95, 99];
   return Array.from({ length: pointCount }, (_, index) => {
-    const cValues = trajectories.map((trajectory) => trajectory[index].C);
-    const iValues = trajectories.map((trajectory) => trajectory[index].I);
     const point = { t: trajectories[0][index].t };
-    ps.forEach((p) => {
-      point[`c_p${p}`] = percentile(cValues, p);
-      point[`i_p${p}`] = percentile(iValues, p);
-    });
+    addPercentiles(point, "c", trajectories, index, "C", ps);
+    addPercentiles(point, "i", trajectories, index, "I", ps);
+    addPercentiles(point, "tumor", trajectories, index, "T", ps);
+    addPercentiles(point, "inflam", trajectories, index, "M", ps);
+    addPercentiles(point, "observed", trajectories, index, "V", ps);
     return point;
+  });
+}
+
+function addPercentiles(point, prefix, trajectories, index, key, ps) {
+  const values = trajectories
+    .map((trajectory) => trajectory[index][key])
+    .filter(Number.isFinite);
+  if (!values.length) return;
+  ps.forEach((p) => {
+    point[`${prefix}_p${p}`] = percentile(values, p);
   });
 }
 

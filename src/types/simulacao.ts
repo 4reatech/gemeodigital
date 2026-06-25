@@ -73,4 +73,17 @@ export type SimulationSummary = {
   confiancaModelo?: string;
   parametrosEstimados?: string[];
   parametrosIndividualizados?: string[];
+  pseudoProgressionIndex?: number | null;
+  pseudoProgressionClassification?: string;
+  pseudoProgressionConfidence?: string;
+  pseudoProgressionJustification?: string;
+  viableTumorVolume90d?: number | null;
+  inflammatoryVolume90d?: number | null;
+  observedVolume90d?: number | null;
+  pseudoProgressionDeltas?: {
+    viableTumorPercent?: number | null;
+    inflammatoryPercent?: number | null;
+    observedPercent?: number | null;
+    ctDnaPercent?: number | null;
+  };
 };
