@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "fix:encoding": "node scripts/repair-text-encoding.mjs --write",
+    "fix:portuguese": "npm run fix:encoding && node scripts/normalize-portuguese-text.mjs",
     "lint": "eslint .",
     "preview": "vite preview"
   },

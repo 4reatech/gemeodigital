@@ -17,7 +17,7 @@ function normalizeCrm(crm) {
 
 export async function registerUser(input) {
   const exists = await db("users").where({ email: input.email }).first();
-  if (exists) throw new ApiError(409, "EMAIL_ALREADY_EXISTS", "E-mail ja cadastrado");
+  if (exists) throw new ApiError(409, "EMAIL_ALREADY_EXISTS", "E-mail já cadastrado");
   const [user] = await db("users")
     .insert({
       name: input.name,
@@ -42,7 +42,7 @@ export async function loginWithHospitalSso() {
         password_hash: await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 10),
         role: "doctor",
         crm: "CRM-PE 000000",
-        specialty: "Oncologia Clinica",
+        specialty: "Oncologia Clínica",
         institution: "Hospital Demo"
       })
       .returning("*");
@@ -68,7 +68,7 @@ export async function loginUser(email, password) {
 export async function requestPasswordReset(email) {
   const user = await db("users").where({ email, is_active: true }).first();
   const response = {
-    message: "Se o e-mail estiver cadastrado, as instrucoes de redefinicao serao geradas."
+    message: "Se o e-mail estiver cadastrado, as instrucoes de redefinição serão geradas."
   };
 
   if (!user) return response;
@@ -90,7 +90,7 @@ export async function confirmPasswordReset(token, password) {
   const reset = passwordResetTokens.get(token);
   if (!reset || reset.expiresAt < Date.now()) {
     passwordResetTokens.delete(token);
-    throw new ApiError(400, "INVALID_RESET_TOKEN", "Token de redefinicao invalido ou expirado");
+    throw new ApiError(400, "INVALID_RESET_TOKEN", "Token de redefinição invalido ou expirado");
   }
 
   const [user] = await db("users")
@@ -99,7 +99,7 @@ export async function confirmPasswordReset(token, password) {
     .returning("*");
 
   passwordResetTokens.delete(token);
-  if (!user) throw new ApiError(404, "USER_NOT_FOUND", "Usuario nao encontrado");
+  if (!user) throw new ApiError(404, "USER_NOT_FOUND", "Usuário não encontrado");
 
   return {
     user: sanitizeUser(user),

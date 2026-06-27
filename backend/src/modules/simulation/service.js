@@ -1,6 +1,7 @@
 import db from "../../config/db.js";
 import { ApiError } from "../../middleware/errorHandler.js";
 import { runMonteCarlo } from "../../engine/montecarlo.js";
+import { analyzeSensitivity } from "../science/sensitivity.js";
 import { generateDigitalTwinNarrative } from "./aiNarrative.js";
 import {
   buildDigitalTwinForPatient,
@@ -35,7 +36,7 @@ export async function runSimulationForPatient(doctorId, patientId, options = {})
   await assertPatient(doctorId, patientId);
   const treatmentCodes = options.treatment_codes || options.treatmentCodes || [];
   const twin = await buildDigitalTwinForPatient(doctorId, patientId, { treatmentCodes });
-  if (!twin) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente nao encontrado");
+  if (!twin) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente não encontrado");
   if (twin.treatmentProjection.unavailable?.length) {
     throw new ApiError(
       400,
@@ -53,19 +54,14 @@ export async function runSimulationForPatient(doctorId, patientId, options = {})
   const n = options.n || 1000;
   const horizonDays = options.horizonDays || 168;
   const stepHours = options.stepHours || 12;
+  const uncertaintyPropagation = buildUncertaintyPropagation(twin, params, options.sigmas);
   const result = runMonteCarlo({
     initialState,
     params,
     n,
     horizonDays,
     stepHours,
-    sigmas: options.sigmas || {
-      r: Math.max(0.0001, params.r * 0.1),
-      delta: Math.max(0.00001, params.delta * 0.1),
-      rho: Math.max(0.001, params.rho * 0.08),
-      betaInflammation: Math.max(0.0005, (params.betaInflammation || 0.015) * 0.12),
-      gammaInflammation: Math.max(0.001, (params.gammaInflammation || 0.08) * 0.1)
-    },
+    sigmas: uncertaintyPropagation.parameterSigmas,
     seed: options.seed || Date.now() % 2147483647
   });
   const baselineTwin = treatmentCodes.length
@@ -77,15 +73,10 @@ export async function runSimulationForPatient(doctorId, patientId, options = {})
     n,
     horizonDays,
     stepHours,
-    sigmas: options.sigmas || {
-      r: Math.max(0.0001, baselineTwin.model.ode.r * 0.1),
-      delta: Math.max(0.00001, baselineTwin.model.ode.delta * 0.1),
-      rho: Math.max(0.001, baselineTwin.model.ode.rho * 0.08),
-      betaInflammation: Math.max(0.0005, (baselineTwin.model.ode.betaInflammation || 0.015) * 0.12),
-      gammaInflammation: Math.max(0.001, (baselineTwin.model.ode.gammaInflammation || 0.08) * 0.1)
-    },
+    sigmas: buildUncertaintyPropagation(baselineTwin, baselineTwin.model.ode, options.sigmas).parameterSigmas,
     seed: (options.seed || Date.now() % 2147483647) + 17
   });
+  const sensitivity = analyzeSensitivity({ initialState, params, horizonDays: Math.min(90, horizonDays), stepHours });
 
   const pseudoprogression = buildPseudoprogressionAssessment({
     parameters: twin.parameters,
@@ -117,6 +108,12 @@ export async function runSimulationForPatient(doctorId, patientId, options = {})
     treatmentProjection: twin.treatmentProjection,
     baselineTrajectoryData: baselineResult.envelope,
     pseudoprogression,
+    sensitivity,
+    uncertaintyPropagation,
+    scientificEvidence: twin.scientificEvidence,
+    parameterProvenance: twin.parameterProvenance,
+    biomarkerEngine: twin.biomarkerEngine,
+    regulatoryMetadata: twin.regulatoryMetadata,
     aiNarrative: narrative
   };
 
@@ -135,11 +132,49 @@ export async function runSimulationForPatient(doctorId, patientId, options = {})
       viable_tumor_volume: pseudoprogression.projected.viableTumorVolume,
       inflammatory_volume: pseudoprogression.projected.inflammatoryVolume,
       observed_volume: pseudoprogression.projected.observedVolume,
+      scientific_evidence: JSON.stringify(twin.scientificEvidence || {}),
+      parameter_provenance: JSON.stringify(twin.parameterProvenance || {}),
+      confidence_breakdown: JSON.stringify(twin.confidence || {}),
+      sensitivity_analysis: JSON.stringify(sensitivity),
+      uncertainty_propagation: JSON.stringify(uncertaintyPropagation),
+      regulatory_metadata: JSON.stringify(twin.regulatoryMetadata || {}),
       is_latest: true
     })
     .returning("*");
 
   return row;
+}
+
+function buildUncertaintyPropagation(twin, params, overrideSigmas) {
+  if (overrideSigmas) {
+    return {
+      version: "uncertainty-propagation-v1.0.0",
+      parameterSigmas: overrideSigmas,
+      propagatedSources: ["manual_override"],
+      explanation: "Incertezas informadas explicitamente na chamada da simulação."
+    };
+  }
+  const dataQuality = Number(twin.confidence?.DataQuality?.score ?? twin.confidence?.score ?? 60);
+  const extractionNoise = Math.max(0.06, (100 - dataQuality) / 250);
+  const biomarkerMissing = Array.isArray(twin.biomarkerEngine?.missing) ? twin.biomarkerEngine.missing : [];
+  const molecularPenalty = biomarkerMissing.some((key) => ["pd_l1", "ctdna"].includes(key)) ? 1.25 : 1;
+  const parameterSigmas = {
+    r: Math.max(0.0001, Number(params.r) * (0.08 + extractionNoise)),
+    delta: Math.max(0.00001, Number(params.delta) * (0.08 + extractionNoise)),
+    rho: Math.max(0.001, Number(params.rho) * (0.06 + extractionNoise)),
+    betaInflammation: Math.max(0.0005, Number(params.betaInflammation || 0.015) * (0.1 + extractionNoise) * molecularPenalty),
+    gammaInflammation: Math.max(0.001, Number(params.gammaInflammation || 0.08) * (0.08 + extractionNoise)),
+    alpha: Math.max(0.00001, Number(params.alpha || 0.0005) * (0.08 + extractionNoise))
+  };
+  return {
+    version: "uncertainty-propagation-v1.0.0",
+    parameterSigmas,
+    propagatedSources: ["OCR", "PD-L1", "ctDNA", "tumor_volume", "text_extraction", "molecular_classification"],
+    dataQualityScore: dataQuality,
+    missingBiomarkers: biomarkerMissing,
+    extractionNoise: Number(extractionNoise.toFixed(4)),
+    explanation: "Incerteza paramétrica expandida por qualidade de OCR/extração, biomarcadores ausentes e classificação molecular parcial."
+  };
 }
 
 function findTreatmentConflict(selected) {
@@ -155,7 +190,7 @@ function findTreatmentConflict(selected) {
       if (group === "kras_g12c") {
         return `${treatment.name} e ${previous.name} sao alternativas KRAS G12C; simule uma por vez.`;
       }
-      return `${treatment.name} e ${previous.name} pertencem ao mesmo grupo terapeutico; simule uma alternativa por vez.`;
+      return `${treatment.name} e ${previous.name} pertencem ao mesmo grupo terapêutico; simule uma alternativa por vez.`;
     }
     groups.set(group, treatment);
   }
@@ -218,6 +253,6 @@ export function stateParams(state) {
 
 async function assertPatient(doctorId, patientId) {
   const patient = await db("patients").where({ id: patientId, doctor_id: doctorId }).first();
-  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente nao encontrado");
+  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente não encontrado");
   return patient;
 }

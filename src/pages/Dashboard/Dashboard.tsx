@@ -30,7 +30,7 @@ export function Dashboard() {
         if (!cancelado) setPacientes(dados);
       })
       .catch((error) => {
-        if (!cancelado) setErro(error instanceof Error ? error.message : 'Nao foi possivel carregar pacientes.');
+        if (!cancelado) setErro(error instanceof Error ? error.message : 'Não foi possível carregar pacientes.');
       })
       .finally(() => {
         if (!cancelado) setCarregando(false);
@@ -49,7 +49,7 @@ export function Dashboard() {
   }, [busca, pacientes]);
 
   const kpis = [
-    { label: 'Criticos', value: pacientes.filter((p) => p.statusClinico === 'critico').length, helper: 'Acao em ate 72h', status: 'critico' },
+    { label: 'Criticos', value: pacientes.filter((p) => p.statusClinico === 'critico').length, helper: 'Ação em até 72h', status: 'critico' },
     { label: 'Em risco', value: pacientes.filter((p) => statusContaComoRisco(p.statusClinico)).length, helper: 'Monitoramento ativo', status: 'atencao' },
     { label: 'Estaveis', value: pacientes.filter((p) => p.statusClinico === 'estavel').length, helper: 'Ciclo em andamento', status: 'estavel' },
     { label: 'Ativos', value: pacientes.length, helper: 'Na plataforma', status: 'informativo' },
@@ -82,7 +82,7 @@ export function Dashboard() {
           ))}
         </section>
 
-        <Card title="Lista de pacientes ativos" actions={<Input label="Busca rapida" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Nome, ID ou diagnostico" />}>
+        <Card title="Lista de pacientes ativos" actions={<Input label="Busca rápida" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Nome, ID ou diagnóstico" />}>
           {carregando ? <p className="opaco">Carregando pacientes...</p> : null}
           {erro ? <p className="campo__erro">{erro}</p> : null}
           {!carregando && !erro && pacientesFiltrados.length === 0 ? <p className="opaco">Nenhum paciente vinculado a esta conta.</p> : null}

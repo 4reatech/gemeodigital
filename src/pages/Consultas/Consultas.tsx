@@ -69,19 +69,19 @@ const prioridadeStatus: Record<PrioridadeClinica, CasoClinico['prioridadeStatus'
 };
 
 const motivosPorStatus: Record<string, string> = {
-  critico: 'Possivel toxicidade imunomediada ou confluencia de risco biologico',
-  'risco-biologico': 'Biomarcadores divergentes com necessidade de revisao',
+  critico: 'Possível toxicidade imunomediada ou confluencia de risco biológico',
+  'risco-biologico': 'Biomarcadores divergentes com necessidade de revisão',
   monitoramento: 'NLR em aumento ou alteracao isolada a acompanhar',
-  atencao: 'Sintomas recentes relatados ou sinal clinico em acompanhamento',
-  estavel: 'Exame de imagem pendente para revisao programada',
-  'sem-dados': 'Dados clinicos insuficientes para estratificacao completa',
+  atencao: 'Sintomas recentes relatados ou sinal clínico em acompanhamento',
+  estavel: 'Exame de imagem pendente para revisão programada',
+  'sem-dados': 'Dados clínicos insuficientes para estratificação completa',
 };
 
 const acoesPorPrioridade: Record<PrioridadeClinica, string> = {
   Critica: 'Avaliar toxicidade e revisar exames antes da consulta',
-  Alta: 'Revisar exames e considerar antecipar avaliacao',
+  Alta: 'Revisar exames e considerar antecipar avaliação',
   Moderada: 'Confirmar sintomas e revisar curva de risco',
-  Baixa: 'Manter acompanhamento e revisar apos exame',
+  Baixa: 'Manter acompanhamento e revisar após exame',
 };
 
 function inicioDoDia(data: Date) {
@@ -149,23 +149,23 @@ function elevarPrioridade(atual: PrioridadeClinica, candidata: PrioridadeClinica
 }
 
 function tituloAlerta(alerta?: AlertaApi) {
-  if (!alerta) return 'Nenhum alerta critico';
+  if (!alerta) return 'Nenhum alerta crítico';
   if (alerta.clinical_context) return alerta.clinical_context;
-  if (alerta.trigger_type === 'document_level_3') return 'Laudo com nivel 3';
+  if (alerta.trigger_type === 'document_level_3') return 'Laudo com nível 3';
   if (alerta.trigger_type === 'document_confluence') return 'Confluencia de risco em documento recente';
-  return alerta.trigger_type || `Alerta nivel ${alerta.level}`;
+  return alerta.trigger_type || `Alerta nível ${alerta.level}`;
 }
 
 function motivoClinico(paciente: PacienteComSaude, alerta?: AlertaApi, examesPendentes = '') {
   const alertaTexto = `${alerta?.trigger_type || ''} ${alerta?.clinical_context || ''}`.toLowerCase();
   if (alertaTexto.includes('toxic') || alertaTexto.includes('tgo') || alertaTexto.includes('tgp') || alertaTexto.includes('bilirrubina')) {
-    return 'Enzimas hepaticas em elevacao apos imunoterapia';
+    return 'Enzimas hepáticas em elevacao após imunoterapia';
   }
   if (alertaTexto.includes('nlr') || paciente.resumo.toLowerCase().includes('nlr')) return 'NLR em aumento e sintomas recentes a confirmar';
-  if (alertaTexto.includes('imagem') || alertaTexto.includes('recist')) return 'Possivel pseudoprogressao a confirmar';
+  if (alertaTexto.includes('imagem') || alertaTexto.includes('recist')) return 'Possível pseudoprogressao a confirmar';
   if (examesPendentes.toLowerCase().includes('tomografia')) return 'Exame de imagem pendente';
-  if (alerta && alerta.level >= 3) return 'Possivel toxicidade imunomediada';
-  return motivosPorStatus[paciente.statusClinico] || paciente.resumo || 'Necessita confirmacao clinica';
+  if (alerta && alerta.level >= 3) return 'Possível toxicidade imunomediada';
+  return motivosPorStatus[paciente.statusClinico] || paciente.resumo || 'Necessita confirmação clínica';
 }
 
 function consultaApiParaTela(consulta: ConsultaApi): Consulta {
@@ -193,7 +193,7 @@ export function Consultas() {
   const [formulario, setFormulario] = useState<FormularioConsulta>(() => ({
     ...formularioVazio,
     profissional: usuario?.name || '',
-    especialidade: usuario?.specialty || 'Oncologia Clinica',
+    especialidade: usuario?.specialty || 'Oncologia Clínica',
   }));
   const [feedback, setFeedback] = useState<string | null>(null);
   const [erroModal, setErroModal] = useState<string | null>(null);
@@ -218,7 +218,7 @@ export function Consultas() {
         setFormulario((f) => ({ ...f, pacienteId: f.pacienteId || rows[0]?.id || '' }));
       })
       .catch((error) => {
-        if (!cancelado) setErro(error instanceof Error ? error.message : 'Nao foi possivel carregar o acompanhamento clinico.');
+        if (!cancelado) setErro(error instanceof Error ? error.message : 'Não foi possível carregar o acompanhamento clínico.');
       })
       .finally(() => {
         if (!cancelado) setCarregando(false);
@@ -349,15 +349,15 @@ export function Consultas() {
     const alertasCriticos = alertas.filter((alerta) => !alerta.is_resolved && alerta.level >= 3).length;
     const examesPendentes = exames.filter((exame) => !exame.is_processed).length;
     return [
-      { label: 'Pacientes com atencao hoje', value: atencaoHoje, helper: 'Fila clinica priorizada', status: 'atencao' },
-      { label: 'Alertas criticos', value: alertasCriticos, helper: 'Revisao medica necessaria', status: 'critico' },
+      { label: 'Pacientes com atenção hoje', value: atencaoHoje, helper: 'Fila clínica priorizada', status: 'atencao' },
+      { label: 'Alertas criticos', value: alertasCriticos, helper: 'Revisão médica necessária', status: 'critico' },
       { label: 'Exames pendentes', value: examesPendentes, helper: 'Resultados ou processamento', status: 'monitoramento' },
       { label: 'Consultas programadas', value: consultasFuturas.length, helper: 'Registros salvos no banco', status: 'informativo' },
     ];
   }, [alertas, casosClinicos, consultasFuturas.length, exames]);
 
   function abrirModal() {
-    setFormulario({ ...formularioVazio, profissional: usuario?.name || '', especialidade: usuario?.specialty || 'Oncologia Clinica', pacienteId: pacientes[0]?.id || '' });
+    setFormulario({ ...formularioVazio, profissional: usuario?.name || '', especialidade: usuario?.specialty || 'Oncologia Clínica', pacienteId: pacientes[0]?.id || '' });
     setModalAberto(true);
     setFeedback(null);
     setErroModal(null);
@@ -388,7 +388,7 @@ export function Consultas() {
       setFeedback('Consulta salva no banco de dados.');
       window.setTimeout(() => setFeedback(null), 4800);
     } catch (error) {
-      setErroModal(error instanceof Error ? error.message : 'Nao foi possivel salvar a consulta no backend.');
+      setErroModal(error instanceof Error ? error.message : 'Não foi possível salvar a consulta no backend.');
     }
   }
 
@@ -397,9 +397,9 @@ export function Consultas() {
       <div className="pagina pagina-consultas">
         <header className="pagina__cabecalho">
           <div>
-            <p className="pagina__rotulo-superior">Acompanhamento clinico</p>
+            <p className="pagina__rotulo-superior">Acompanhamento clínico</p>
             <h1 className="pagina__titulo">Prioridades do Dia</h1>
-            <p className="pagina__descricao">Acompanhamento clinico dos pacientes em imunoterapia com base em consultas, alertas e exames pendentes.</p>
+            <p className="pagina__descricao">Acompanhamento clínico dos pacientes em imunoterapia com base em consultas, alertas e exames pendentes.</p>
           </div>
           <div className="consultas-cabecalho__acoes">
             <Button type="button" variant="fantasma" onClick={abrirModal} aria-haspopup="dialog">Nova consulta</Button>
@@ -407,12 +407,12 @@ export function Consultas() {
         </header>
 
         <div className="consultas-frase-conceito">
-          O hospital ja sabe quando o paciente tem consulta. O Onconexo mostra quando ele talvez nao possa esperar ate ela.
+          O hospital já sabe quando o paciente tem consulta. O Onconexo mostra quando ele talvez não possa esperar até ela.
         </div>
 
         {feedback ? <div className="feedback-sucesso" role="status">{feedback}</div> : null}
         {erro ? <p className="campo__erro">{erro}</p> : null}
-        {carregando ? <p className="opaco">Carregando prioridades clinicas...</p> : null}
+        {carregando ? <p className="opaco">Carregando prioridades clínicas...</p> : null}
 
         <section className="kpis-dashboard">
           {kpis.map((kpi) => (
@@ -424,7 +424,7 @@ export function Consultas() {
           ))}
         </section>
 
-        <Card title="Pacientes que exigem atencao" subtitle="Fila de revisao medica baseada em risco clinico, alerta ativo, exames pendentes e distancia da proxima consulta.">
+        <Card title="Pacientes que exigem atenção" subtitle="Fila de revisão médica baseada em risco clínico, alerta ativo, exames pendentes e distância da próxima consulta.">
           {pacientesExigemAtencao.length ? (
             <div className="lista-prioridades-clinicas">
               {pacientesExigemAtencao.map((caso) => (
@@ -437,7 +437,7 @@ export function Consultas() {
                     </div>
                   </div>
                   <div>
-                    <span className="rotulo-campo">Proxima consulta</span>
+                    <span className="rotulo-campo">Próxima consulta</span>
                     <strong>{caso.proximaConsulta}</strong>
                   </div>
                   <div>
@@ -445,23 +445,23 @@ export function Consultas() {
                     <StatusBadge status={caso.prioridadeStatus}>{caso.prioridade}</StatusBadge>
                   </div>
                   <div className="caso-clinico__motivo">
-                    <span className="rotulo-campo">Motivo clinico</span>
+                    <span className="rotulo-campo">Motivo clínico</span>
                     <p>{caso.motivo}</p>
-                    <small>Ultimo alerta: {caso.ultimoAlerta}</small>
+                    <small>Último alerta: {caso.ultimoAlerta}</small>
                     <small>Exames pendentes: {caso.examesPendentes}</small>
                   </div>
                   <div className="caso-clinico__acao">
-                    <span className="rotulo-campo">Acao sugerida</span>
+                    <span className="rotulo-campo">Ação sugerida</span>
                     <p>{caso.acaoSugerida}</p>
                     <Button type="button" variant="fantasma" onClick={() => navigate(`/pacientes/${caso.pacienteId}`)}>Ver painel</Button>
                   </div>
                 </article>
               ))}
             </div>
-          ) : <p className="opaco">Nenhum paciente vinculado para priorizacao clinica.</p>}
+          ) : <p className="opaco">Nenhum paciente vinculado para priorização clínica.</p>}
         </Card>
 
-        <Card title="Consultas programadas" subtitle="Agenda enriquecida por status clinico para preparacao antes do atendimento.">
+        <Card title="Consultas programadas" subtitle="Agenda enriquecida por status clínico para preparação antes do atendimento.">
           {consultasProgramadas.length ? (
             <Table<(typeof consultasProgramadas)[number]>
               data={consultasProgramadas}
@@ -495,7 +495,7 @@ export function Consultas() {
           ) : <p className="opaco">Nenhuma consulta cadastrada para esta conta.</p>}
         </Card>
 
-        <Card title="Sugestoes de acompanhamento" subtitle="Pacientes sem consulta proxima, ou com sinal clinico que pode justificar contato antecipado.">
+        <Card title="Sugestões de acompanhamento" subtitle="Pacientes sem consulta próxima, ou com sinal clínico que pode justificar contato antecipado.">
           {sugestoesAcompanhamento.length ? (
             <div className="sugestoes-acompanhamento">
               {sugestoesAcompanhamento.map((caso) => (
@@ -510,7 +510,7 @@ export function Consultas() {
                   <p>{caso.motivo}</p>
                   <dl>
                     <div>
-                      <dt>Ultimo alerta</dt>
+                      <dt>Último alerta</dt>
                       <dd>{caso.ultimoAlerta}</dd>
                     </div>
                     <div>
@@ -529,7 +529,7 @@ export function Consultas() {
         </Card>
       </div>
 
-      <Modal open={modalAberto} onClose={() => setModalAberto(false)} title="Nova consulta" description="A consulta sera salva no backend e vinculada ao paciente selecionado." footer={<><Button type="button" variant="fantasma" onClick={() => setModalAberto(false)}>Cancelar</Button><Button type="button" onClick={() => void salvarConsulta()}>Salvar consulta</Button></>}>
+      <Modal open={modalAberto} onClose={() => setModalAberto(false)} title="Nova consulta" description="A consulta será salva no backend e vinculada ao paciente selecionado." footer={<><Button type="button" variant="fantasma" onClick={() => setModalAberto(false)}>Cancelar</Button><Button type="button" onClick={() => void salvarConsulta()}>Salvar consulta</Button></>}>
         {erroModal ? <p className="campo__erro" role="alert" style={{ marginBottom: 12 }}>{erroModal}</p> : null}
         <div className="grade-formulario">
           <Select label="Paciente" value={formulario.pacienteId} onChange={(event) => setFormulario((f) => ({ ...f, pacienteId: event.target.value }))}>
@@ -541,7 +541,7 @@ export function Consultas() {
           <Input label="Data da consulta" type="date" value={formulario.data} onChange={(event) => setFormulario((f) => ({ ...f, data: event.target.value }))} />
           <Input label="Horario" type="time" value={formulario.horario} onChange={(event) => setFormulario((f) => ({ ...f, horario: event.target.value }))} />
         </div>
-        <Textarea label="Observacoes" value={formulario.observacoes} onChange={(event) => setFormulario((f) => ({ ...f, observacoes: event.target.value }))} placeholder="Notas clinicas ou orientacoes para a equipe." />
+        <Textarea label="Observações" value={formulario.observacoes} onChange={(event) => setFormulario((f) => ({ ...f, observacoes: event.target.value }))} placeholder="Notas clínicas ou orientações para a equipe." />
       </Modal>
     </MainLayout>
   );

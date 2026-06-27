@@ -24,10 +24,10 @@ function parseTriggerData(value: AlertaApi['trigger_data']): Record<string, unkn
 }
 
 function tituloAlerta(alert: AlertaApi) {
-  if (alert.trigger_type === 'document_level_3') return 'Laudo com nivel 3';
+  if (alert.trigger_type === 'document_level_3') return 'Laudo com nível 3';
   if (alert.trigger_type === 'document_confluence') return 'Laudo com confluencia de risco';
   if (alert.trigger_type === 'document_isolated_change') return 'Laudo com alteracao isolada';
-  return alert.trigger_type || `Alerta nivel ${alert.level}`;
+  return alert.trigger_type || `Alerta nível ${alert.level}`;
 }
 
 function mapAlert(alert: AlertaApi, patientName: string): Alerta {
@@ -52,7 +52,7 @@ function mapAlert(alert: AlertaApi, patientName: string): Alerta {
     nivel: nivelVisual(alert.level),
     tempo: new Date(alert.created_at).toLocaleString('pt-BR'),
     variaveis,
-    recomendacao: alert.is_resolved ? 'Alerta resolvido.' : 'Avaliar contexto clinico e registrar conduta.',
+    recomendacao: alert.is_resolved ? 'Alerta resolvido.' : 'Avaliar contexto clínico e registrar conduta.',
   };
 }
 
@@ -67,13 +67,13 @@ export function Alertas() {
         const patientMap = new Map(patients.map((patient) => [patient.id, patient.nome]));
         setAlertas(alerts.map((alert) => mapAlert(alert, patientMap.get(alert.patient_id) || 'Paciente')));
       })
-      .catch((error) => setErro(error instanceof Error ? error.message : 'Nao foi possivel carregar alertas.'))
+      .catch((error) => setErro(error instanceof Error ? error.message : 'Não foi possível carregar alertas.'))
       .finally(() => setCarregando(false));
   }, []);
 
   const grupos = useMemo(() => [
     { titulo: 'Alertas criticos', nivel: 'critico' as const },
-    { titulo: 'Alertas de atencao', nivel: 'atencao' as const },
+    { titulo: 'Alertas de atenção', nivel: 'atencao' as const },
     { titulo: 'Alertas informativos', nivel: 'informativo' as const },
   ], []);
 
@@ -83,7 +83,7 @@ export function Alertas() {
         <header className="pagina__cabecalho">
           <div>
             <p className="pagina__rotulo-superior">Motor de alerta</p>
-            <h1 className="pagina__titulo">Alertas clinicos</h1>
+            <h1 className="pagina__titulo">Alertas clínicos</h1>
             <p className="pagina__descricao">Eventos calculados para os pacientes vinculados ao profissional logado.</p>
           </div>
         </header>

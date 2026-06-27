@@ -28,7 +28,7 @@ export function Pacientes() {
         if (!cancelado) setPacientesBase(dados);
       })
       .catch((error) => {
-        if (!cancelado) setErro(error instanceof Error ? error.message : 'Nao foi possivel carregar pacientes.');
+        if (!cancelado) setErro(error instanceof Error ? error.message : 'Não foi possível carregar pacientes.');
       })
       .finally(() => {
         if (!cancelado) setCarregando(false);
@@ -61,14 +61,14 @@ export function Pacientes() {
         </header>
 
         <div className="barra-ferramentas-pacientes">
-          <Input label="Buscar" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Nome ou diagnostico" />
+          <Input label="Buscar" value={busca} onChange={(event) => setBusca(event.target.value)} placeholder="Nome ou diagnóstico" />
           <Select label="Status" value={status} onChange={(event) => setStatus(event.target.value)}>
             <option value="todos">Todos</option>
-            <option value="critico">Critico</option>
-            <option value="risco-biologico">Risco biologico</option>
+            <option value="critico">Crítico</option>
+            <option value="risco-biologico">Risco biológico</option>
             <option value="monitoramento">Monitoramento</option>
-            <option value="atencao">Atencao</option>
-            <option value="estavel">Estavel</option>
+            <option value="atencao">Atenção</option>
+            <option value="estavel">Estável</option>
           </Select>
         </div>
 

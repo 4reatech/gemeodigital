@@ -165,7 +165,7 @@ function PdfPaginaMarcada({ url, item, originalText }: { url: string; item?: Ite
         }
       } catch (error) {
         if (!cancelado) {
-          setErro(error instanceof Error ? error.message : 'Nao foi possivel marcar o PDF.');
+          setErro(error instanceof Error ? error.message : 'Não foi possível marcar o PDF.');
           setMarcacoes([]);
         }
       }
@@ -177,7 +177,7 @@ function PdfPaginaMarcada({ url, item, originalText }: { url: string; item?: Ite
 
   return (
     <div className="revisao-clinica__pdf-marcado">
-      <div className="revisao-clinica__pagina-info">Pagina {paginaInfo.atual} de {paginaInfo.total}</div>
+      <div className="revisao-clinica__pagina-info">Página {paginaInfo.atual} de {paginaInfo.total}</div>
       <div className="revisao-clinica__pagina-canvas">
         <canvas ref={canvasRef} />
         {marcacoes.map((marcacao, index) => (
@@ -301,7 +301,7 @@ export function ClinicalValueReview({
   const motivoConfirmacao = !preenchidos.length
     ? 'Preencha ao menos um valor confirmado antes de salvar.'
     : bloqueios.length
-      ? `Resolva ${bloqueios.length} pendencia(s) clinica(s) antes de salvar.`
+      ? `Resolva ${bloqueios.length} pendência(s) clínica(s) antes de salvar.`
       : '';
 
   async function confirmarValores() {
@@ -315,7 +315,7 @@ export function ClinicalValueReview({
     try {
       await onConfirm(linhas);
     } catch (error) {
-      setFeedback(error instanceof Error ? error.message : 'Nao foi possivel salvar os valores revisados.');
+      setFeedback(error instanceof Error ? error.message : 'Não foi possível salvar os valores revisados.');
     } finally {
       setConfirmando(false);
     }

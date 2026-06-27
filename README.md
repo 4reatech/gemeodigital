@@ -1,140 +1,177 @@
-﻿# Onconexo
+# OncoNexo
 
-Front-end do projeto **Onconexo**, uma aplicacao React para apoio visual a decisao clinica em imunoterapia oncologica. O sistema simula um Onconexo do paciente, organiza dados clinicos mockados, permite ensaios in silico de tratamentos e gera relatorios simulados para apoiar a analise da equipe.
+Plataforma academica/prototipo de apoio a decisão clínica oncológica baseada em Digital Twin. O projeto combina frontend React, backend Express, PostgreSQL, OCR/extração de exames, IA local via Ollama e um motor matematico com EDOs, Monte Carlo, Extended Kalman Filter, pseudoprogressao imunologica e camada cientifica auditavel.
 
-> Este projeto e uma simulacao academica/prototipo de interface. Nao substitui avaliacao medica, prontuario completo, protocolos institucionais ou validacao por equipe assistencial.
+> O OncoNexo não e dispositivo médico validado. Nenhuma saida deve substituir julgamento médico, diretrizes locais, bula, prontuario completo, revisão radiologica ou decisão da equipe assistencial.
 
-## Principais recursos
+## Estado atual
 
-- Home, login, cadastro e recuperacao de senha.
-- Dashboard de triagem de risco.
-- Listagem e busca de pacientes.
-- Perfil do paciente com dados clinicos, metricas, sintomas, historico e exames.
-- Tela de **Ensaio In Silico** com:
-  - biblioteca terapeutica personalizada por tipo tumoral;
-  - arrastar e soltar tratamentos no Onconexo;
-  - aplicacao por clique/toque para mobile;
-  - resultados simulados de resposta, toxicidade, interacao e projecao tumoral;
-  - relatorio detalhado em 3 paginas com exportacao para PDF.
-- Alertas clinicos mockados.
-- Consultas, exames, relatorios, profissionais e configuracoes.
-- Revisao clinica visual com checklist, pendencias e avisos de seguranca.
+- Frontend React + TypeScript + Vite.
+- Backend Node/Express com Knex/PostgreSQL.
+- IA local via Ollama com fallback deterministico.
+- OCR e classificação de documentos/exames.
+- Digital Twin com estado `T(t)`, `M(t)`, `I(t)` e volume observado `V(t)=T(t)+M(t)`.
+- Monte Carlo com envelope percentilico.
+- Extended Kalman Filter para assimilacao de exames.
+- PPI, indice de pseudoprogressao.
+- Biblioteca terapeutica filtrada por perfil tumoral e biomarcadores.
+- Scientific Evidence Registry com formulas versionadas.
+- Biomarker Engine para normalizacao, qualidade e inconsistencias.
+- Patient Parameter Generator com provenance por parâmetro.
+- Confidence Engine decomposto.
+- Sensitivity Analysis pos-Monte Carlo.
+- Metadata de prontidão regulatoria para pesquisa translacional.
 
-## Tecnologias
+## Digital Twin v2.5
 
-- React
-- TypeScript
-- Vite
-- React Router
-- CSS puro
-- Dados mockados locais
+O motor atual preserva compatibilidade com os campos antigos, mas internamente separa:
 
-Nao utiliza backend, banco de dados, API real, Tailwind, Bootstrap, Material UI ou bibliotecas de UI prontas.
+```txt
+T(t) = tumor viavel
+M(t) = massa inflamatoria/imune local
+I(t) = atividade imune
+V(t) = T(t) + M(t)
+```
 
-## Como testar localmente
+Equacoes principais:
 
-1. Instale as dependencias:
+```txt
+dT/dt = r*T*(1 - T/K) - delta*I*T
+dM/dt = betaInflammation*I*T/(inflammationEta + T) - gammaInflammation*M
+dI/dt = sigma + rho*I*T/(eta + T) - mu*I - alpha*T*I
+        + inflammationImmuneFeedback*M/(inflammationEta + M)
+V(t) = T(t) + M(t)
+```
+
+O Monte Carlo ainda publica `c_p*` como volume observado para não quebrar telas antigas, mas tambem salva `tumor_p*`, `inflam_p*` e `observed_p*`.
+
+## Camada cientifica
+
+A RFC-002 introduz os seguintes modulos em `backend/src/modules/science`:
+
+- `evidenceRegistry.js`: formulas, versoes, evidência, fonte, validação e revisão.
+- `biomarkerEngine.js`: normalizacao de biomarcadores, qualidade, missing values e inconsistencias.
+- `parameterGenerator.js`: valor, confidence, origem, metodo, documento-fonte, versao e formula por parâmetro.
+- `tumorStrategies.js`: Strategy por tipo tumoral, incluindo melanoma, NSCLC, renal, urotelial e HNSCC.
+- `confidenceEngine.js`: DataQuality, ClinicalConfidence, MathematicalConfidence, SimulationConfidence, ModelCompleteness e OverallConfidence.
+- `explainability.js`: contribuicoes explicaveis para PPI e confiança.
+- `sensitivity.js`: análise local de sensibilidade por perturbacao deterministica.
+- `parameterOptimizer.js`: arquitetura preparada para MLE, Bayesian Optimization, Particle Filter, MCMC e Variational Bayes; hoje opera com priors.
+- `regulatoryMetadata.js`: metadados LGPD, SaMD, ISO 14971, IEC 62304 e versoes do algoritmo.
+
+## Backend
+
+Rotas principais de simulação:
+
+```txt
+GET  /api/patients/:id/simulation/digital-twin
+GET  /api/patients/:id/simulation/treatments
+GET  /api/patients/:id/simulation/latest
+POST /api/patients/:id/simulation/run
+GET  /api/patients/:id/simulation/history
+```
+
+`POST /simulation/run` aceita:
+
+```json
+{
+  "n": 1000,
+  "horizonDays": 168,
+  "stepHours": 12,
+  "treatment_codes": ["pembro_nsclc_high_pdl1"]
+}
+```
+
+Cada simulação salva em `parameters_used`:
+
+- parâmetros clínicos e provenance;
+- formulas cientificas usadas;
+- confidence breakdown;
+- sensitivity analysis;
+- uncertainty propagation;
+- PPI e explicabilidade;
+- metadados regulatorios;
+- narrativa da IA local.
+
+## Banco de dados
+
+Migrations recentes relevantes:
+
+- `015_pseudoprogression_module.js`: adiciona estado e colunas de pseudoprogressao.
+- `016_scientific_readiness_metadata.js`: adiciona JSONB para scientific evidence, provenance, confidence, sensitivity, uncertainty e regulatory metadata.
+
+## Como rodar
+
+Instale dependencias do frontend:
 
 ```bash
 npm install
 ```
 
-2. Rode o servidor de desenvolvimento:
+Instale dependencias do backend:
+
+```bash
+cd backend
+npm install
+```
+
+Configure `.env` do backend com PostgreSQL e Ollama conforme seu ambiente local.
+
+Migre o banco:
+
+```bash
+cd backend
+npm run migrate
+```
+
+Rode backend:
+
+```bash
+cd backend
+npm run dev
+```
+
+Rode frontend:
 
 ```bash
 npm run dev
 ```
 
-3. Abra no navegador:
+Frontend padrão:
 
 ```txt
 http://127.0.0.1:5173
 ```
 
-Se o Vite iniciar em outra porta, use a URL exibida no terminal.
+## Testes
 
-## Rotas principais
-
-```txt
-/
-/login
-/cadastro
-/recuperar-senha
-/dashboard
-/pacientes
-/pacientes/novo
-/pacientes/:id
-/pacientes/:id/anamnese
-/pacientes/:id/resultados
-/pacientes/:id/historico
-/pacientes/:id/exames
-/pacientes/:id/simulacao
-/pacientes/:id/tomada-decisao
-/alertas
-/triagens
-/consultas
-/exames
-/relatorios
-/profissionais
-/configuracoes
-```
-
-Pacientes mockados uteis para teste:
-
-```txt
-/pacientes/2041
-/pacientes/1987
-/pacientes/2102
-/pacientes/2067
-```
-
-Tela de simulacao:
-
-```txt
-/pacientes/2041/simulacao
-```
-
-## Como testar o relatorio PDF
-
-1. Acesse uma rota de simulacao, por exemplo:
-
-```txt
-http://127.0.0.1:5173/pacientes/2041/simulacao
-```
-
-2. Arraste ou clique em um tratamento da biblioteca terapeutica.
-3. Clique em **Gerar relatorio detalhado** para visualizar o relatorio.
-4. Clique em **Exportar PDF**.
-5. No dialogo de impressao do navegador, escolha **Salvar como PDF**.
-
-## Build de producao
+Frontend/build:
 
 ```bash
 npm run build
 ```
 
-Para visualizar o build:
+Backend unitario:
 
 ```bash
-npm run preview
+cd backend
+npm run test:unit
 ```
 
-## Estrutura do projeto
+## Documentacao tecnica detalhada
 
-```txt
-src/
-  assets/
-  components/
-  data/
-  layouts/
-  pages/
-  routes/
-  styles/
-  types/
-  utils/
-```
+Veja tambem:
 
-## Observacoes clinicas do prototipo
+- `GERACAO_ATUAL_GEMEO_DIGITAL.md`
 
-O projeto usa conceitos de apoio a decisao clinica, como biomarcadores, toxicidade, iRECIST, simulacao in silico e revisao de risco. Todos os resultados sao mockados e devem ser interpretados apenas como demonstracao de interface.
+Esse documento detalha arquitetura, endpoints, formulas, fluxo do Digital Twin, pseudoprogressao, camada cientifica e limitacoes clínicas.
 
+## Limitacoes
+
+- O projeto e prototipo academico.
+- Varias formulas ainda sao heuristicas `LEVEL_D`.
+- A camada cientifica registra evidência e limitações, mas não valida clinicamente o modelo.
+- OCR e extração textual podem errar.
+- A interpretação de pseudoprogressao precisa de contexto clínico, iRECIST, sintomas e exames seriados.
+- A sensibilidade atual e local/deterministica, não Sobol global.
+- O ParameterOptimizer esta preparado para metodos futuros, mas hoje só aplica priors.

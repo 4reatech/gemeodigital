@@ -66,14 +66,14 @@ type RiscoDocumentoCalculado = {
 
 const GRUPOS: Array<Omit<GrupoDocumentoClinico, 'documentos' | 'total'>> = [
   { id: 'imagem', titulo: 'Tomografia / Imagem', marcador: 'TC', descricao: 'Imagem, tomografia, PET-CT, ressonancia e dados RECIST.' },
-  { id: 'hemograma', titulo: 'Hemograma completo', marcador: 'HE', descricao: 'Fonte principal de NLR, Delta NLR e series hematologicas.' },
-  { id: 'bioquimica', titulo: 'Painel laboratorial / Bioquimica', marcador: 'LB', descricao: 'LDH, IAMT, enzimas, funcao renal e toxicidade.' },
-  { id: 'laudo', titulo: 'Laudo medico', marcador: 'LM', descricao: 'Laudos clinicos, moleculares, anatomopatologicos e mistos.' },
-  { id: 'outros', titulo: 'Outros', marcador: 'OT', descricao: 'Documentos ainda sem classificacao clinica automatica.' },
+  { id: 'hemograma', titulo: 'Hemograma completo', marcador: 'HE', descricao: 'Fonte principal de NLR, Delta NLR e séries hematológicas.' },
+  { id: 'bioquimica', titulo: 'Painel laboratorial / Bioquimica', marcador: 'LB', descricao: 'LDH, IAMT, enzimas, função renal e toxicidade.' },
+  { id: 'laudo', titulo: 'Laudo médico', marcador: 'LM', descricao: 'Laudos clínicos, moleculares, anatomopatológicos e mistos.' },
+  { id: 'outros', titulo: 'Outros', marcador: 'OT', descricao: 'Documentos ainda sem classificação clínica automática.' },
 ];
 
 const PRIORIDADE_RESUMO: Record<TipoGrupoDocumentoClinico, string[]> = {
-  imagem: ['recist', 'volume', 'diametro', 'lesao', 'nodulo', 'metastase', 'tumor'],
+  imagem: ['recist', 'volume', 'diametro', 'lesão', 'nodulo', 'metastase', 'tumor'],
   hemograma: ['nlr', 'hemoglobina', 'neutrofilos', 'linfocitos', 'plaquetas', 'leucocitos'],
   bioquimica: ['ldh', 'pcr', 'ast', 'tgo', 'alt', 'tgp', 'bilirrubina', 'creatinina', 'ureia', 'lipase', 'amilase'],
   laudo: ['pd-l1', 'pdl1', 'ctdna', 'tmb', 'egfr', 'alk', 'ros1', 'kras', 'braf', 'her2', 'brca'],
@@ -360,7 +360,7 @@ function riscoDoDocumento(documento: DocumentoPacienteApi): RiscoDocumentoCalcul
   if (!nivel && !structuredData.risco_clinico && !structuredData.laudo_estruturado) return null;
 
   const nivelFinal = Math.max(0, Math.min(3, Math.round(nivel))) as RiscoDocumentoCalculado['nivel'];
-  const rotulo = String(risco.rotulo || (nivelFinal ? `Nivel ${nivelFinal}` : 'Estavel'));
+  const rotulo = String(risco.rotulo || (nivelFinal ? `Nível ${nivelFinal}` : 'Estável'));
   const resumo = String(risco.resumo || documento.clinical_summary || (nivelFinal ? 'Achado relevante no laudo digitalizado.' : 'Laudo digitalizado sem alerta automatico ativo.'));
 
   return {
@@ -524,7 +524,7 @@ export function resumirDocumentoClinico(documento: DocumentoPacienteApi): Docume
   const { data, origem } = dataRealizacaoDocumento(documento);
   const alertas = alertasDoDocumento(documento);
   const alertaClasse: DocumentoClinicoResumo['alertaClasse'] = alertas >= 2 ? 'risco' : alertas === 1 ? 'atencao' : 'sem-alerta';
-  const alertaRotulo = alertas >= 2 ? `${alertas} alertas de risco` : alertas === 1 ? '1 alerta de atencao' : 'Sem alertas';
+  const alertaRotulo = alertas >= 2 ? `${alertas} alertas de risco` : alertas === 1 ? '1 alerta de atenção' : 'Sem alertas';
 
   return {
     documento,
@@ -804,7 +804,7 @@ function metricasCompostas(
     completude.push(`NLR ativo - ${formatarData(atual.data)} (${atual.documento.file_name})`);
   } else if (snapshots.nlr) {
     metricas.push(snapshots.nlr);
-    completude.push('NLR ativo pelo ultimo snapshot do motor biologico.');
+    completude.push('NLR ativo pelo último snapshot do motor biológico.');
   } else {
     metricas.push({ nome: 'NLR', valor: '-', referencia: 'aguardando neutrofilos e linfocitos absolutos', tendencia: 'estavel', status: 'estavel' });
     completude.push('NLR aguardando neutrofilos e linfocitos absolutos.');
@@ -824,7 +824,7 @@ function metricasCompostas(
     completude.push(`Delta NLR ativo - baseline com ${historico.length} hemograma(s) anterior(es).`);
   } else if (snapshots.delta) {
     metricas.push(snapshots.delta);
-    completude.push('Delta NLR ativo pelo snapshot do motor biologico.');
+    completude.push('Delta NLR ativo pelo snapshot do motor biológico.');
   } else {
     metricas.push({ nome: 'Delta NLR', valor: '-', referencia: 'aguardando 2o hemograma', tendencia: 'estavel', status: 'estavel' });
     completude.push(hemogramas.length === 1 ? 'Delta NLR aguardando 2o hemograma.' : 'Delta NLR aguardando hemogramas seriados.');
@@ -839,13 +839,13 @@ function metricasCompostas(
       tendencia: 'estavel',
       status: statusSiri(siri.valor),
     });
-    completude.push('SIRI ativo - variaveis imunes e moleculares disponiveis.');
+    completude.push('SIRI ativo - variáveis imunes e moleculares disponíveis.');
   } else if (snapshots.siri) {
     metricas.push(snapshots.siri);
-    completude.push('SIRI ativo pelo snapshot do motor biologico.');
+    completude.push('SIRI ativo pelo snapshot do motor biológico.');
   } else {
     metricas.push({ nome: 'SIRI', valor: '-', referencia: `faltam ${siri.faltantes.join(', ') || 'variaveis'}`, tendencia: 'estavel', status: 'estavel' });
-    completude.push(`SIRI incompleto - faltam ${siri.faltantes.join(', ') || 'variaveis obrigatorias'}.`);
+    completude.push(`SIRI incompleto - faltam ${siri.faltantes.join(', ') || 'variáveis obrigatorias'}.`);
   }
 
   const zDoc = maiorZScoreDocumental(docsProcessados);
@@ -860,7 +860,7 @@ function metricasCompostas(
     completude.push(`Z-Score ativo - maior desvio em ${zDoc.nome}.`);
   } else if (snapshots.z) {
     metricas.push(snapshots.z);
-    completude.push('Z-Score ativo pelo snapshot do motor biologico.');
+    completude.push('Z-Score ativo pelo snapshot do motor biológico.');
   } else {
     metricas.push({ nome: 'Z-Score adaptativo', valor: '-', referencia: 'aguardando baseline individual', tendencia: 'estavel', status: 'estavel' });
     completude.push('Z-Score aguardando baseline com 3 medidas da mesma variavel.');
@@ -872,7 +872,7 @@ function metricasCompostas(
     metricas.push({
       nome: 'ML paciente',
       valor: `${(probabilidadeMl * 100).toFixed(1)}%`,
-      referencia: `${aprendizado?.calibration_stage || 'insuficiente'} - confianca ${(confianca * 100).toFixed(0)}%`,
+      referencia: `${aprendizado?.calibration_stage || 'insuficiente'} - confiança ${(confianca * 100).toFixed(0)}%`,
       tendencia: probabilidadeMl >= 0.45 ? 'subindo' : 'estavel',
       status: statusProbabilidadeMl(probabilidadeMl),
     });
@@ -1017,10 +1017,10 @@ export function calcularSaudePaciente(
   else if (level >= 1) status = 'monitoramento';
 
   const rotulos: Record<StatusSaudeClinico, string> = {
-    estavel: 'Estavel',
-    monitoramento: 'Monitoramento - Nivel 1',
-    'risco-biologico': 'Risco biologico - Nivel 2',
-    critico: 'Emergencia critica - Nivel 3',
+    estavel: 'Estável',
+    monitoramento: 'Monitoramento - Nível 1',
+    'risco-biologico': 'Risco biológico - Nível 2',
+    critico: 'Emergência crítica - Nível 3',
     'sem-dados': 'Sem dados suficientes',
   };
 
@@ -1046,17 +1046,17 @@ export function calcularSaudePaciente(
 
   const rastrosUnicos = [...new Set(rastreabilidade)].slice(0, 4);
   const resumo = (() => {
-    if (status === 'estavel') return 'Quadro composto estavel: documentos recentes sem confluencia biologica ou alerta ativo.';
+    if (status === 'estavel') return 'Quadro composto estável: documentos recentes sem confluencia biológica ou alerta ativo.';
     if (level >= 2 && sinais.length >= 2) {
-      return `Nivel ${level} determinado pela confluencia entre ${sinais.slice(0, 2).map((sinal) => sinal.texto).join(' e ')}.`;
+      return `Nível ${level} determinado pela confluencia entre ${sinais.slice(0, 2).map((sinal) => sinal.texto).join(' e ')}.`;
     }
-    if (rastrosUnicos.length) return `Nivel ${level} determinado por ${rastrosUnicos[0]}.`;
+    if (rastrosUnicos.length) return `Nível ${level} determinado por ${rastrosUnicos[0]}.`;
     if (riscoPrincipal) return riscoPrincipal.resumo;
     return status === 'monitoramento'
-      ? 'Alteracao isolada ou tendencia a monitorar nos documentos recentes.'
+      ? 'Alteracao isolada ou tendência a monitorar nos documentos recentes.'
       : status === 'risco-biologico'
-        ? 'Multiplos sinais biologicos em confluencia; revisao clinica prioritaria.'
-        : 'NLR elevado, Z-Score critico ou projecao de falencia; intervencao urgente.';
+        ? 'Multiplos sinais biologicos em confluencia; revisão clínica prioritaria.'
+        : 'NLR elevado, Z-Score crítico ou projeção de falência; intervenção urgente.';
   })();
 
   const badgeMap: Record<StatusSaudeClinico, SaudePacienteCalculada['statusBadge']> = {

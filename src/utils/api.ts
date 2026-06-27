@@ -182,6 +182,12 @@ export type SimulationTrajectoryApi = {
   viable_tumor_volume?: number | string | null;
   inflammatory_volume?: number | string | null;
   observed_volume?: number | string | null;
+  scientific_evidence?: Record<string, unknown> | null;
+  parameter_provenance?: Record<string, unknown> | null;
+  confidence_breakdown?: Record<string, unknown> | null;
+  sensitivity_analysis?: Record<string, unknown> | null;
+  uncertainty_propagation?: Record<string, unknown> | null;
+  regulatory_metadata?: Record<string, unknown> | null;
   is_latest: boolean;
   created_at?: string;
   updated_at?: string;
@@ -211,6 +217,9 @@ export type DigitalTwinApi = {
     note?: string;
   }>;
   metrics: Record<string, unknown>;
+  biomarkerEngine?: Record<string, unknown>;
+  patientFeatures?: Record<string, unknown>;
+  parameterProvenance?: Record<string, unknown>;
   confidence: {
     score: number;
     zone: string;
@@ -218,6 +227,12 @@ export type DigitalTwinApi = {
     individualizedParameters: string[];
     estimatedParameters: string[];
     realDataSources: { documents: number; exams: number };
+    DataQuality?: { score: number; zone: string; explanation: string };
+    ClinicalConfidence?: { score: number; zone: string; explanation: string };
+    MathematicalConfidence?: { score: number; zone: string; explanation: string };
+    SimulationConfidence?: { score: number; zone: string; explanation: string };
+    ModelCompleteness?: { score: number; zone: string; explanation: string };
+    OverallConfidence?: { score: number; zone: string; explanation: string };
   };
   pseudoprogression?: {
     ppi: number;
@@ -238,6 +253,8 @@ export type DigitalTwinApi = {
     };
     justification?: string;
   };
+  scientificEvidence?: Record<string, unknown>;
+  regulatoryMetadata?: Record<string, unknown>;
   visualModel?: {
     source: string;
     primaryOrgan: {
@@ -452,7 +469,7 @@ function statusFromPatient(patient: BackendPatient): StatusPaciente {
 
 export function mapPatient(patient: BackendPatient): Paciente {
   const demographics = parseDemographics(patient.demographics);
-  const diagnostico = patient.tumor_type || 'Diagnostico nao informado';
+  const diagnostico = patient.tumor_type || 'Diagnóstico não informado';
   const status = statusFromPatient(patient);
   const riskScore = Number(patient.risk_score);
   const scorePorStatus: Record<StatusPaciente, number> = {
@@ -473,7 +490,7 @@ export function mapPatient(patient: BackendPatient): Paciente {
     email: String(demographics.email || ''),
     diagnostico,
     estagio: String(demographics.stage || '-'),
-    protocolo: patient.treatment_line || 'Linha nao informada',
+    protocolo: patient.treatment_line || 'Linha não informada',
     sexo: String(patient.sex || demographics.sex || ''),
     subtipo: String(demographics.histology_subtype || demographics.subtype || ''),
     intencaoTerapeutica: String(demographics.treatment_intent || ''),
@@ -496,9 +513,9 @@ export function mapPatient(patient: BackendPatient): Paciente {
     scoreRisco,
     status,
     tumor: status === 'critico' ? 'progressao' : status === 'estavel' ? 'estavel' : 'em-risco',
-    pdL1: String(demographics.pdL1 || demographics.biomarkers || 'Nao informado'),
+    pdL1: String(demographics.pdL1 || demographics.biomarkers || 'Não informado'),
     ecog: patient.ecog,
-    resumo: patient.clinical_summary || (status === 'estavel' ? 'Paciente sem alerta critico cadastrado.' : 'Paciente requer acompanhamento proximo.'),
+    resumo: patient.clinical_summary || (status === 'estavel' ? 'Paciente sem alerta crítico cadastrado.' : 'Paciente requer acompanhamento próximo.'),
     metricas: [],
     historico: [],
     sintomas: [],
@@ -631,7 +648,7 @@ export function biomarkerMetrics(snapshot: BiomarkerSnapshot | null): MetricaCli
     { nome: 'Delta NLR', valor: delta?.toFixed(1) ?? '-', unidade: '%', referencia: '< +15%', tendencia: (delta ?? 0) > 0 ? 'subindo' : 'descendo', status: metricStatus(Math.abs(delta ?? 0), 15, 35) },
     { nome: 'IAMT', valor: iamt?.toFixed(2) ?? '-', referencia: '< 1.2', tendencia: 'estavel', status: metricStatus(iamt, 1.2, 1.8) },
     { nome: 'SIRI', valor: siri?.toFixed(2) ?? '-', referencia: 'maior e melhor', tendencia: 'estavel', status: metricStatus(siri, 0.25, 0.1, 'low') },
-    { nome: 'P falencia 72h', valor: pFailure !== null ? (pFailure * 100).toFixed(1) : '-', unidade: '%', referencia: '< 35%', tendencia: 'estavel', status: metricStatus(pFailure, 0.2, 0.35) },
+    { nome: 'P falência 72h', valor: pFailure !== null ? (pFailure * 100).toFixed(1) : '-', unidade: '%', referencia: '< 35%', tendencia: 'estavel', status: metricStatus(pFailure, 0.2, 0.35) },
   ];
 }
 

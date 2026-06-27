@@ -21,17 +21,17 @@ export function SimulationNavbar() {
     <header className="barra-simulacao" role="banner">
       <div className="barra-simulacao__identidade">
         <p className="barra-simulacao__rotulo">Ensaio in silico em andamento</p>
-        <strong className="barra-simulacao__paciente">Paciente em simulacao</strong>
+        <strong className="barra-simulacao__paciente">Paciente em simulação</strong>
         <span className="barra-simulacao__meta">
           ID #{pacienteId} - {tratamentosAplicados.length} {tratamentosAplicados.length === 1 ? 'tratamento aplicado' : 'tratamentos aplicados'}
         </span>
       </div>
 
-      <nav className="barra-simulacao__acoes" aria-label="Sessao de simulacao">
+      <nav className="barra-simulacao__acoes" aria-label="Sessão de simulação">
         <NavLink to={rotaSimulacao} className={() => `barra-simulacao__link ${naTelaSimulacao ? 'esta-ativo' : ''}`.trim()} aria-current={naTelaSimulacao ? 'page' : undefined}>
-          {naTelaSimulacao ? 'Na simulacao' : 'Retomar simulacao'}
+          {naTelaSimulacao ? 'Na simulação' : 'Retomar simulação'}
         </NavLink>
-        <button type="button" className="barra-simulacao__encerrar" onClick={handleEncerrar}>Encerrar simulacao</button>
+        <button type="button" className="barra-simulacao__encerrar" onClick={handleEncerrar}>Encerrar simulação</button>
       </nav>
     </header>
   );

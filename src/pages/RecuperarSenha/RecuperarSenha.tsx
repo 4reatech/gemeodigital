@@ -26,7 +26,7 @@ export function RecuperarSenha() {
       setMensagem(resposta.resetToken ? 'Token gerado para ambiente local. Defina uma nova senha abaixo.' : resposta.message);
       if (resposta.resetToken) setToken(resposta.resetToken);
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Nao foi possivel solicitar a redefinicao.');
+      setErro(error instanceof Error ? error.message : 'Não foi possível solicitar a redefinição.');
     } finally {
       setCarregando(false);
     }
@@ -41,7 +41,7 @@ export function RecuperarSenha() {
       await confirmPasswordReset(token, novaSenha);
       navigate('/dashboard');
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Nao foi possivel redefinir a senha.');
+      setErro(error instanceof Error ? error.message : 'Não foi possível redefinir a senha.');
     } finally {
       setCarregando(false);
     }
@@ -54,7 +54,7 @@ export function RecuperarSenha() {
           <div>
             <p className="pagina__rotulo-superior">Recuperacao de acesso</p>
             <h1 className="pagina__titulo">Redefinir senha</h1>
-            <p className="pagina__descricao">Informe seu e-mail institucional para gerar um token local de redefinicao.</p>
+            <p className="pagina__descricao">Informe seu e-mail institucional para gerar um token local de redefinição.</p>
           </div>
           <form className="pagina" onSubmit={handleSolicitarReset}>
             <Input label="E-mail institucional" type="email" placeholder="medico@onconexo.local" value={email} onChange={(event) => setEmail(event.target.value)} required error={!token ? erro : undefined} />
@@ -63,8 +63,8 @@ export function RecuperarSenha() {
           {mensagem ? <p className="opaco">{mensagem}</p> : null}
           {token ? (
             <form className="pagina" onSubmit={handleConfirmarReset}>
-              <Input label="Token de redefinicao" value={token} onChange={(event) => setToken(event.target.value)} required />
-              <Input label="Nova senha" type="password" placeholder="Minimo 8 caracteres" minLength={8} value={novaSenha} onChange={(event) => setNovaSenha(event.target.value)} required error={erro} />
+              <Input label="Token de redefinição" value={token} onChange={(event) => setToken(event.target.value)} required />
+              <Input label="Nova senha" type="password" placeholder="Mínimo 8 caracteres" minLength={8} value={novaSenha} onChange={(event) => setNovaSenha(event.target.value)} required error={erro} />
               <Button type="submit" disabled={carregando}>{carregando ? 'Redefinindo...' : 'Redefinir e entrar'}</Button>
             </form>
           ) : null}

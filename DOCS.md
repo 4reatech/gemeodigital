@@ -77,7 +77,7 @@ Se o Vite escolher outra porta (ex: 5174), a URL correta aparece no terminal ap�
 **Fluxo de demonstração completo:**
 
 ```
-/ → /login → /dashboard → /pacientes/2041 → /pacientes/2041/simulacao
+/ → /login → /dashboard → /pacientes/2041 → /pacientes/2041/simulação
 ```
 
 ---
@@ -99,12 +99,12 @@ gemeodigital/
 │   │
 │   ├── types/            → contratos TypeScript (sem lógica, apenas tipos)
 │   │   ├── paciente.ts
-│   │   ├── simulacao.ts
+│   │   ├── simulação.ts
 │   │   ├── alerta.ts
 │   │   ├── consulta.ts
 │   │   ├── exame.ts
 │   │   ├── profissional.ts
-│   │   └── relatorio.ts
+│   │   └── relatório.ts
 │   │
 │   ├── data/             → dados mockados (substitui um backend/API)
 │   │   ├── mockPacientes.ts              → 4 pacientes + helper getPacienteById()
@@ -156,18 +156,18 @@ gemeodigital/
 │       ├── NovoPaciente/
 │       ├── DetalhesPaciente/
 │       ├── Anamnese/
-│       ├── Historico/
+│       ├── Histórico/
 │       ├── Resultados/
 │       ├── Exames/
 │       ├── EnsaioInSilico/   → tela mais complexa do projeto
-│       ├── Simulacao/        → alias de rota para EnsaioInSilico
+│       ├── Simulação/        → alias de rota para EnsaioInSilico
 │       ├── TomadaDecisao/
 │       ├── Alertas/
 │       ├── Triagens/         → alias de rota para Dashboard
 │       ├── Consultas/
-│       ├── Relatorios/
+│       ├── Relatórios/
 │       ├── Profissionais/
-│       └── Configuracoes/
+│       └── Configurações/
 │
 ├── README.md             → guia rápido de uso
 ├── DOCS.md               → este arquivo (documentação técnica completa)
@@ -206,10 +206,10 @@ Todas as rotas estão em `src/routes/AppRoutes.tsx`. O BrowserRouter é provido 
 /pacientes/:id              → DetalhesPaciente (perfil completo)
 /pacientes/:id/anamnese     → Anamnese (formulário de sintomas)
 /pacientes/:id/resultados   → Resultados (biomarcadores)
-/pacientes/:id/historico    → Historico (linha do tempo)
+/pacientes/:id/histórico    → Histórico (linha do tempo)
 /pacientes/:id/exames       → Exames do paciente
-/pacientes/:id/simulacao    → Simulação (alias para EnsaioInSilico com paciente)
-/pacientes/:id/tomada-decisao → TomadaDecisao
+/pacientes/:id/simulação    → Simulação (alias para EnsaioInSilico com paciente)
+/pacientes/:id/tomada-decisão → TomadaDecisao
 
 ── Simulação sem contexto ───────────────────────────────
 /ensaio-in-silico           → EnsaioInSilico (sem :id — usa paciente padrão)
@@ -218,9 +218,9 @@ Todas as rotas estão em `src/routes/AppRoutes.tsx`. O BrowserRouter é provido 
 /alertas                    → Alertas clínicos
 /consultas                  → Agenda de consultas
 /exames                     → Central de exames
-/relatorios                 → Relatórios clínicos
+/relatórios                 → Relatórios clínicos
 /profissionais              → Equipe multiprofissional
-/configuracoes              → Configurações do perfil
+/configurações              → Configurações do perfil
 
 ── Redirects ────────────────────────────────────────────
 /novopaciente               → redireciona para /pacientes/novo
@@ -309,7 +309,7 @@ Perfil completo do paciente com 4 abas:
 | Aba | Conteúdo |
 |---|---|
 | **Dados e Exames** | Informações clínicas, alerta ativo, `ClinicalReviewPanel`, métricas (`MetricCard`), documentos |
-| **Histórico** | Linha do tempo de eventos clínicos (`paciente.historico`) |
+| **Histórico** | Linha do tempo de eventos clínicos (`paciente.histórico`) |
 | **Sintomas diários** | Botões de sintomas comuns + lista de registros recentes |
 | **Upload exames** | Formulário de labs (NLR, ALT, etc.) + `FileUpload` para DICOM/PDF |
 
@@ -327,17 +327,17 @@ Formulário de registro clínico: queixa principal, início dos sintomas, histó
 
 ---
 
-### Histórico (`/pacientes/:id/historico`)
-**Arquivo:** `src/pages/Historico/Historico.tsx`
+### Histórico (`/pacientes/:id/histórico`)
+**Arquivo:** `src/pages/Histórico/Histórico.tsx`
 
-Linha do tempo dos eventos clínicos de `paciente.historico`. Cada item exibe título, data e descrição. Usa a classe `.linha-tempo` definida em `global.css`.
+Linha do tempo dos eventos clínicos de `paciente.histórico`. Cada item exibe título, data e descrição. Usa a classe `.linha-tempo` definida em `global.css`.
 
 ---
 
 ### Resultados (`/pacientes/:id/resultados`)
 **Arquivo:** `src/pages/Resultados/Resultados.tsx`
 
-Grade de `MetricCard` com os biomarcadores de `paciente.metricas`. Cada cartão mostra nome, valor atual, unidade e faixa de referência. A cor do cartão reflete o status (`critico`, `atencao`, `estavel`).
+Grade de `MetricCard` com os biomarcadores de `paciente.metricas`. Cada cartão mostra nome, valor atual, unidade e faixa de referência. A cor do cartão reflete o status (`crítico`, `atenção`, `estável`).
 
 ---
 
@@ -348,7 +348,7 @@ Tabela de exames usando `mockExames`. Colunas: nome, paciente, tipo, data/ciclo,
 
 ---
 
-### Ensaio In Silico (`/pacientes/:id/simulacao` e `/ensaio-in-silico`)
+### Ensaio In Silico (`/pacientes/:id/simulação` e `/ensaio-in-silico`)
 **Arquivo:** `src/pages/EnsaioInSilico/EnsaioInSilico.tsx`
 
 **A tela mais complexa do projeto.** Toda a lógica de simulação acontece aqui. Veja a seção [10. Lógica da simulação](#10-lógica-da-simulação-in-silico) para detalhes completos.
@@ -360,7 +360,7 @@ Layout em 3 colunas:
 
 ---
 
-### Tomada de Decisão (`/pacientes/:id/tomada-decisao`)
+### Tomada de Decisão (`/pacientes/:id/tomada-decisão`)
 **Arquivo:** `src/pages/TomadaDecisao/TomadaDecisao.tsx`
 
 Exibe a recomendação do gêmeo digital (texto fixo por enquanto) + formulário de justificativa clínica obrigatória. Ao confirmar, exibe mensagem de registro simulado. Estado `confirmado` alterna o texto de feedback.
@@ -381,8 +381,8 @@ Tabela de `mockConsultas` com paciente, profissional, especialidade, data/horár
 
 ---
 
-### Relatórios (`/relatorios`)
-**Arquivo:** `src/pages/Relatorios/Relatorios.tsx`
+### Relatórios (`/relatórios`)
+**Arquivo:** `src/pages/Relatórios/Relatórios.tsx`
 
 Tabela de `mockRelatorios` com título, período, autor, data de atualização e status (finalizado/rascunho).
 
@@ -395,8 +395,8 @@ Tabela de `mockProfissionais` com nome, CRM, especialidade, instituição e stat
 
 ---
 
-### Configurações (`/configuracoes`)
-**Arquivo:** `src/pages/Configuracoes/Configuracoes.tsx`
+### Configurações (`/configurações`)
+**Arquivo:** `src/pages/Configurações/Configurações.tsx`
 
 Formulário com nome, e-mail, criticidade padrão e tema. Sem persistência real.
 
@@ -421,7 +421,7 @@ Todos os componentes ficam em `src/components/`. Cada um tem seu próprio `.css`
 
 | Componente | O que faz |
 |---|---|
-| `StatusBadge` | Emblema colorido para 15 status diferentes (critico, atencao, estavel, agendada, etc.) |
+| `StatusBadge` | Emblema colorido para 15 status diferentes (crítico, atenção, estável, agendada, etc.) |
 | `RiskBadge` | Emblema para 3 níveis de risco de tratamento (baixo, médio, alto) |
 | `EmptyState` | Estado vazio com ícone, título e descrição |
 | `FileUpload` | Área de arrasto de arquivo (visual, sem upload real) |
@@ -466,12 +466,12 @@ Usado por todas as páginas após o login. Estrutura:
   <Navbar />         ← sempre visível
   <div corpo>
     [<Sidebar />]    ← somente se withSidebar={true}
-    <main conteudo>  ← children da página
+    <main conteúdo>  ← children da página
   </div>
 </div>
 ```
 
-Páginas que usam `withSidebar`: `Pacientes`, `Exames`, `Consultas`, `Relatorios`, `Profissionais`, `Configuracoes`.
+Páginas que usam `withSidebar`: `Pacientes`, `Exames`, `Consultas`, `Relatórios`, `Profissionais`, `Configurações`.
 
 ### `AuthLayout`
 **Arquivo:** `src/layouts/AuthLayout/AuthLayout.tsx`
@@ -528,7 +528,7 @@ Usado em todas as páginas que leem `:id` via `useParams`.
 | `mockConsultas.ts` | `Consultas.tsx` | 3 consultas (2 agendadas, 1 realizada) |
 | `mockExames.ts` | `Exames.tsx` | 3 exames (TC, PET-CT, painel lab) |
 | `mockProfissionais.ts` | `Profissionais.tsx` | 3 profissionais (oncologista, radiologista, patologista) |
-| `mockRelatorios.ts` | `Relatorios.tsx` | 2 relatórios (1 finalizado, 1 rascunho) |
+| `mockRelatorios.ts` | `Relatórios.tsx` | 2 relatórios (1 finalizado, 1 rascunho) |
 
 ---
 
@@ -539,7 +539,7 @@ Todos os tipos ficam em `src/types/`. Nenhum arquivo de tipo contém lógica —
 ### `paciente.ts`
 
 ```ts
-type StatusPaciente = 'critico' | 'atencao' | 'estavel'
+type StatusPaciente = 'crítico' | 'atenção' | 'estável'
 type MetricaClinica  → biomarcador com nome, valor, unidade, referência, tendência, status
 type EventoHistorico → evento da linha do tempo (id, data, título, descrição, status)
 type SintomaPaciente → registro de sintoma (id, data, nome, intensidade 1–5, observação)
@@ -549,15 +549,15 @@ type Paciente        → estrutura completa do paciente (todos os campos acima)
 
 O campo `scoreRisco` (0–10) é especialmente importante: ele reduz a `chanceResposta` calculada em `buildSummary()`.
 
-### `simulacao.ts`
+### `simulação.ts`
 
 ```ts
 type CancerProfile    = 'cpnpc' | 'melanoma' | 'renal' | 'todos'
-type TreatmentRisk    = 'baixo' | 'medio' | 'alto'
+type TreatmentRisk    = 'baixo' | 'médio' | 'alto'
 type TreatmentCategory = 'Medicamento' | 'Tratamento' | 'Terapia' | 'Procedimento'
 
 type SimulationTreatment → intervenção terapêutica (id, nome, categoria, impactoResposta, impactoRisco, perfis, biomarcadores...)
-type SimulationSummary   → resultado da simulação (chanceResposta, toxicidade, risco, tumor90d, interacao, previsao, alerta, recomendacao, beneficio, perfilTumoral, tempoEfeito)
+type SimulationSummary   → resultado da simulação (chanceResposta, toxicidade, risco, tumor90d, interação, previsão, alerta, recomendacao, benefício, perfilTumoral, tempoEfeito)
 ```
 
 ### Outros tipos
@@ -567,7 +567,7 @@ alerta.ts      → Alerta (id, pacienteId, paciente, título, nível, tempo, var
 consulta.ts    → Consulta (id, pacienteId, profissional, especialidade, data, horário, status)
 exame.ts       → Exame (id, pacienteId, nome, tipo, data, ciclo, status, resumo)
 profissional.ts → Profissional (id, nome, crm, especialidade, instituição, email, status)
-relatorio.ts   → Relatorio (id, título, período, autor, status, atualizadoEm)
+relatório.ts   → Relatório (id, título, período, autor, status, atualizadoEm)
 ```
 
 ---
@@ -595,12 +595,12 @@ Limita um número dentro de um intervalo. Usado para manter `toxicidade` e `chan
 #### `getRiskByToxicity(toxicidade)`
 ```
 toxicidade ≥ 68 → 'alto'
-toxicidade ≥ 38 → 'medio'
+toxicidade ≥ 38 → 'médio'
 else            → 'baixo'
 ```
 
 #### `getCancerProfile(paciente?)`
-Lê os campos `diagnostico` e `protocolo` do paciente e detecta o perfil tumoral por palavras-chave:
+Lê os campos `diagnóstico` e `protocolo` do paciente e detecta o perfil tumoral por palavras-chave:
 ```
 "cpnpc" | "pulmão" | "pulmonar" | "pembrolizumabe" | "carboplatina" → 'cpnpc'
 "melanoma" | "dabrafenibe" | "nivolumabe" (sozinho)                  → 'melanoma'
@@ -637,14 +637,14 @@ ponto[3] = 100 - (chanceResposta * 0.75) + (toxicidade * 0.2)
 cada ponto: clamp(0, 100)
 ```
 
-**Cálculo de `beneficio`:**
+**Cálculo de `benefício`:**
 ```
-beneficio = chanceResposta - (toxicidade * 0.4)
-→ clamp(beneficio, 5, 95)
+benefício = chanceResposta - (toxicidade * 0.4)
+→ clamp(benefício, 5, 95)
 ```
 
-**Textos gerados (`previsao`, `alerta`, `recomendacao`):**
-Condicionais baseados em `risco` (alto/medio/baixo) e `perfilTumoral`. São textos clínicos simulados exibidos nos cartões de resultado e no relatório PDF.
+**Textos gerados (`previsão`, `alerta`, `recomendacao`):**
+Condicionais baseados em `risco` (alto/médio/baixo) e `perfilTumoral`. São textos clínicos simulados exibidos nos cartões de resultado e no relatório PDF.
 
 **Interação entre tratamentos:**
 ```
@@ -680,7 +680,7 @@ O sistema usa a API nativa de Drag-and-Drop do HTML5 — sem biblioteca externa.
 `SimulationResults` tem estado `relatorioVisivel`. Ao clicar "Gerar relatório detalhado":
 1. `relatorioVisivel` vira `true` — renderiza o elemento `#simulation-print-report`
 2. "Exportar PDF" chama `window.print()` após 80ms (tempo para o DOM atualizar)
-3. O arquivo `global.css` tem regras `@media print` que ocultam a UI e exibem apenas o relatório
+3. O arquivo `global.css` tem regras `@média print` que ocultam a UI e exibem apenas o relatório
 
 ---
 
@@ -700,7 +700,7 @@ Exporta uma função pública: `getClinicalReview(paciente) → ClinicalReview`
 Verifica se um biomarcador existe no painel do paciente. Usado para detectar dados presentes.
 
 #### `getCancerProfile(paciente)`
-Detecta o perfil tumoral pelo texto de `diagnostico` e `protocolo` (mesma lógica de `EnsaioInSilico`).
+Detecta o perfil tumoral pelo texto de `diagnóstico` e `protocolo` (mesma lógica de `EnsaioInSilico`).
 
 #### `getRequiredData(profile)`
 Retorna a lista de dados necessários para simulação segura, combinando dados comuns (NLR, LDH, etc.) com dados específicos do perfil (EGFR para CPNPC, BRAF para Melanoma, Creatinina para Renal).
@@ -734,7 +734,7 @@ Retorna links para referências científicas (NCI PDQ, iRECIST) por perfil tumor
 
 #### Layout de página
 ```css
-.pagina                  → wrapper principal de cada página
+.página                  → wrapper principal de cada página
 .pagina__cabecalho       → cabeçalho com título e barra de ferramentas
 .pagina__rotulo-superior → rótulo pequeno acima do título
 .pagina__titulo          → título h1 da página
@@ -756,7 +756,7 @@ Retorna links para referências científicas (NCI PDQ, iRECIST) por perfil tumor
 ```css
 .barra-ferramentas    → linha horizontal de botões/controles
 .grade-formulario     → grid de campos de formulário
-.acoes-formulario     → rodapé com botões de ação do formulário
+.ações-formulario     → rodapé com botões de ação do formulário
 ```
 
 #### Compartilhadas por múltiplas páginas
@@ -773,7 +773,7 @@ Retorna links para referências científicas (NCI PDQ, iRECIST) por perfil tumor
 
 | Inglês (antigo) | Português (atual) |
 |---|---|
-| `.page` | `.pagina` |
+| `.page` | `.página` |
 | `.card` | `.cartao` |
 | `.button` | `.botao` |
 | `.badge` | `.emblema` |
@@ -788,7 +788,7 @@ Retorna links para referências científicas (NCI PDQ, iRECIST) por perfil tumor
 
 ### Temas e responsividade
 
-O projeto usa media queries no CSS global e nos arquivos de componente para adaptar o layout em telas menores. A simulação in silico em particular tem breakpoints que reorganizam as 3 colunas verticalmente em mobile.
+O projeto usa média queries no CSS global e nos arquivos de componente para adaptar o layout em telas menores. A simulação in silico em particular tem breakpoints que reorganizam as 3 colunas verticalmente em mobile.
 
 ---
 
@@ -798,15 +798,15 @@ O projeto usa media queries no CSS global e nos arquivos de componente para adap
 
 ```
 1. Usuário clica "Simular" em DetalhesPaciente
-   → navigate('/pacientes/2041/simulacao')
+   → navigate('/pacientes/2041/simulação')
 
-2. React Router renderiza <Simulacao /> → que renderiza <EnsaioInSilico />
+2. React Router renderiza <Simulação /> → que renderiza <EnsaioInSilico />
 
 3. EnsaioInSilico lê o :id via useParams()
    → const paciente = getPacienteById('2041')
    → paciente = mockPacientes[0] (Carlos H. M.)
 
-4. getCancerProfile(paciente) lê paciente.diagnostico ('CPNPC III-B')
+4. getCancerProfile(paciente) lê paciente.diagnóstico ('CPNPC III-B')
    → retorna 'cpnpc'
 
 5. mockTratamentosSimulacao.filter(t => t.perfis.includes('cpnpc'))
@@ -855,7 +855,7 @@ clinicalDecisionSupport.ts (getClinicalReview)
 
 1. Adicione um objeto no array em `src/data/mockPacientes.ts` seguindo o tipo `Paciente`.
 2. Defina um `id` único (string numérica, ex: `'2089'`).
-3. Escolha um `scoreRisco` entre 0–10 e um `status` ('critico', 'atencao' ou 'estavel').
+3. Escolha um `scoreRisco` entre 0–10 e um `status` ('crítico', 'atenção' ou 'estável').
 4. Acesse em `/pacientes/2089` automaticamente (sem mais configuração).
 
 ### Nova tela
@@ -867,7 +867,7 @@ clinicalDecisionSupport.ts (getClinicalReview)
    export function NomePagina() {
      return (
        <MainLayout>
-         <div className="pagina">
+         <div className="página">
            <header className="pagina__cabecalho">...</header>
          </div>
        </MainLayout>

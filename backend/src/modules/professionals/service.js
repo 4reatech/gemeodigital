@@ -3,7 +3,7 @@ import { ApiError } from "../../middleware/errorHandler.js";
 
 async function ownedPatient(doctorId, patientId, trx = db) {
   const patient = await trx("patients").where({ id: patientId, doctor_id: doctorId }).first();
-  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente nao encontrado");
+  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente não encontrado");
   return patient;
 }
 
@@ -110,7 +110,7 @@ export async function listProfessionals(doctorId) {
 export async function createProfessional(doctorId, input) {
   await ensureOwnerProfessional(doctorId);
   const existing = await db("clinical_professionals").where({ owner_doctor_id: doctorId, email: input.email }).first();
-  if (existing) throw new ApiError(409, "PROFESSIONAL_EXISTS", "Ja existe um profissional com este e-mail");
+  if (existing) throw new ApiError(409, "PROFESSIONAL_EXISTS", "Já existe um profissional com este e-mail");
   const [professional] = await db("clinical_professionals").insert({
     ...input,
     owner_doctor_id: doctorId,
@@ -125,7 +125,7 @@ export async function createProfessional(doctorId, input) {
 
 export async function updateProfessional(doctorId, professionalId, input) {
   const professional = await db("clinical_professionals").where({ id: professionalId, owner_doctor_id: doctorId }).first();
-  if (!professional) throw new ApiError(404, "PROFESSIONAL_NOT_FOUND", "Profissional nao encontrado");
+  if (!professional) throw new ApiError(404, "PROFESSIONAL_NOT_FOUND", "Profissional não encontrado");
   const [updated] = await db("clinical_professionals").where({ id: professionalId }).update({ ...input, updated_at: db.fn.now() }).returning("*");
   return updated;
 }
@@ -171,9 +171,9 @@ export async function listAuditEvents(doctorId, patientId) {
 export async function addTeamMember(doctorId, patientId, input) {
   await ownedPatient(doctorId, patientId);
   const professional = await db("clinical_professionals").where({ id: input.professional_id, owner_doctor_id: doctorId }).first();
-  if (!professional) throw new ApiError(404, "PROFESSIONAL_NOT_FOUND", "Profissional nao encontrado");
+  if (!professional) throw new ApiError(404, "PROFESSIONAL_NOT_FOUND", "Profissional não encontrado");
   const active = await db("patient_team_members").where({ patient_id: patientId, professional_id: professional.id }).whereNull("ended_at").first();
-  if (active) throw new ApiError(409, "MEMBER_ALREADY_LINKED", "Profissional ja faz parte desta equipe");
+  if (active) throw new ApiError(409, "MEMBER_ALREADY_LINKED", "Profissional já faz parte desta equipe");
 
   return db.transaction(async (trx) => {
     const [member] = await trx("patient_team_members").insert({
@@ -190,7 +190,7 @@ export async function addTeamMember(doctorId, patientId, input) {
 export async function updateTeamMember(doctorId, patientId, memberId, input) {
   await ownedPatient(doctorId, patientId);
   const member = await db("patient_team_members").where({ id: memberId, patient_id: patientId }).whereNull("ended_at").first();
-  if (!member) throw new ApiError(404, "TEAM_MEMBER_NOT_FOUND", "Vinculo profissional nao encontrado");
+  if (!member) throw new ApiError(404, "TEAM_MEMBER_NOT_FOUND", "Vínculo profissional não encontrado");
   if (member.care_role === "proprietario" && (input.care_role || input.access_level || input.is_primary === false)) {
     throw new ApiError(409, "OWNER_MEMBER_PROTECTED", "O profissional proprietario exige transferencia formal do prontuario");
   }
@@ -204,7 +204,7 @@ export async function updateTeamMember(doctorId, patientId, memberId, input) {
 export async function unlinkTeamMember(doctorId, patientId, memberId, { reason, replacement_member_id: replacementMemberId }) {
   await ownedPatient(doctorId, patientId);
   const member = await db("patient_team_members").where({ id: memberId, patient_id: patientId }).whereNull("ended_at").first();
-  if (!member) throw new ApiError(404, "TEAM_MEMBER_NOT_FOUND", "Vinculo profissional nao encontrado");
+  if (!member) throw new ApiError(404, "TEAM_MEMBER_NOT_FOUND", "Vínculo profissional não encontrado");
   if (member.care_role === "proprietario") throw new ApiError(409, "OWNER_MEMBER_PROTECTED", "Transfira formalmente o prontuario antes de remover o proprietario");
 
   const [coordination, openTasks] = await Promise.all([
@@ -214,7 +214,7 @@ export async function unlinkTeamMember(doctorId, patientId, memberId, { reason, 
   let replacement = null;
   if (replacementMemberId) replacement = await db("patient_team_members").where({ id: replacementMemberId, patient_id: patientId }).whereNull("ended_at").first();
   if ((coordination || openTasks.length) && !replacement) {
-    throw new ApiError(409, "REPLACEMENT_REQUIRED", "Escolha um substituto para assumir a coordenacao ou as pendencias abertas");
+    throw new ApiError(409, "REPLACEMENT_REQUIRED", "Escolha um substituto para assumir a coordenação ou as pendências abertas");
   }
 
   return db.transaction(async (trx) => {
@@ -272,7 +272,7 @@ export async function createCareTask(doctorId, patientId, input) {
 export async function updateCareTask(doctorId, patientId, taskId, input) {
   await ownedPatient(doctorId, patientId);
   const task = await db("care_team_tasks").where({ id: taskId, patient_id: patientId }).first();
-  if (!task) throw new ApiError(404, "CARE_TASK_NOT_FOUND", "Pendencia nao encontrada");
+  if (!task) throw new ApiError(404, "CARE_TASK_NOT_FOUND", "Pendência não encontrada");
   if (input.assigned_member_id) {
     const member = await db("patient_team_members").where({ id: input.assigned_member_id, patient_id: patientId }).whereNull("ended_at").first();
     if (!member) throw new ApiError(400, "INVALID_ASSIGNEE", "Responsavel precisa fazer parte da equipe ativa");
@@ -288,7 +288,7 @@ export async function updateCareTask(doctorId, patientId, taskId, input) {
 export async function deleteCareTask(doctorId, patientId, taskId) {
   await ownedPatient(doctorId, patientId);
   const task = await db("care_team_tasks").where({ id: taskId, patient_id: patientId }).first();
-  if (!task) throw new ApiError(404, "CARE_TASK_NOT_FOUND", "Pendencia nao encontrada");
+  if (!task) throw new ApiError(404, "CARE_TASK_NOT_FOUND", "Pendência não encontrada");
   return db.transaction(async (trx) => {
     const [cancelled] = await trx("care_team_tasks").where({ id: taskId }).update({ status: "cancelada", updated_at: trx.fn.now() }).returning("*");
     await audit(trx, patientId, doctorId, "task_cancelled", { task_id: taskId, title: task.title });

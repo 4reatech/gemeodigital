@@ -74,14 +74,14 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
     const getCorRisco = (risco: string) => {
       const lower = risco.toLowerCase();
       if (lower.includes('alto')) return '#c0392b';
-      if (lower.includes('medio') || lower.includes('mÃ©dio')) return '#e67e22';
+      if (lower.includes('medio') || lower.includes('medio')) return '#e67e22';
       return '#27ae60';
     };
 
     const getTextoRisco = (risco: string) => {
       const lower = risco.toLowerCase();
       if (lower.includes('alto')) return 'Alto';
-      if (lower.includes('medio') || lower.includes('mÃ©dio')) return 'MÃ©dio';
+      if (lower.includes('medio') || lower.includes('medio')) return 'Médio';
       return 'Baixo';
     };
 
@@ -89,7 +89,7 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
 
     return (
       <div ref={ref} style={estiloRaiz}>
-        {/* CABEÃ‡ALHO */}
+        {/* CABEÇALHO */}
         <div style={{ backgroundColor: 'rgba(124, 29, 12, 1)', color: '#ffffff', padding: '24px 48px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
@@ -106,29 +106,29 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
           </div>
         </div>
 
-        {/* SEÃ‡ÃƒO 1 â€” IdentificaÃ§Ã£o do Caso Simulado */}
+        {/* SEÇÃO 1 — Identificação do Caso Simulado */}
         <div data-pdf-section="identificacao" style={estiloSecao}>
-          <h2 style={estiloTituloSecao}>IdentificaÃ§Ã£o do Caso Simulado</h2>
+          <h2 style={estiloTituloSecao}>Identificação do Caso Simulado</h2>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
             <div>
               <p style={estiloLabel}>Nome</p>
-              <p style={estiloValor}>{dados.paciente.nome || 'â€”'}</p>
+              <p style={estiloValor}>{dados.paciente.nome || '—'}</p>
             </div>
             <div>
               <p style={estiloLabel}>ID</p>
-              <p style={estiloValor}>{dados.paciente.id || 'â€”'}</p>
+              <p style={estiloValor}>{dados.paciente.id || '—'}</p>
             </div>
             <div>
-              <p style={estiloLabel}>DiagnÃ³stico</p>
-              <p style={estiloValor}>{dados.paciente.diagnostico || 'â€”'}</p>
+              <p style={estiloLabel}>Diagnóstico</p>
+              <p style={estiloValor}>{dados.paciente.diagnostico || '—'}</p>
             </div>
             <div>
-              <p style={estiloLabel}>EstÃ¡gio</p>
-              <p style={estiloValor}>{dados.paciente.estagio || 'â€”'}</p>
+              <p style={estiloLabel}>Estágio</p>
+              <p style={estiloValor}>{dados.paciente.estagio || '—'}</p>
             </div>
             <div style={{ gridColumn: 'span 2' }}>
               <p style={estiloLabel}>Protocolo atual</p>
-              <p style={estiloValor}>{dados.paciente.protocoloAtual || 'â€”'}</p>
+              <p style={estiloValor}>{dados.paciente.protocoloAtual || '—'}</p>
             </div>
             <div style={{ gridColumn: 'span 2' }}>
               <p style={estiloLabel}>Score de risco</p>
@@ -146,37 +146,37 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
             </div>
             <div>
               <p style={estiloLabel}>Idade</p>
-              <p style={estiloValor}>{dados.paciente.idade ? `${dados.paciente.idade} anos` : 'â€”'}</p>
+              <p style={estiloValor}>{dados.paciente.idade ? `${dados.paciente.idade} anos` : '—'}</p>
             </div>
             <div>
               <p style={estiloLabel}>CPF</p>
-              <p style={estiloValor}>{dados.paciente.cpf || 'â€”'}</p>
+              <p style={estiloValor}>{dados.paciente.cpf || '—'}</p>
             </div>
             <div>
-              <p style={estiloLabel}>IntenÃ§Ã£o terapÃªutica</p>
-              <p style={estiloValor}>{dados.paciente.intencaoTerapeutica || 'â€”'}</p>
+              <p style={estiloLabel}>Intenção terapêutica</p>
+              <p style={estiloValor}>{dados.paciente.intencaoTerapeutica || '—'}</p>
             </div>
             <div>
               <p style={estiloLabel}>Linha de tratamento</p>
-              <p style={estiloValor}>{dados.paciente.linhaTratamento || 'â€”'}</p>
+              <p style={estiloValor}>{dados.paciente.linhaTratamento || '—'}</p>
             </div>
             <div>
               <p style={estiloLabel}>BSA</p>
-              <p style={estiloValor}>{dados.paciente.bsa != null ? `${dados.paciente.bsa.toFixed(2)} mÂ²` : 'â€”'}</p>
+              <p style={estiloValor}>{dados.paciente.bsa != null ? `${dados.paciente.bsa.toFixed(2)} m²` : '—'}</p>
             </div>
             <div>
               <p style={estiloLabel}>CrCl</p>
-              <p style={estiloValor}>{dados.paciente.crcl != null ? `${dados.paciente.crcl.toFixed(1)} mL/min` : 'â€”'}</p>
+              <p style={estiloValor}>{dados.paciente.crcl != null ? `${dados.paciente.crcl.toFixed(1)} mL/min` : '—'}</p>
             </div>
           </div>
         </div>
 
-        {/* SEÃ‡ÃƒO 2 â€” Contexto OncolÃ³gico Considerado */}
+        {/* SEÇÃO 2 — Contexto Oncológico Considerado */}
         <div data-pdf-section="contexto" style={estiloSecao}>
-          <h2 style={estiloTituloSecao}>Contexto OncolÃ³gico Considerado</h2>
-          <p style={estiloParagrafo}>{dados.contextoOncologico.descricao || 'â€”'}</p>
-          <p style={estiloParagrafo}>{dados.contextoOncologico.objetivo || 'â€”'}</p>
-          <p style={estiloParagrafo}>{dados.contextoOncologico.resumoSimulacao || 'â€”'}</p>
+          <h2 style={estiloTituloSecao}>Contexto Oncológico Considerado</h2>
+          <p style={estiloParagrafo}>{dados.contextoOncologico.descricao || '—'}</p>
+          <p style={estiloParagrafo}>{dados.contextoOncologico.objetivo || '—'}</p>
+          <p style={estiloParagrafo}>{dados.contextoOncologico.resumoSimulacao || '—'}</p>
           <div style={{ display: 'flex', gap: '16px', marginTop: '16px' }}>
             <div style={{ 
               flex: 1, 
@@ -186,7 +186,7 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
               borderRadius: '8px', 
               textAlign: 'center' 
             }}>
-              <p style={{ fontSize: '11px', color: '#555', margin: '0 0 8px 0' }}>Resposta clÃ­nica estimada</p>
+              <p style={{ fontSize: '11px', color: '#555', margin: '0 0 8px 0' }}>Resposta clínica estimada</p>
               <p style={{ fontSize: '28px', fontWeight: 'bold', color: '#0a3d62', margin: '0' }}>
                 {dados.contextoOncologico.respostaClinicaEstimada}%
               </p>
@@ -211,7 +211,7 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
               borderRadius: '8px', 
               textAlign: 'center' 
             }}>
-              <p style={{ fontSize: '11px', color: '#555', margin: '0 0 8px 0' }}>Risco de interaÃ§Ã£o</p>
+              <p style={{ fontSize: '11px', color: '#555', margin: '0 0 8px 0' }}>Risco de interação</p>
               <p style={{ fontSize: '16px', fontWeight: 'bold', color: getCorRisco(dados.contextoOncologico.riscoInteracao), margin: '0' }}>
                 {getTextoRisco(dados.contextoOncologico.riscoInteracao)}
               </p>
@@ -219,7 +219,7 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
           </div>
         </div>
 
-        {/* SEÃ‡ÃƒO 3 â€” Itens Aplicados ao Onconexo */}
+        {/* SEÇÃO 3 — Itens Aplicados ao Onconexo */}
         <div data-pdf-section="itens" style={estiloSecao}>
           <h2 style={estiloTituloSecao}>Itens Aplicados ao Onconexo</h2>
           <div style={{ overflowX: 'auto' }}>
@@ -258,40 +258,40 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
           </div>
         </div>
 
-        {/* SEÃ‡ÃƒO 4 â€” Racional dos Tratamentos */}
+        {/* SEÇÃO 4 — Racional dos Tratamentos */}
         <div data-pdf-section="racional" style={estiloSecao}>
           <h2 style={estiloTituloSecao}>Racional dos Tratamentos</h2>
-          <p style={estiloParagrafo}>{dados.racionalTratamentos.tipoTerapia || 'â€”'}</p>
-          <p style={estiloParagrafo}>{dados.racionalTratamentos.objetivo || 'â€”'}</p>
+          <p style={estiloParagrafo}>{dados.racionalTratamentos.tipoTerapia || '—'}</p>
+          <p style={estiloParagrafo}>{dados.racionalTratamentos.objetivo || '—'}</p>
           <div style={{ marginTop: '16px' }}>
             {dados.racionalTratamentos.detalhes.map((item, i) => (
               <div key={i} style={{ marginBottom: '16px', paddingBottom: '16px', borderBottom: i < dados.racionalTratamentos.detalhes.length - 1 ? '1px solid #d0d7e2' : 'none' }}>
                 <p style={{ fontSize: '13px', fontWeight: 'bold', color: '#0a3d62', marginBottom: '8px', marginTop: '0' }}>
                   {item.nome}
                 </p>
-                <p style={estiloParagrafo}><strong>IndicaÃ§Ã£o:</strong> {item.indicacao}</p>
+                <p style={estiloParagrafo}><strong>Indicação:</strong> {item.indicacao}</p>
                 <p style={estiloParagrafo}><strong>Tempo de efeito:</strong> {item.tempoEfeito}</p>
-                <p style={estiloParagrafo}><strong>IndicaÃ§Ã£o simulada:</strong> {item.indicacaoSimulada}</p>
+                <p style={estiloParagrafo}><strong>Indicação simulada:</strong> {item.indicacaoSimulada}</p>
               </div>
             ))}
           </div>
         </div>
 
-        {/* SEÃ‡ÃƒO 5 â€” InterpretaÃ§Ã£o MecanÃ­stica */}
+        {/* SEÇÃO 5 — Interpretação Mecanística */}
         <div data-pdf-section="mecanistica" style={{ 
           ...estiloSecao, 
           backgroundColor: '#fafbfd', 
           borderLeft: '4px solid #0a3d62', 
           paddingLeft: '44px' 
         }}>
-          <h2 style={estiloTituloSecao}>InterpretaÃ§Ã£o MecanÃ­stica</h2>
-          <p style={estiloParagrafo}>{dados.interpretacaoMecanistica.analise || 'â€”'}</p>
-          <p style={estiloParagrafo}>{dados.interpretacaoMecanistica.curvaDias || 'â€”'}</p>
+          <h2 style={estiloTituloSecao}>Interpretação Mecanística</h2>
+          <p style={estiloParagrafo}>{dados.interpretacaoMecanistica.analise || '—'}</p>
+          <p style={estiloParagrafo}>{dados.interpretacaoMecanistica.curvaDias || '—'}</p>
         </div>
 
-        {/* SEÃ‡ÃƒO 6 â€” InteraÃ§Ãµes, Toxicidade e SeguranÃ§a */}
+        {/* SEÇÃO 6 — Interações, Toxicidade e Segurança */}
         <div data-pdf-section="seguranca" style={estiloSecao}>
-          <h2 style={estiloTituloSecao}>InteraÃ§Ãµes, Toxicidade e SeguranÃ§a</h2>
+          <h2 style={estiloTituloSecao}>Interações, Toxicidade e Segurança</h2>
           <div style={{ marginBottom: '16px' }}>
             <span style={{ 
               display: 'inline-block', 
@@ -302,37 +302,37 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
               fontWeight: 'bold', 
               fontSize: '13px' 
             }}>
-              NÃ­vel de interaÃ§Ã£o: {getTextoRisco(dados.seguranca.nivelInteracao)}
+              Nível de interação: {getTextoRisco(dados.seguranca.nivelInteracao)}
             </span>
           </div>
-          <p style={estiloParagrafo}>{dados.seguranca.descricaoInteracao || 'â€”'}</p>
-          <p style={estiloParagrafo}>{dados.seguranca.alertaMonitoramento || 'â€”'}</p>
-          <p style={estiloParagrafo}>{dados.seguranca.resumoToxicidade || 'â€”'}</p>
+          <p style={estiloParagrafo}>{dados.seguranca.descricaoInteracao || '—'}</p>
+          <p style={estiloParagrafo}>{dados.seguranca.alertaMonitoramento || '—'}</p>
+          <p style={estiloParagrafo}>{dados.seguranca.resumoToxicidade || '—'}</p>
         </div>
 
-        {/* SEÃ‡ÃƒO 7 â€” Biomarcadores e Monitoramento Sugerido */}
+        {/* SEÇÃO 7 — Biomarcadores e Monitoramento Sugerido */}
         <div data-pdf-section="biomarcadores" style={estiloSecao}>
           <h2 style={estiloTituloSecao}>Biomarcadores e Monitoramento Sugerido</h2>
           <div style={{ marginBottom: '16px' }}>
             {dados.biomarcadores.itens.map((item, i) => (
               <div key={i} style={estiloItemLista}>
-                <span style={{ position: 'absolute', left: 0 }}>â€¢</span>
+                <span style={{ position: 'absolute', left: 0 }}>•</span>
                 {item}
               </div>
             ))}
           </div>
-          <p style={estiloParagrafo}>{dados.biomarcadores.raciocinoEspecifico || 'â€”'}</p>
-          <p style={estiloParagrafo}>{dados.biomarcadores.alertaProgressao || 'â€”'}</p>
-          <p style={estiloParagrafo}>{dados.biomarcadores.leituraModelo || 'â€”'}</p>
+          <p style={estiloParagrafo}>{dados.biomarcadores.raciocinoEspecifico || '—'}</p>
+          <p style={estiloParagrafo}>{dados.biomarcadores.alertaProgressao || '—'}</p>
+          <p style={estiloParagrafo}>{dados.biomarcadores.leituraModelo || '—'}</p>
         </div>
 
         {dados.simulacaoClinica && (
           <>
             <div data-pdf-section="tratamento-simulado" style={estiloSecao}>
-              <h2 style={estiloTituloSecao}>AnÃ¡lise do Tratamento Simulado</h2>
+              <h2 style={estiloTituloSecao}>Análise do Tratamento Simulado</h2>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '14px' }}>
                 <div style={{ padding: '14px', backgroundColor: '#f0f4f8', border: '1px solid #d0d7e2', borderRadius: '6px' }}>
-                  <p style={estiloLabel}>BenefÃ­cio esperado ajustado</p>
+                  <p style={estiloLabel}>Benefício esperado ajustado</p>
                   <p style={{ ...estiloValor, color: '#1f8f4d', fontSize: '22px' }}>{dados.simulacaoClinica.beneficio}%</p>
                 </div>
                 <div style={{ padding: '14px', backgroundColor: '#f0f4f8', border: '1px solid #d0d7e2', borderRadius: '6px' }}>
@@ -340,7 +340,7 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
                   <p style={{ ...estiloValor, color: getCorRisco(dados.simulacaoClinica.toxicidade >= 68 ? 'alto' : dados.simulacaoClinica.toxicidade >= 38 ? 'medio' : 'baixo'), fontSize: '22px' }}>{dados.simulacaoClinica.toxicidade}%</p>
                 </div>
                 <div style={{ padding: '14px', backgroundColor: '#f0f4f8', border: '1px solid #d0d7e2', borderRadius: '6px' }}>
-                  <p style={estiloLabel}>ConfianÃ§a do modelo</p>
+                  <p style={estiloLabel}>Confiança do modelo</p>
                   <p style={estiloValor}>{dados.simulacaoClinica.confiancaModelo || 'Parcial'}</p>
                 </div>
               </div>
@@ -348,32 +348,32 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
                 <tbody>
                   <tr>
                     <td style={{ padding: '10px', border: '1px solid #d0d7e2', fontWeight: 'bold' }}>ORR literatura</td>
-                    <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{dados.simulacaoClinica.orrLiteratura != null ? `${dados.simulacaoClinica.orrLiteratura}%` : 'NÃ£o disponÃ­vel'}</td>
+                    <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{dados.simulacaoClinica.orrLiteratura != null ? `${dados.simulacaoClinica.orrLiteratura}%` : 'Não disponível'}</td>
                     <td style={{ padding: '10px', border: '1px solid #d0d7e2', fontWeight: 'bold' }}>PFS mediano</td>
-                    <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{dados.simulacaoClinica.pfsMedianoMeses != null ? `${dados.simulacaoClinica.pfsMedianoMeses} meses` : 'NÃ£o disponÃ­vel'}</td>
+                    <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{dados.simulacaoClinica.pfsMedianoMeses != null ? `${dados.simulacaoClinica.pfsMedianoMeses} meses` : 'Não disponível'}</td>
                   </tr>
                   <tr>
-                    <td style={{ padding: '10px', border: '1px solid #d0d7e2', fontWeight: 'bold' }}>OS referÃªncia</td>
-                    <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{dados.simulacaoClinica.osMedianoMeses != null ? `${dados.simulacaoClinica.osMedianoMeses} meses` : 'NÃ£o disponÃ­vel'}</td>
-                    <td style={{ padding: '10px', border: '1px solid #d0d7e2', fontWeight: 'bold' }}>Janela terapÃªutica</td>
+                    <td style={{ padding: '10px', border: '1px solid #d0d7e2', fontWeight: 'bold' }}>OS referência</td>
+                    <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{dados.simulacaoClinica.osMedianoMeses != null ? `${dados.simulacaoClinica.osMedianoMeses} meses` : 'Não disponível'}</td>
+                    <td style={{ padding: '10px', border: '1px solid #d0d7e2', fontWeight: 'bold' }}>Janela terapêutica</td>
                     <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{dados.simulacaoClinica.janelaTerapeutica}</td>
                   </tr>
                 </tbody>
               </table>
               <p style={estiloParagrafo}><strong>Modelo utilizado:</strong> {dados.simulacaoClinica.modelo}</p>
-              <p style={estiloParagrafo}><strong>ParÃ¢metros individualizados:</strong> {dados.simulacaoClinica.parametrosIndividualizados.length ? dados.simulacaoClinica.parametrosIndividualizados.join(', ') : 'Nenhum parÃ¢metro individualizado informado.'}</p>
-              <p style={estiloParagrafo}><strong>ParÃ¢metros estimados:</strong> {dados.simulacaoClinica.parametrosEstimados.length ? dados.simulacaoClinica.parametrosEstimados.join(', ') : 'Sem estimativas pendentes informadas.'}</p>
+              <p style={estiloParagrafo}><strong>Parâmetros individualizados:</strong> {dados.simulacaoClinica.parametrosIndividualizados.length ? dados.simulacaoClinica.parametrosIndividualizados.join(', ') : 'Nenhum parâmetro individualizado informado.'}</p>
+              <p style={estiloParagrafo}><strong>Parâmetros estimados:</strong> {dados.simulacaoClinica.parametrosEstimados.length ? dados.simulacaoClinica.parametrosEstimados.join(', ') : 'Sem estimativas pendentes informadas.'}</p>
               {dados.simulacaoClinica.pseudoprogressao && (
                 <div style={{ marginTop: '10px', border: '1px solid #bfdbfe', borderRadius: '8px', background: '#eff6ff', padding: '10px' }}>
                   <p style={estiloParagrafo}>
                     <strong>Pseudoprogressao:</strong> {dados.simulacaoClinica.pseudoprogressao.classificacao}
-                    {' '}| PPI {dados.simulacaoClinica.pseudoprogressao.indice ?? 'nao calculado'}/100
-                    {' '}| confianca {dados.simulacaoClinica.pseudoprogressao.confianca}.
+                    {' '}| PPI {dados.simulacaoClinica.pseudoprogressao.indice ?? 'não calculado'}/100
+                    {' '}| confiança {dados.simulacaoClinica.pseudoprogressao.confianca}.
                   </p>
                   <p style={estiloParagrafo}>
-                    Tumor viavel estimado: {dados.simulacaoClinica.pseudoprogressao.volumeTumoralViavel ?? 'nao disponivel'} cmÂ³;
-                    {' '}massa inflamatoria: {dados.simulacaoClinica.pseudoprogressao.volumeInflamatorio ?? 'nao disponivel'} cmÂ³;
-                    {' '}volume observado: {dados.simulacaoClinica.pseudoprogressao.volumeObservado ?? 'nao disponivel'} cmÂ³.
+                    Tumor viavel estimado: {dados.simulacaoClinica.pseudoprogressao.volumeTumoralViavel ?? 'não disponível'} cm³;
+                    {' '}massa inflamatoria: {dados.simulacaoClinica.pseudoprogressao.volumeInflamatorio ?? 'não disponível'} cm³;
+                    {' '}volume observado: {dados.simulacaoClinica.pseudoprogressao.volumeObservado ?? 'não disponível'} cm³.
                   </p>
                   <p style={estiloParagrafo}>{dados.simulacaoClinica.pseudoprogressao.justificativa}</p>
                 </div>
@@ -381,21 +381,21 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
             </div>
 
             <div data-pdf-section="projecao-tumoral" style={estiloSecao}>
-              <h2 style={estiloTituloSecao}>ProjeÃ§Ã£o Tumoral e TrajetÃ³ria</h2>
+              <h2 style={estiloTituloSecao}>Projeção Tumoral e Trajetória</h2>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', marginBottom: '14px' }}>
                 <thead>
                   <tr style={{ backgroundColor: 'rgba(124, 29, 12, 1)', color: '#ffffff' }}>
                     <th style={{ padding: '10px', border: '1px solid #d0d7e2', textAlign: 'left' }}>Marco</th>
                     <th style={{ padding: '10px', border: '1px solid #d0d7e2', textAlign: 'left' }}>Volume p50</th>
-                    <th style={{ padding: '10px', border: '1px solid #d0d7e2', textAlign: 'left' }}>VariaÃ§Ã£o</th>
+                    <th style={{ padding: '10px', border: '1px solid #d0d7e2', textAlign: 'left' }}>Variação</th>
                   </tr>
                 </thead>
                 <tbody>
                   {dados.simulacaoClinica.projecao90d.map((item, i) => (
                     <tr key={item.label} style={{ backgroundColor: i % 2 === 0 ? '#ffffff' : '#f8f9fb' }}>
                       <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{item.label}</td>
-                      <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{item.volume != null ? `${item.volume} cmÂ³` : 'â€”'}</td>
-                      <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{item.deltaPercent != null ? `${item.deltaPercent > 0 ? '+' : ''}${item.deltaPercent}%` : 'â€”'}</td>
+                      <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{item.volume != null ? `${item.volume} cm³` : '—'}</td>
+                      <td style={{ padding: '10px', border: '1px solid #d0d7e2' }}>{item.deltaPercent != null ? `${item.deltaPercent > 0 ? '+' : ''}${item.deltaPercent}%` : '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -403,41 +403,41 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
               {dados.simulacaoClinica.comparativo90d && (
                 <p style={estiloParagrafo}>
                   <strong>Comparativo 90 dias:</strong>{' '}
-                  sem tratamento {dados.simulacaoClinica.comparativo90d.semTratamento90d ?? 'â€”'} cmÂ³
+                  sem tratamento {dados.simulacaoClinica.comparativo90d.semTratamento90d ?? '—'} cm³
                   {dados.simulacaoClinica.comparativo90d.variacaoSemTratamento != null ? ` (${dados.simulacaoClinica.comparativo90d.variacaoSemTratamento > 0 ? '+' : ''}${dados.simulacaoClinica.comparativo90d.variacaoSemTratamento}%)` : ''};
-                  {' '}com tratamento {dados.simulacaoClinica.comparativo90d.comTratamento90d ?? 'â€”'} cmÂ³
+                  {' '}com tratamento {dados.simulacaoClinica.comparativo90d.comTratamento90d ?? '—'} cm³
                   {dados.simulacaoClinica.comparativo90d.variacaoComTratamento != null ? ` (${dados.simulacaoClinica.comparativo90d.variacaoComTratamento > 0 ? '+' : ''}${dados.simulacaoClinica.comparativo90d.variacaoComTratamento}%)` : ''}.
-                  {' '}Ganho projetado: {dados.simulacaoClinica.comparativo90d.ganhoCm3 ?? 'â€”'} cmÂ³.
+                  {' '}Ganho projetado: {dados.simulacaoClinica.comparativo90d.ganhoCm3 ?? '—'} cm³.
                 </p>
               )}
             </div>
 
             <div data-pdf-section="toxicidade-orgaos" style={estiloSecao}>
-              <h2 style={estiloTituloSecao}>AvaliaÃ§Ã£o de Toxicidade por Ã“rgÃ£o</h2>
+              <h2 style={estiloTituloSecao}>Avaliação de Toxicidade por Órgão</h2>
               <p style={estiloParagrafo}>
-                <strong>Ã“rgÃ£os/sistemas em risco:</strong>{' '}
-                {dados.simulacaoClinica.orgaosRisco.length ? dados.simulacaoClinica.orgaosRisco.join(', ') : 'Nenhum Ã³rgÃ£o crÃ­tico calculado.'}
+                <strong>Órgãos/sistemas em risco:</strong>{' '}
+                {dados.simulacaoClinica.orgaosRisco.length ? dados.simulacaoClinica.orgaosRisco.join(', ') : 'Nenhum órgão crítico calculado.'}
               </p>
               <p style={estiloParagrafo}>
                 <strong>Monitoramento recomendado:</strong>{' '}
-                {dados.simulacaoClinica.monitoramento.length ? dados.simulacaoClinica.monitoramento.join(', ') : 'Monitoramento clÃ­nico e laboratorial conforme protocolo.'}
+                {dados.simulacaoClinica.monitoramento.length ? dados.simulacaoClinica.monitoramento.join(', ') : 'Monitoramento clínico e laboratorial conforme protocolo.'}
               </p>
               <p style={estiloParagrafo}>
-                A interpretaÃ§Ã£o de toxicidade combina risco basal do protocolo, funÃ§Ã£o renal/hepÃ¡tica disponÃ­vel, nÃºmero de agentes e interaÃ§Ã£o farmacolÃ³gica simulada. Os resultados indicam necessidade de revisÃ£o clÃ­nica, nÃ£o ordem automÃ¡tica de conduta.
+                A interpretação de toxicidade combina risco basal do protocolo, função renal/hepática disponível, número de agentes e interação farmacológica simulada. Os resultados indicam necessidade de revisão clínica, não ordem automática de conduta.
               </p>
             </div>
 
             <div data-pdf-section="narrativa-ia" style={estiloSecao}>
-              <h2 style={estiloTituloSecao}>InterpretaÃ§Ã£o ClÃ­nica Assistida por IA</h2>
-              <p style={estiloParagrafo}>{dados.simulacaoClinica.narrativaClinica || 'Narrativa clÃ­nica ainda nÃ£o disponÃ­vel.'}</p>
+              <h2 style={estiloTituloSecao}>Interpretação Clínica Assistida por IA</h2>
+              <p style={estiloParagrafo}>{dados.simulacaoClinica.narrativaClinica || 'Narrativa clínica ainda não disponível.'}</p>
               <p style={{ ...estiloParagrafo, fontSize: '11px', color: '#666', fontStyle: 'italic' }}>
-                Aviso: esta narrativa foi gerada ou complementada a partir dos cÃ¡lculos do Onconexo. NÃ£o substitui avaliaÃ§Ã£o clÃ­nica; o oncologista responsÃ¡vel deve validar todas as interpretaÃ§Ãµes antes de decisÃ£o terapÃªutica.
+                Aviso: esta narrativa foi gerada ou complementada a partir dos cálculos do Onconexo. Não substitui avaliação clínica; o oncologista responsável deve validar todas as interpretações antes de decisão terapêutica.
               </p>
             </div>
           </>
         )}
 
-        {/* SEÃ‡ÃƒO 8 â€” RecomendaÃ§Ã£o Simulada */}
+        {/* SEÇÃO 8 — Recomendação Simulada */}
         <div data-pdf-section="recomendacao" style={{ 
           ...estiloSecao, 
           backgroundColor: '#fff8e1', 
@@ -446,12 +446,12 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
           margin: '0 48px 0 48px', 
           padding: '24px' 
         }}>
-          <h2 style={estiloTituloSecao}>RecomendaÃ§Ã£o Simulada</h2>
-          <p style={{ ...estiloParagrafo, fontWeight: 'bold' }}>{dados.recomendacao.condutaImediata || 'â€”'}</p>
-          <p style={estiloParagrafo}>{dados.recomendacao.notaDivergencia || 'â€”'}</p>
+          <h2 style={estiloTituloSecao}>Recomendação Simulada</h2>
+          <p style={{ ...estiloParagrafo, fontWeight: 'bold' }}>{dados.recomendacao.condutaImediata || '—'}</p>
+          <p style={estiloParagrafo}>{dados.recomendacao.notaDivergencia || '—'}</p>
         </div>
 
-        {/* SEÃ‡ÃƒO 9 â€” Limites do Modelo */}
+        {/* SEÇÃO 9 — Limites do Modelo */}
         <div data-pdf-section="limites" style={{ 
           ...estiloSecao, 
           backgroundColor: '#f5f5f5', 
@@ -467,32 +467,32 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
             margin: '0', 
             fontStyle: 'italic' 
           }}>
-            {dados.limitesModelo || 'â€”'}
+            {dados.limitesModelo || '—'}
           </p>
         </div>
 
         <div data-pdf-section="assinatura" style={estiloSecao}>
-          <h2 style={estiloTituloSecao}>Assinatura do MÃ©dico ResponsÃ¡vel</h2>
+          <h2 style={estiloTituloSecao}>Assinatura do Médico Responsável</h2>
           <div style={{ height: '58px', borderBottom: '1px solid #1a1a2e', margin: '18px 0 10px' }} />
           <p style={{ ...estiloParagrafo, fontWeight: 'bold', marginBottom: '2px' }}>
-            {assinatura?.medicoNome || 'MÃ©dico responsÃ¡vel'}
+            {assinatura?.medicoNome || 'Médico responsável'}
           </p>
           <p style={estiloParagrafo}>
-            {assinatura?.crm || 'CRM nÃ£o informado'} | {assinatura?.especialidade || 'Especialidade nÃ£o informada'}
+            {assinatura?.crm || 'CRM não informado'} | {assinatura?.especialidade || 'Especialidade não informada'}
             {assinatura?.instituicao ? ` | ${assinatura.instituicao}` : ''}
           </p>
           <p style={estiloParagrafo}>
             Gerado em {assinatura?.dataHoraExtenso || dados.dataGeracao}.
           </p>
           <p style={{ ...estiloParagrafo, fontSize: '10px', color: '#666' }}>
-            Este relatÃ³rio foi gerado pela plataforma Onconexo como ferramenta computacional de suporte Ã  decisÃ£o clÃ­nica oncolÃ³gica. Os resultados apresentados sÃ£o baseados em modelos matemÃ¡ticos e nÃ£o substituem a avaliaÃ§Ã£o clÃ­nica presencial, o julgamento mÃ©dico individualizado, nem as diretrizes de prÃ¡tica clÃ­nica vigentes. O mÃ©dico signatÃ¡rio Ã© o responsÃ¡vel pelas decisÃµes terapÃªuticas tomadas com base neste documento.
+            Este relatório foi gerado pela plataforma Onconexo como ferramenta computacional de suporte à decisão clínica oncológica. Os resultados apresentados são baseados em modelos matemáticos e não substituem a avaliação clínica presencial, o julgamento médico individualizado, nem as diretrizes de prática clínica vigentes. O médico signatário é o responsável pelas decisões terapêuticas tomadas com base neste documento.
           </p>
           <p style={{ ...estiloParagrafo, fontSize: '10px', color: '#555', fontFamily: 'monospace' }}>
             Autenticidade: {assinatura?.codigoAutenticidade || 'ONC-PENDENTE'}
           </p>
         </div>
 
-        {/* RODAPÃ‰ */}
+        {/* RODAPÉ */}
         <div style={{ padding: '24px 48px', borderTop: '1px solid #d0d7e2', marginTop: '0' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ fontSize: '10px', color: '#aaa' }}>
@@ -500,7 +500,7 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
               {dados.baseConceitual}
             </div>
             <div style={{ fontSize: '10px', color: '#aaa' }}>
-              PÃ¡gina {dados.paginaAtual} de {dados.totalPaginas}
+              Página {dados.paginaAtual} de {dados.totalPaginas}
             </div>
           </div>
         </div>

@@ -1,84 +1,84 @@
-﻿/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-   VirtualPatient.tsx â€” Manequim anatÃ´mico interativo do Onconexo
-   Consumido por: EnsaioInSilico.tsx (coluna central do layout de simulaÃ§Ã£o)
+﻿/* ─────────────────────────────────────────────
+   VirtualPatient.tsx — Manequim anatômico interativo do Onconexo
+   Consumido por: EnsaioInSilico.tsx (coluna central do layout de simulação)
 
    RESPONSABILIDADES:
-   â”œâ”€â”€ Renderiza o SVG anatÃ´mico (tronco + ombros + coxas + cabeÃ§a)
-   â”œâ”€â”€ Destaca o Ã³rgÃ£o afetado automaticamente via detectarOrgao()
-   â”œâ”€â”€ Permite clicar em qualquer Ã³rgÃ£o para focar/defocar
-   â”œâ”€â”€ Recebe tratamentos por drag-and-drop (zona de soltar)
-   â””â”€â”€ Exibe lista de tratamentos aplicados na zona fixa de chips
+   ├── Renderiza o SVG anatômico (tronco + ombros + coxas + cabeça)
+   ├── Destaca o órgão afetado automaticamente via detectarOrgao()
+   ├── Permite clicar em qualquer órgão para focar/defocar
+   ├── Recebe tratamentos por drag-and-drop (zona de soltar)
+   └── Exibe lista de tratamentos aplicados na zona fixa de chips
 
    PROPS:
-   - paciente:           objeto Paciente de mockPacientes.ts â€” usado em detectarOrgao()
-                         para destacar o Ã³rgÃ£o correto ao carregar o paciente
-   - appliedTreatments:  array de SimulationTreatment â€” listados na zona de chips
-   - isDragOver:         booleano controlado pelo pai â€” ativa estilo de hover na zona de soltar
-   - message:            texto dinÃ¢mico exibido na zona de feedback
+   - paciente:           objeto Paciente de mockPacientes.ts — usado em detectarOrgao()
+                         para destacar o órgão correto ao carregar o paciente
+   - appliedTreatments:  array de SimulationTreatment — listados na zona de chips
+   - isDragOver:         booleano controlado pelo pai — ativa estilo de hover na zona de soltar
+   - message:            texto dinâmico exibido na zona de feedback
                          (ex: "Nenhum tratamento aplicado", "Pembrolizumabe aplicado")
-   - onDragOver:         forwarded ao <section> â€” ativa isDragOver no pai (EnsaioInSilico)
-   - onDragLeave:        forwarded ao <section> â€” desativa isDragOver no pai
-   - onDrop:             forwarded ao <section> â€” entrega o item solto ao pai para processar
-   - onRemove(id):       chamado pelo chip de tratamento ao clicar no X â€” remove pelo id
-   - onClear():          chamado pelo botÃ£o "Limpar simulaÃ§Ã£o" â€” remove todos os tratamentos
+   - onDragOver:         forwarded ao <section> — ativa isDragOver no pai (EnsaioInSilico)
+   - onDragLeave:        forwarded ao <section> — desativa isDragOver no pai
+   - onDrop:             forwarded ao <section> — entrega o item solto ao pai para processar
+   - onRemove(id):       chamado pelo chip de tratamento ao clicar no X — remove pelo id
+   - onClear():          chamado pelo botão "Limpar simulação" — remove todos os tratamentos
 
-   SVG ANATÃ”MICO â€” viewBox 300 Ã— 430:
-   â”œâ”€â”€ Gradientes (defs):
-   â”‚   â”œâ”€â”€ #sk          â†’ gradiente de pele linear (diagonal, luz sup-esq) â€” membros e coxas
-   â”‚   â”œâ”€â”€ #sk-r        â†’ gradiente esfÃ©rico (radial) â€” cabeÃ§a, ombros, articulaÃ§Ãµes
-   â”‚   â”œâ”€â”€ #sk-torso    â†’ gradiente radial semi-transparente â€” tronco (deixa Ã³rgÃ£os visÃ­veis)
-   â”‚   â”œâ”€â”€ #sk-neck     â†’ gradiente horizontal â€” pescoÃ§o
-   â”‚   â””â”€â”€ #spec        â†’ highlight especular branco (brilho 3-D) â€” cabeÃ§a e torso
-   â”œâ”€â”€ Filtros (defs):
-   â”‚   â”œâ”€â”€ #f-glow      â†’ blur + merge â€” aplicado ao Ã³rgÃ£o ativo (brilho ao selecionar)
-   â”‚   â”œâ”€â”€ #f-sh        â†’ drop-shadow forte â€” coxas e cabeÃ§a
-   â”‚   â””â”€â”€ #f-shl       â†’ drop-shadow leve â€” elementos secundÃ¡rios
-   â”œâ”€â”€ Clips (defs):
-   â”‚   â”œâ”€â”€ #clip-torso  â†’ recorta todos os Ã³rgÃ£os dentro do contorno do tronco
-   â”‚   â””â”€â”€ #clip-head   â†’ recorta o cÃ©rebro dentro da cabeÃ§a
-   â”œâ”€â”€ Corpo:
-   â”‚   â”œâ”€â”€ Coxas (rect rx)    â†’ iniciam em y=308 (base do tronco), 100px de altura
-   â”‚   â”œâ”€â”€ Tronco (path)      â†’ silhueta bezier ombroâ†’cinturaâ†’quadril, fill semi-transparente
-   â”‚   â”œâ”€â”€ Ã“rgÃ£os (g clipPath="clip-torso") â†’ ver Ã“RGÃƒOS abaixo
-   â”‚   â”œâ”€â”€ Outline do tronco  â†’ stroke #94a3b8 por cima dos Ã³rgÃ£os
-   â”‚   â”œâ”€â”€ Ombros (ellipse)   â†’ cx=62 / cx=238, gradiente esfÃ©rico
-   â”‚   â”œâ”€â”€ PescoÃ§o (rect rx)  â†’ x=134, y=82, gradiente horizontal
-   â”‚   â””â”€â”€ CabeÃ§a (ellipse)   â†’ cx=150, cy=46, rx=34, ry=42
-   â””â”€â”€ Ã“RGÃƒOS (dentro do clip-torso, clicÃ¡veis):
-       â”œâ”€â”€ pulmoes   â†’ 2 elipses rosa (cx=110/188, cy=168, rx=34, ry=46)
-       â”œâ”€â”€ coracao   â†’ path em forma de coraÃ§Ã£o (centro cxâ‰ˆ150, cyâ‰ˆ182â€“220)
-       â”œâ”€â”€ figado    â†’ path bezier lobo direito dominante (lado direito do tronco)
-       â”œâ”€â”€ estomago  â†’ elipse rosa (cx=114, cy=234, rx=28, ry=24)
-       â”œâ”€â”€ baco      â†’ elipse roxa pequena (cx=84, cy=224, rx=16, ry=22)
-       â”œâ”€â”€ vesicula  â†’ elipse verde pequena (cx=172, cy=256, rx=13, ry=12)
-       â”œâ”€â”€ pancreas  â†’ path alongado diagonal (yâ‰ˆ260â€“274, entre cx=106â€“202)
-       â”œâ”€â”€ rins      â†’ 2 elipses vermelhas (cx=96/200, cy=262, rx=16, ry=26)
-       â”œâ”€â”€ intestino â†’ elipse laranja + linhas de dobras (cx=150, cy=280)
-       â”œâ”€â”€ colon     â†’ formato U (rects + path curvo, yâ‰ˆ262â€“316)
-       â”œâ”€â”€ bexiga    â†’ elipse azul (cx=150, cy=305, rx=24, ry=15)
-       â”œâ”€â”€ prostata  â†’ elipse roxa pequena â€” sÃ³ renderiza se orgaoSel === 'prostata'
-       â”œâ”€â”€ mama      â†’ 2 elipses â€” sÃ³ renderiza se orgaoSel === 'mama'
-       â”œâ”€â”€ pele      â†’ 3 manchas escuras (melanoma) â€” sÃ³ renderiza se orgaoSel === 'pele'
-       â””â”€â”€ cerebro   â†’ elipse dentro de clip-head â€” sÃ³ renderiza se orgaoSel === 'cerebro'
+   SVG ANATÔMICO — viewBox 300 × 430:
+   ├── Gradientes (defs):
+   │   ├── #sk          → gradiente de pele linear (diagonal, luz sup-esq) — membros e coxas
+   │   ├── #sk-r        → gradiente esférico (radial) — cabeça, ombros, articulações
+   │   ├── #sk-torso    → gradiente radial semi-transparente — tronco (deixa órgãos visíveis)
+   │   ├── #sk-neck     → gradiente horizontal — pescoço
+   │   └── #spec        → highlight especular branco (brilho 3-D) — cabeça e torso
+   ├── Filtros (defs):
+   │   ├── #f-glow      → blur + merge — aplicado ao órgão ativo (brilho ao selecionar)
+   │   ├── #f-sh        → drop-shadow forte — coxas e cabeça
+   │   └── #f-shl       → drop-shadow leve — elementos secundários
+   ├── Clips (defs):
+   │   ├── #clip-torso  → recorta todos os órgãos dentro do contorno do tronco
+   │   └── #clip-head   → recorta o cérebro dentro da cabeça
+   ├── Corpo:
+   │   ├── Coxas (rect rx)    → iniciam em y=308 (base do tronco), 100px de altura
+   │   ├── Tronco (path)      → silhueta bezier ombro→cintura→quadril, fill semi-transparente
+   │   ├── Órgãos (g clipPath="clip-torso") → ver ÓRGÃOS abaixo
+   │   ├── Outline do tronco  → stroke #94a3b8 por cima dos órgãos
+   │   ├── Ombros (ellipse)   → cx=62 / cx=238, gradiente esférico
+   │   ├── Pescoço (rect rx)  → x=134, y=82, gradiente horizontal
+   │   └── Cabeça (ellipse)   → cx=150, cy=46, rx=34, ry=42
+   └── ÓRGÃOS (dentro do clip-torso, clicáveis):
+       ├── pulmoes   → 2 elipses rosa (cx=110/188, cy=168, rx=34, ry=46)
+       ├── coracao   → path em forma de coração (centro cx≈150, cy≈182–220)
+       ├── figado    → path bezier lobo direito dominante (lado direito do tronco)
+       ├── estomago  → elipse rosa (cx=114, cy=234, rx=28, ry=24)
+       ├── baco      → elipse roxa pequena (cx=84, cy=224, rx=16, ry=22)
+       ├── vesicula  → elipse verde pequena (cx=172, cy=256, rx=13, ry=12)
+       ├── pancreas  → path alongado diagonal (y≈260–274, entre cx=106–202)
+       ├── rins      → 2 elipses vermelhas (cx=96/200, cy=262, rx=16, ry=26)
+       ├── intestino → elipse laranja + linhas de dobras (cx=150, cy=280)
+       ├── colon     → formato U (rects + path curvo, y≈262–316)
+       ├── bexiga    → elipse azul (cx=150, cy=305, rx=24, ry=15)
+       ├── prostata  → elipse roxa pequena — só renderiza se orgaoSel === 'prostata'
+       ├── mama      → 2 elipses — só renderiza se orgaoSel === 'mama'
+       ├── pele      → 3 manchas escuras (melanoma) — só renderiza se orgaoSel === 'pele'
+       └── cerebro   → elipse dentro de clip-head — só renderiza se orgaoSel === 'cerebro'
 
-   FUNÃ‡Ã•ES INTERNAS:
-   - detectarOrgao(diag?)   â†’ mapeia texto do diagnÃ³stico para { id, nome } do Ã³rgÃ£o
-                               ex: "CPNPC" â†’ { id:'pulmoes', nome:'PulmÃµes' }
-                               retorna null se diagnÃ³stico desconhecido
-   - op(id)                 â†’ opacidade do grupo de Ã³rgÃ£o:
-                               sem seleÃ§Ã£o â†’ 0.92 (todos visÃ­veis)
-                               selecionado â†’ 1.00 | outros â†’ 0.20
-   - cls(id)                â†’ classes CSS do grupo: 'orgao-g' + 'orgao-g--ativo' se selecionado
-   - clicarOrgao(id)        â†’ toggle: clica no ativo volta ao afetado; clica em outro seleciona
-   - badge (computed)       â†’ objeto { texto, variante } para o badge acima do manequim:
-                               variante 'red' = Ã¡rea afetada pelo cÃ¢ncer
-                               variante 'blue' = Ã³rgÃ£o selecionado manualmente
+   FUNÇÕES INTERNAS:
+   - detectarOrgao(diag?)   → mapeia texto do diagnóstico para { id, nome } do órgão
+                               ex: "CPNPC" → { id:'pulmoes', nome:'Pulmões' }
+                               retorna null se diagnóstico desconhecido
+   - op(id)                 → opacidade do grupo de órgão:
+                               sem seleção → 0.92 (todos visíveis)
+                               selecionado → 1.00 | outros → 0.20
+   - cls(id)                → classes CSS do grupo: 'orgao-g' + 'orgao-g--ativo' se selecionado
+   - clicarOrgao(id)        → toggle: clica no ativo volta ao afetado; clica em outro seleciona
+   - badge (computed)       → objeto { texto, variante } para o badge acima do manequim:
+                               variante 'red' = área afetada pelo câncer
+                               variante 'blue' = órgão selecionado manualmente
 
    ESTADO:
-   - orgaoSel (useState)    â†’ id do Ã³rgÃ£o atualmente em foco (string | null)
+   - orgaoSel (useState)    → id do órgão atualmente em foco (string | null)
                                inicializado com orgaoAfetado?.id ao montar
                                sincronizado via useEffect quando paciente.id muda
-   â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+   ───────────────────────────────────────────── */
 
 import { useState, useEffect } from 'react';
 import type { DragEvent } from 'react';
@@ -103,29 +103,29 @@ type PropsPacienteVirtual = {
   onClear?: () => void;
 };
 
-/* Mapeamento diagnÃ³stico â†’ id de grupo de Ã³rgÃ£o */
+/* Mapeamento diagnóstico → id de grupo de órgão */
 function detectarOrgao(diag?: string): { id: string; nome: string } | null {
   const t = (diag ?? '').toLowerCase();
-  if (t.includes('pulmon') || t.includes('cpnpc') || t.includes('nsclc')) return { id: 'pulmoes',   nome: 'PulmÃµes'         };
+  if (t.includes('pulmon') || t.includes('cpnpc') || t.includes('nsclc')) return { id: 'pulmoes',   nome: 'Pulmões'         };
   if (t.includes('melanoma'))                                              return { id: 'pele',      nome: 'Pele (Melanoma)' };
   if (t.includes('renal')   || t.includes('rim'))                         return { id: 'rins',      nome: 'Rins'            };
-  if (t.includes('pancrea'))                                               return { id: 'pancreas',  nome: 'PÃ¢ncreas'        };
-  if (t.includes('figado')  || t.includes('hepat'))                       return { id: 'figado',    nome: 'FÃ­gado'          };
-  if (t.includes('cerebro') || t.includes('glioma') || t.includes('cerebral')) return { id: 'cerebro', nome: 'CÃ©rebro'    };
+  if (t.includes('pancrea'))                                               return { id: 'pancreas',  nome: 'Pâncreas'        };
+  if (t.includes('figado')  || t.includes('hepat'))                       return { id: 'figado',    nome: 'Fígado'          };
+  if (t.includes('cerebro') || t.includes('glioma') || t.includes('cerebral')) return { id: 'cerebro', nome: 'Cérebro'    };
   if (t.includes('mama')    || t.includes('breast'))                      return { id: 'mama',      nome: 'Mama'            };
-  if (t.includes('prostata'))                                              return { id: 'prostata',  nome: 'PrÃ³stata'        };
+  if (t.includes('prostata'))                                              return { id: 'prostata',  nome: 'Próstata'        };
   if (t.includes('bexiga')  || t.includes('vesical'))                     return { id: 'bexiga',    nome: 'Bexiga'          };
-  if (t.includes('colorretal') || t.includes('colon') || t.includes('reto')) return { id: 'colon', nome: 'CÃ³lon'           };
+  if (t.includes('colorretal') || t.includes('colon') || t.includes('reto')) return { id: 'colon', nome: 'Cólon'           };
   return null;
 }
 
-/* Nomes legÃ­veis para todos os Ã³rgÃ£os clicÃ¡veis */
+/* Nomes legíveis para todos os órgãos clicáveis */
 const NOME_ORGAO: Record<string, string> = {
-  pulmoes:  'PulmÃµes',   coracao:  'CoraÃ§Ã£o',      figado:   'FÃ­gado',
-  pancreas: 'PÃ¢ncreas',  rins:     'Rins',          bexiga:   'Bexiga',
-  colon:    'CÃ³lon',     baco:     'BaÃ§o',          prostata: 'PrÃ³stata',
-  mama:     'Mama',      cerebro:  'CÃ©rebro',       intestino:'Intestino Delgado',
-  pele:     'Melanoma',  estomago: 'EstÃ´mago',      vesicula: 'VesÃ­cula Biliar',
+  pulmoes:  'Pulmões',   coracao:  'Coração',      figado:   'Fígado',
+  pancreas: 'Pâncreas',  rins:     'Rins',          bexiga:   'Bexiga',
+  colon:    'Cólon',     baco:     'Baço',          prostata: 'Próstata',
+  mama:     'Mama',      cerebro:  'Cérebro',       intestino:'Intestino Delgado',
+  pele:     'Melanoma',  estomago: 'Estômago',      vesicula: 'Vesícula Biliar',
 };
 
 type DetalheOrgao = {
@@ -162,24 +162,24 @@ function detalheDoOrgao(
   if (!orgaoId) return null;
   if (visualOrgan && orgaoId === primaryId) {
     return {
-      titulo: `${visualOrgan.label || NOME_ORGAO[orgaoId] || 'Sitio tumoral'} - estado tumoral`,
+      titulo: `${visualOrgan.label || NOME_ORGAO[orgaoId] || 'Sítio tumoral'} - estado tumoral`,
       descricao: visualOrgan.volumeEstimated
-        ? 'Parametro estimado: faltam medidas de imagem completas para individualizacao total.'
-        : 'Parametro individualizado a partir dos dados clinicos e exames do paciente.',
+        ? 'Parâmetro estimado: faltam medidas de imagem completas para individualizacao total.'
+        : 'Parâmetro individualizado a partir dos dados clínicos e exames do paciente.',
       itens: [
         { label: 'Volume atual', valor: formatClinicalValue(visualOrgan.volumeCm3, 'cm3') },
         { label: 'Taxa r', valor: formatClinicalValue(visualOrgan.growthRateR, '/dia') },
         { label: 'IAMT', valor: formatClinicalValue(visualOrgan.iamt) },
-        { label: 'Fonte volume', valor: visualOrgan.volumeSource || 'Nao informada' },
+        { label: 'Fonte volume', valor: visualOrgan.volumeSource || 'Não informada' },
       ],
-      limiar: visualOrgan.volumeNote || 'Clique nos orgaos de vigilancia para revisar toxicidade basal.',
+      limiar: visualOrgan.volumeNote || 'Clique nos órgãos de vigilância para revisar toxicidade basal.',
     };
   }
 
   const surveillance = surveillanceById.get(orgaoId);
   if (surveillance) {
     return {
-      titulo: `${surveillance.label || NOME_ORGAO[orgaoId] || 'Orgao'} - vigilancia`,
+      titulo: `${surveillance.label || NOME_ORGAO[orgaoId] || 'Órgão'} - vigilância`,
       descricao: `Risco ${surveillance.severity || 'LOW'} calculado com exames basais e protocolo selecionado.`,
       itens: (surveillance.basis || []).map((item) => ({
         label: item.label,
@@ -190,9 +190,9 @@ function detalheDoOrgao(
   }
 
   return {
-    titulo: NOME_ORGAO[orgaoId] || 'Orgao selecionado',
-    descricao: 'Nao ha marcador especifico vinculado a este orgao no modelo atual do paciente.',
-    itens: [{ label: 'Origem', valor: 'Sem evidencia clinica vinculada' }],
+    titulo: NOME_ORGAO[orgaoId] || 'Órgão selecionado',
+    descricao: 'Não há marcador especifico vinculado a este órgão no modelo atual do paciente.',
+    itens: [{ label: 'Origem', valor: 'Sem evidência clínica vinculada' }],
   };
 }
 
@@ -212,12 +212,12 @@ export function VirtualPatient({
 }: PropsPacienteVirtual) {
   const visualOrgan = digitalTwin?.visualModel?.primaryOrgan;
   const orgaoAfetado = visualOrgan?.id
-    ? { id: visualOrgan.id, nome: visualOrgan.label || NOME_ORGAO[visualOrgan.id] || 'Sitio tumoral' }
+    ? { id: visualOrgan.id, nome: visualOrgan.label || NOME_ORGAO[visualOrgan.id] || 'Sítio tumoral' }
     : detectarOrgao(paciente?.diagnostico);
   const surveillanceOrgans = digitalTwin?.visualModel?.surveillanceOrgans ?? [];
   const surveillanceById = new Map(surveillanceOrgans.map((orgao) => [orgao.id, orgao]));
 
-  /* Ã“rgÃ£o selecionado: inicia no Ã³rgÃ£o afetado pelo cÃ¢ncer (se houver) */
+  /* Órgão selecionado: inicia no órgão afetado pelo câncer (se houver) */
   const [orgaoSel, setOrgaoSel] = useState<string | null>(orgaoAfetado?.id ?? null);
 
   /* Sincroniza quando o paciente muda */
@@ -226,12 +226,12 @@ export function VirtualPatient({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paciente?.id]);
 
-  /* Clique num Ã³rgÃ£o: seleciona ou volta ao afetado */
+  /* Clique num órgão: seleciona ou volta ao afetado */
   function clicarOrgao(id: string) {
     setOrgaoSel(prev => (prev === id ? (orgaoAfetado?.id ?? null) : id));
   }
 
-  /* Opacidade de cada grupo de Ã³rgÃ£o */
+  /* Opacidade de cada grupo de órgão */
   function op(id: string): number {
     const isPrimary = id === orgaoAfetado?.id;
     const surveillance = surveillanceById.get(id);
@@ -249,27 +249,27 @@ export function VirtualPatient({
     return 0.14;
   }
 
-  /* Classes CSS para o grupo de Ã³rgÃ£o */
+  /* Classes CSS para o grupo de órgão */
   function cls(id: string): string {
-    return `orgao-g${orgaoSel === id ? ' orgao-g--ativo' : ''}${surveillanceById.has(id) ? ' orgao-g--vigilancia' : ''}`;
+    return `orgao-g${orgaoSel === id ? ' órgão-g--ativo' : ''}${surveillanceById.has(id) ? ' órgão-g--vigilância' : ''}`;
   }
 
   const detalheOrgao = detalheDoOrgao(orgaoSel, orgaoAfetado?.id, visualOrgan, surveillanceById);
 
-  /* Badge dinÃ¢mico acima do boneco */
+  /* Badge dinâmico acima do boneco */
   const badge = orgaoSel
     ? orgaoSel === orgaoAfetado?.id
-      ? { texto: `${orgaoAfetado.nome} Â· Ãrea afetada`, variante: 'red' as const }
-      : { texto: `${NOME_ORGAO[orgaoSel] ?? orgaoSel} Â· Ã“rgÃ£o selecionado`, variante: 'blue' as const }
+      ? { texto: `${orgaoAfetado.nome} · Área afetada`, variante: 'red' as const }
+      : { texto: `${NOME_ORGAO[orgaoSel] ?? orgaoSel} · Órgão selecionado`, variante: 'blue' as const }
     : orgaoAfetado
-      ? { texto: `${orgaoAfetado.nome} Â· Ãrea afetada`, variante: 'red' as const }
+      ? { texto: `${orgaoAfetado.nome} · Área afetada`, variante: 'red' as const }
       : null;
 
   return (
     <section className="paciente-virtual">
       {/* Container principal com 3 zonas fixas */}
       <div className="boneco-virtual">
-        {/* ZONA A: Ãrea dos chips */}
+        {/* ZONA A: Área dos chips */}
         <div className="boneco-virtual__chips-area">
           <div className="boneco-virtual__chips-container">
             {appliedTreatments.length > 0 ? (
@@ -304,7 +304,7 @@ export function VirtualPatient({
         >
           <div className="boneco-virtual__modelo-wrapper">
             <div className="modelo-paciente">
-              {/* Badge do Ã³rgÃ£o selecionado / afetado */}
+              {/* Badge do órgão selecionado / afetado */}
               {badge && (
                 <div className={`modelo-paciente__badge modelo-paciente__badge--${badge.variante}`}>
                   <span className="modelo-paciente__badge-ponto" />
@@ -317,7 +317,7 @@ export function VirtualPatient({
                 viewBox="0 0 300 430"
                 fill="none"
                 xmlns="http://www.w3.org/2000/svg"
-                aria-label="Modelo anatÃ´mico 3D interativo do paciente"
+                aria-label="Modelo anatômico 3D interativo do paciente"
               >
                 <defs>
                   <linearGradient id="sk" x1="0" y1="0" x2="1" y2="1">
@@ -410,7 +410,7 @@ export function VirtualPatient({
                       fill={orgaoSel === 'pulmoes' ? '#ef4444' : '#fda4af'} />
                     <ellipse cx="110" cy="168" rx="34" ry="46"
                       fill="none" stroke={orgaoSel === 'pulmoes' ? '#b91c1c' : '#fb7185'} strokeWidth="1.5" />
-                    <title>PulmÃ£o esquerdo</title>
+                    <title>Pulmão esquerdo</title>
                   </g>
 
                   <g data-organ="pulmoes" className={cls('pulmoes')}
@@ -422,7 +422,7 @@ export function VirtualPatient({
                       fill={orgaoSel === 'pulmoes' ? '#ef4444' : '#fda4af'} />
                     <ellipse cx="188" cy="168" rx="34" ry="46"
                       fill="none" stroke={orgaoSel === 'pulmoes' ? '#b91c1c' : '#fb7185'} strokeWidth="1.5" />
-                    <title>PulmÃ£o direito</title>
+                    <title>Pulmão direito</title>
                   </g>
 
                   <g data-organ="coracao" className={`${cls('coracao')} orgao-coracao`}
@@ -446,7 +446,7 @@ export function VirtualPatient({
                          C 186 184, 184 172, 174 167
                          C 164 162, 150 171, 150 182 Z"
                       fill="none" stroke={orgaoSel === 'coracao' ? '#991b1b' : '#ef4444'} strokeWidth="1.5" />
-                    <title>CoraÃ§Ã£o</title>
+                    <title>Coração</title>
                   </g>
 
                   <path d="M 78 200 Q 150 214, 222 200"
@@ -469,7 +469,7 @@ export function VirtualPatient({
                          C 180 262, 160 256, 148 246
                          C 140 238, 138 228, 148 218 Z"
                       fill="none" stroke={orgaoSel === 'figado' ? '#92400e' : '#ca8a04'} strokeWidth="1.5" />
-                    <title>FÃ­gado</title>
+                    <title>Fígado</title>
                   </g>
 
                   <g data-organ="estomago" className={cls('estomago')}
@@ -481,7 +481,7 @@ export function VirtualPatient({
                       fill={orgaoSel === 'estomago' ? '#ec4899' : '#f9a8d4'} />
                     <ellipse cx="124" cy="234" rx="22" ry="20"
                       fill="none" stroke={orgaoSel === 'estomago' ? '#be185d' : '#f472b6'} strokeWidth="1.5" />
-                    <title>EstÃ´mago</title>
+                    <title>Estômago</title>
                   </g>
 
                   <g data-organ="baco" className={cls('baco')}
@@ -493,7 +493,7 @@ export function VirtualPatient({
                       fill={orgaoSel === 'baco' ? '#7c3aed' : '#a78bfa'} />
                     <ellipse cx="108" cy="224" rx="10" ry="18"
                       fill="none" stroke={orgaoSel === 'baco' ? '#6d28d9' : '#8b5cf6'} strokeWidth="1.5" />
-                    <title>BaÃ§o</title>
+                    <title>Baço</title>
                   </g>
 
                   <g data-organ="vesicula" className={cls('vesicula')}
@@ -505,7 +505,7 @@ export function VirtualPatient({
                       fill={orgaoSel === 'vesicula' ? '#65a30d' : '#a3e635'} />
                     <ellipse cx="172" cy="256" rx="13" ry="12"
                       fill="none" stroke={orgaoSel === 'vesicula' ? '#4d7c0f' : '#84cc16'} strokeWidth="1.5" />
-                    <title>VesÃ­cula biliar</title>
+                    <title>Vesícula biliar</title>
                   </g>
 
                   <g data-organ="pancreas" className={cls('pancreas')}
@@ -525,7 +525,7 @@ export function VirtualPatient({
                          C 193 274, 178 274, 150 270
                          C 116 266, 104 270, 106 260 Z"
                       fill="none" stroke={orgaoSel === 'pancreas' ? '#d97706' : '#fbbf24'} strokeWidth="1.5" />
-                    <title>PÃ¢ncreas</title>
+                    <title>Pâncreas</title>
                   </g>
 
                   <g data-organ="rins" className={cls('rins')}
@@ -584,7 +584,7 @@ export function VirtualPatient({
                     <path d="M 104 301 Q 150 308, 196 301"
                       stroke={orgaoSel === 'colon' ? '#d97706' : '#fbbf24'}
                       strokeWidth="12" strokeLinecap="round" />
-                    <title>Intestino grosso (cÃ³lon)</title>
+                    <title>Intestino grosso (cólon)</title>
                   </g>
 
                   <g data-organ="bexiga" className={cls('bexiga')}
@@ -606,7 +606,7 @@ export function VirtualPatient({
                     >
                       <ellipse cx="150" cy="302" rx="11" ry="8"
                         fill="#8b5cf6" />
-                      <title>PrÃ³stata</title>
+                      <title>Próstata</title>
                     </g>
                   )}
 
@@ -672,7 +672,7 @@ export function VirtualPatient({
                     clipPath="url(#clip-head)"
                   >
                     <ellipse cx="150" cy="36" rx="28" ry="26" fill="#f43f5e" />
-                    <title>CÃ©rebro</title>
+                    <title>Cérebro</title>
                   </g>
                 )}
 
@@ -696,7 +696,7 @@ export function VirtualPatient({
               </svg>
 
               <p className="modelo-paciente__dica">
-                Clique em um Ã³rgÃ£o para explorar
+                Clique em um órgão para explorar
               </p>
               {detalheOrgao ? (
                 <div className="modelo-paciente__detalhe-orgao" aria-live="polite">
@@ -723,7 +723,7 @@ export function VirtualPatient({
             </p>
             {message ? (
               <p className="paciente-virtual__mensagem-simulacao" aria-live="polite">
-                {pending ? `${appliedTreatments.length} tratamento(s) prontos para simulacao` : message}
+                {pending ? `${appliedTreatments.length} tratamento(s) prontos para simulação` : message}
               </p>
             ) : null}
           </div>

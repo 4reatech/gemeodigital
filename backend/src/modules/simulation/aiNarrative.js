@@ -1,16 +1,16 @@
 import logger from "../../config/logger.js";
 import { env } from "../../config/env.js";
 
-const CURRENT_SYSTEM_PROMPT = `Voce e um oncologista clinico analisando um relatorio de simulacao computacional de tumor.
-Responda em portugues. Seja direto e clinico. Maximo 180 palavras.
+const CURRENT_SYSTEM_PROMPT = `Você e um oncologista clínico analisando um relatório de simulação computacional de tumor.
+Responda em português. Seja direto e clínico. Máximo 180 palavras.
 
 Gere exatamente 4 paragrafos curtos com os titulos:
 [ESTADO ATUAL] O que os dados revelam sobre o paciente agora.
 [IMPACTO DO TRATAMENTO] O que o modelo projeta com o tratamento aplicado vs sem tratamento.
-[ATENCAO CLINICA] Qual o maior risco ou alerta que o medico deve monitorar.
-[PROXIMO PASSO] O exame ou avaliacao mais importante nas proximas semanas.
+[ATENCAO CLINICA] Qual o maior risco ou alerta que o médico deve monitorar.
+[PROXIMO PASSO] O exame ou avaliação mais importante nas próximas semanas.
 
-Use os numeros calculados. Nao invente dados. Linguagem de nota medica, nao de IA.`;
+Use os números calculados. Não invente dados. Linguagem de nota médica, não de IA.`;
 
 const TREATMENT_SYSTEM_PROMPT = CURRENT_SYSTEM_PROMPT;
 
@@ -66,11 +66,11 @@ function fallbackNarrative(payload, withTreatment) {
   if (metrics.iamt?.value != null) trends.push(`IAMT ${Number(metrics.iamt.value).toFixed(2)}`);
   if (parameters.r?.value != null) trends.push(`r ${Number(parameters.r.value).toFixed(4)}/dia`);
   const base = trends.length
-    ? `Os calculos disponiveis mostram ${trends.join(", ")}.`
-    : "Os dados calculados ainda sao insuficientes para uma interpretacao ampla.";
+    ? `Os calculos disponíveis mostram ${trends.join(", ")}.`
+    : "Os dados calculados ainda sao insuficientes para uma interpretação ampla.";
   if (withTreatment && payload?.treatmentProjection?.selected?.length) {
     const names = payload.treatmentProjection.selected.map((item) => item.name).join(", ");
-    return `${base} A simulacao com ${names} sugere revisar a curva tumoral projetada e toxicidades calculadas antes da decisao clinica. O proximo exame deve priorizar confirmar volume tumoral, hemograma, funcao hepatica e renal conforme o protocolo aplicado.`;
+    return `${base} A simulação com ${names} sugere revisar a curva tumoral projetada e toxicidades calculadas antes da decisão clínica. O próximo exame deve priorizar confirmar volume tumoral, hemograma, função hepática e renal conforme o protocolo aplicado.`;
   }
-  return `${base} A leitura deve ser usada como apoio a decisao. O proximo exame deve priorizar os parametros ainda estimados e confirmar tendencia por imagem, hemograma e marcadores metabolicos.`;
+  return `${base} A leitura deve ser usada como apoio a decisão. O próximo exame deve priorizar os parâmetros ainda estimados e confirmar tendência por imagem, hemograma e marcadores metabólicos.`;
 }

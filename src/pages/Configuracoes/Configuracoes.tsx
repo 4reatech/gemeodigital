@@ -118,7 +118,7 @@ export function Configuracoes() {
         <header className="pagina__cabecalho">
           <div>
             <p className="pagina__rotulo-superior">Preferencias</p>
-            <h1 className="pagina__titulo">Configuracoes</h1>
+            <h1 className="pagina__titulo">Configurações</h1>
             <p className="pagina__descricao">
               Dados do profissional logado, notificacoes e aparencia da interface.
             </p>
@@ -129,7 +129,7 @@ export function Configuracoes() {
 
         <Card title="Aparencia e acessibilidade">
           <p className="opaco" style={{ marginBottom: 12 }}>
-            O tema e aplicado em tempo real em toda a plataforma e permanece apos recarregar a pagina.
+            O tema e aplicado em tempo real em toda a plataforma e permanece após recarregar a página.
           </p>
           <div className="grupo-tema-visual" role="group" aria-label="Selecao de tema visual">
             {temaOpcoes.map((opcao) => (
@@ -153,10 +153,10 @@ export function Configuracoes() {
             <Input label="Hospital atual" value={rascunho.hospital} onChange={(event) => setRascunho((a) => ({ ...a, hospital: event.target.value }))} />
             <Input label="Especialidade" value={rascunho.especialidade} onChange={(event) => setRascunho((a) => ({ ...a, especialidade: event.target.value }))} />
             <Input label="E-mail profissional" type="email" value={rascunho.email} onChange={(event) => setRascunho((a) => ({ ...a, email: event.target.value }))} autoComplete="email" />
-            <Select label="Criticidade padrao de alertas" value={rascunho.criticidadePadrao} onChange={(event) => setRascunho((a) => ({ ...a, criticidadePadrao: event.target.value }))}>
-              <option value="72h">Acao em ate 72 horas</option>
-              <option value="24h">Acao em ate 24 horas</option>
-              <option value="imediata">Acao imediata</option>
+            <Select label="Criticidade padrão de alertas" value={rascunho.criticidadePadrao} onChange={(event) => setRascunho((a) => ({ ...a, criticidadePadrao: event.target.value }))}>
+              <option value="72h">Ação em até 72 horas</option>
+              <option value="24h">Ação em até 24 horas</option>
+              <option value="imediata">Ação imediata</option>
             </Select>
           </div>
 
@@ -164,8 +164,8 @@ export function Configuracoes() {
           <div className="lista-interruptores">
             <CampoInterruptor id="notif-alertas-criticos" label="Alertas criticos" checked={rascunho.notificacoes.alertasCriticos} onChange={(valor) => atualizarNotificacao('alertasCriticos', valor)} />
             <CampoInterruptor id="notif-consultas" label="Novas consultas" checked={rascunho.notificacoes.novasConsultas} onChange={(valor) => atualizarNotificacao('novasConsultas', valor)} />
-            <CampoInterruptor id="notif-exames" label="Atualizacao de exames" checked={rascunho.notificacoes.atualizacaoExames} onChange={(valor) => atualizarNotificacao('atualizacaoExames', valor)} />
-            <CampoInterruptor id="notif-relatorios" label="Atualizacao de relatorios" checked={rascunho.notificacoes.atualizacaoRelatorios} onChange={(valor) => atualizarNotificacao('atualizacaoRelatorios', valor)} />
+            <CampoInterruptor id="notif-exames" label="Atualização de exames" checked={rascunho.notificacoes.atualizacaoExames} onChange={(valor) => atualizarNotificacao('atualizacaoExames', valor)} />
+            <CampoInterruptor id="notif-relatorios" label="Atualização de relatórios" checked={rascunho.notificacoes.atualizacaoRelatorios} onChange={(valor) => atualizarNotificacao('atualizacaoRelatorios', valor)} />
             <CampoInterruptor id="notif-sim" label="Simulacoes concluidas" checked={rascunho.notificacoes.simulacoesConcluidas} onChange={(valor) => atualizarNotificacao('simulacoesConcluidas', valor)} />
           </div>
 

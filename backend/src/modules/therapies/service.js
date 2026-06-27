@@ -26,7 +26,7 @@ export async function addPatientTherapy(doctorId, patientId, input) {
 export async function addTherapyCycle(doctorId, patientId, therapyId, input) {
   await assertPatient(doctorId, patientId);
   const therapy = await db("patient_therapies").where({ id: therapyId, patient_id: patientId }).first();
-  if (!therapy) throw new ApiError(404, "THERAPY_NOT_FOUND", "Terapia nao encontrada");
+  if (!therapy) throw new ApiError(404, "THERAPY_NOT_FOUND", "Terapia não encontrada");
   const [row] = await db("therapy_cycles").insert({ ...input, metadata: JSON.stringify(input.metadata || {}), patient_therapy_id: therapyId }).returning("*");
   return row;
 }
@@ -67,6 +67,6 @@ function maxToxicity(profile) {
 
 async function assertPatient(doctorId, patientId) {
   const patient = await db("patients").where({ id: patientId, doctor_id: doctorId }).first();
-  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente nao encontrado");
+  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente não encontrado");
   return patient;
 }

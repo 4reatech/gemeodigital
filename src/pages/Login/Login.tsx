@@ -22,7 +22,7 @@ export function Login() {
       await loginWithPassword(email, senha);
       navigate('/dashboard');
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Nao foi possivel entrar.');
+      setErro(error instanceof Error ? error.message : 'Não foi possível entrar.');
     } finally {
       setCarregando(false);
     }
@@ -36,7 +36,7 @@ export function Login() {
       await loginWithHospitalSso();
       navigate('/dashboard');
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Nao foi possivel entrar com SSO.');
+      setErro(error instanceof Error ? error.message : 'Não foi possível entrar com SSO.');
     } finally {
       setCarregando(false);
     }
@@ -61,7 +61,7 @@ export function Login() {
           <Input
             label="Senha"
             type="password"
-            placeholder="Minimo 8 caracteres"
+            placeholder="Mínimo 8 caracteres"
             minLength={8}
             value={senha}
             onChange={(event) => setSenha(event.target.value)}

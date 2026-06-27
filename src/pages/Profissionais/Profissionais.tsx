@@ -39,33 +39,33 @@ type Visao = 'pacientes' | 'diretorio';
 const papelRotulo: Record<PapelAssistencial, string> = {
   proprietario: 'Proprietario do prontuario',
   oncologista_responsavel: 'Oncologista responsavel',
-  medico_assistente: 'Medico assistente',
+  medico_assistente: 'Médico assistente',
   radiologista: 'Radiologista',
   patologista: 'Patologista',
-  enfermagem_referencia: 'Enfermagem de referencia',
+  enfermagem_referencia: 'Enfermagem de referência',
   farmaceutico: 'Farmaceutico',
-  apoio_clinico: 'Apoio clinico',
+  apoio_clinico: 'Apoio clínico',
 };
 
 const tipoRotulo: Record<TipoProfissional, string> = {
-  medico: 'Medico',
+  medico: 'Médico',
   enfermagem: 'Enfermagem',
-  farmacia: 'Farmacia',
+  farmacia: 'Farmácia',
   psicologia: 'Psicologia',
-  nutricao: 'Nutricao',
+  nutricao: 'Nutrição',
   fisioterapia: 'Fisioterapia',
   outro: 'Outro',
 };
 
 const eventoRotulo: Record<string, string> = {
   member_linked: 'Profissional vinculado',
-  member_updated: 'Vinculo atualizado',
+  member_updated: 'Vínculo atualizado',
   member_unlinked: 'Profissional desvinculado',
-  coordination_updated: 'Coordenacao operacional atualizada',
-  handoff_created: 'Passagem de plantao registrada',
-  task_created: 'Pendencia criada',
-  task_updated: 'Pendencia atualizada',
-  task_cancelled: 'Pendencia cancelada',
+  coordination_updated: 'Coordenação operacional atualizada',
+  handoff_created: 'Passagem de plantão registrada',
+  task_created: 'Pendência criada',
+  task_updated: 'Pendência atualizada',
+  task_cancelled: 'Pendência cancelada',
 };
 
 const profissionalVazio = {
@@ -139,9 +139,9 @@ function paraIso(valor: string) {
 }
 
 function dataLegivel(valor?: string | null) {
-  if (!valor) return 'Nao agendada';
+  if (!valor) return 'Não agendada';
   const data = new Date(valor);
-  return Number.isNaN(data.getTime()) ? 'Nao agendada' : data.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  return Number.isNaN(data.getTime()) ? 'Não agendada' : data.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 }
 
 function formCoordenacaoDe(coordenacao?: CoordenacaoAssistencial | null) {
@@ -154,7 +154,7 @@ function formCoordenacaoDe(coordenacao?: CoordenacaoAssistencial | null) {
 }
 
 function mensagemErro(error: unknown) {
-  return error instanceof Error ? error.message : 'Nao foi possivel concluir a operacao.';
+  return error instanceof Error ? error.message : 'Não foi possível concluir a operação.';
 }
 
 export function Profissionais() {
@@ -311,7 +311,7 @@ export function Profissionais() {
   function confirmarDesvinculo() {
     if (!equipeGerenciada || !membroDesvinculado) return;
     if (motivoDesvinculo.trim().length < 3) {
-      setErro('Informe o motivo do encerramento do vinculo.');
+      setErro('Informe o motivo do encerramento do vínculo.');
       return;
     }
     void executar(
@@ -319,7 +319,7 @@ export function Profissionais() {
         reason: motivoDesvinculo.trim(),
         replacement_member_id: substitutoId || undefined,
       }),
-      'Vinculo encerrado e registrado no historico.',
+      'Vínculo encerrado e registrado no histórico.',
       () => setMembroDesvinculado(null),
     );
   }
@@ -338,7 +338,7 @@ export function Profissionais() {
         equipe.patient.id === equipeGerenciada.patient.id ? { ...equipe, coordination } : equipe
       )));
       setFormCoordenacao(formCoordenacaoDe(coordination));
-      setFeedback('Coordenacao operacional do caso atualizada.');
+      setFeedback('Coordenação operacional do caso atualizada.');
       window.setTimeout(() => setFeedback(''), 5000);
       void carregar();
     } catch (error) {
@@ -352,7 +352,7 @@ export function Profissionais() {
     if (!equipeGerenciada) return;
     const note = novaPassagem.trim();
     if (note.length < 3) {
-      setErro('Escreva a passagem de plantao antes de registrar.');
+      setErro('Escreva a passagem de plantão antes de registrar.');
       return;
     }
     setSalvando(true);
@@ -365,7 +365,7 @@ export function Profissionais() {
           : equipe
       )));
       setNovaPassagem('');
-      setFeedback('Passagem de plantao registrada.');
+      setFeedback('Passagem de plantão registrada.');
       window.setTimeout(() => setFeedback(''), 5000);
       void carregar();
     } catch (error) {
@@ -377,7 +377,7 @@ export function Profissionais() {
 
   function adicionarTarefa() {
     if (!equipeGerenciada || formTarefa.title.trim().length < 2) {
-      setErro('Descreva a pendencia da equipe.');
+      setErro('Descreva a pendência da equipe.');
       return;
     }
     void executar(
@@ -387,19 +387,19 @@ export function Profissionais() {
         due_at: paraIso(formTarefa.due_at),
         priority: formTarefa.priority,
       }),
-      'Pendencia adicionada ao caso.',
+      'Pendência adicionada ao caso.',
       () => setFormTarefa(tarefaVazia),
     );
   }
 
   function alterarStatusTarefa(taskId: string, status: 'aberta' | 'concluida') {
     if (!equipeGerenciada) return;
-    void executar(() => updateCareTask(equipeGerenciada.patient.id, taskId, { status }), status === 'concluida' ? 'Pendencia concluida.' : 'Pendencia reaberta.');
+    void executar(() => updateCareTask(equipeGerenciada.patient.id, taskId, { status }), status === 'concluida' ? 'Pendência concluída.' : 'Pendência reaberta.');
   }
 
   function cancelarTarefa(taskId: string) {
     if (!equipeGerenciada) return;
-    void executar(() => deleteCareTask(equipeGerenciada.patient.id, taskId), 'Pendencia cancelada e mantida no historico.');
+    void executar(() => deleteCareTask(equipeGerenciada.patient.id, taskId), 'Pendência cancelada e mantida no histórico.');
   }
 
   async function abrirAuditoria(equipe: EquipeAssistencial) {
@@ -434,7 +434,7 @@ export function Profissionais() {
         <div className="profissionais-indicadores">
           <div><strong>{equipes.length}</strong><span>pacientes com equipe</span></div>
           <div><strong>{profissionais.length}</strong><span>profissionais no diretorio</span></div>
-          <div><strong>{equipes.reduce((total, equipe) => total + equipe.tasks.filter((tarefa) => tarefa.status === 'aberta').length, 0)}</strong><span>pendencias abertas</span></div>
+          <div><strong>{equipes.reduce((total, equipe) => total + equipe.tasks.filter((tarefa) => tarefa.status === 'aberta').length, 0)}</strong><span>pendências abertas</span></div>
           <div><strong>{equipes.filter((equipe) => equipe.coordination?.priority === 'urgente').length}</strong><span>casos urgentes</span></div>
         </div>
 
@@ -449,7 +449,7 @@ export function Profissionais() {
               const tarefasAbertas = equipe.tasks.filter((tarefa) => tarefa.status === 'aberta');
               const lacunas = [
                 !coordenador ? 'sem coordenador definido' : '',
-                !equipe.members.some((membro) => membro.care_role === 'enfermagem_referencia') ? 'sem enfermagem de referencia' : '',
+                !equipe.members.some((membro) => membro.care_role === 'enfermagem_referencia') ? 'sem enfermagem de referência' : '',
                 equipe.members.filter((membro) => membro.receives_alerts).length < 2 ? 'sem cobertura secundaria de alertas' : '',
               ].filter(Boolean);
               return (
@@ -457,14 +457,14 @@ export function Profissionais() {
                   key={equipe.patient.id}
                   className="equipe-paciente"
                   title={equipe.patient.name}
-                  subtitle={`${equipe.patient.tumor_type} | ${equipe.patient.treatment_line || 'Linha nao informada'} | ECOG ${equipe.patient.ecog}`}
-                  actions={<><Button type="button" variant="fantasma" onClick={() => void abrirAuditoria(equipe)}>Historico</Button><Button type="button" onClick={() => abrirGestao(equipe)}>Gerenciar equipe</Button></>}
+                  subtitle={`${equipe.patient.tumor_type} | ${equipe.patient.treatment_line || 'Linha não informada'} | ECOG ${equipe.patient.ecog}`}
+                  actions={<><Button type="button" variant="fantasma" onClick={() => void abrirAuditoria(equipe)}>Histórico</Button><Button type="button" onClick={() => abrirGestao(equipe)}>Gerenciar equipe</Button></>}
                 >
                   <div className="logistica-resumo">
                     <div><span>Prioridade</span><strong className={`prioridade-equipe prioridade-equipe--${equipe.coordination?.priority || 'rotina'}`}>{equipe.coordination?.priority || 'rotina'}</strong></div>
-                    <div><span>Coordenador operacional</span><strong>{coordenador?.professional_name || 'Nao definido'}</strong></div>
-                    <div><span>Reuniao multiprofissional</span><strong>{dataLegivel(equipe.coordination?.next_case_review_at)}</strong></div>
-                    <div><span>Pendencias abertas</span><strong>{tarefasAbertas.length}</strong></div>
+                    <div><span>Coordenador operacional</span><strong>{coordenador?.professional_name || 'Não definido'}</strong></div>
+                    <div><span>Reunião multiprofissional</span><strong>{dataLegivel(equipe.coordination?.next_case_review_at)}</strong></div>
+                    <div><span>Pendências abertas</span><strong>{tarefasAbertas.length}</strong></div>
                   </div>
                   <div className="equipe-paciente__membros">
                     {equipe.members.slice(0, 5).map((membro) => (
@@ -476,7 +476,7 @@ export function Profissionais() {
                     {equipe.members.length > 5 ? <p className="opaco">+ {equipe.members.length - 5} profissionais na equipe</p> : null}
                   </div>
                   {lacunas.length ? <p className="lacunas-equipe"><strong>Lacunas de cobertura:</strong> {lacunas.join('; ')}.</p> : null}
-                  {equipe.handoffs?.[0] ? <p className="passagem-equipe"><strong>Ultima passagem de plantao:</strong> {equipe.handoffs[0].note}</p> : null}
+                  {equipe.handoffs?.[0] ? <p className="passagem-equipe"><strong>Última passagem de plantão:</strong> {equipe.handoffs[0].note}</p> : null}
                 </Card>
               );
             })}
@@ -497,17 +497,17 @@ export function Profissionais() {
                 >
                   <div className="profissional-detalhes">
                     <StatusBadge status={profissional.status} />
-                    <p>{profissional.crm || 'Registro nao informado'} | {profissional.institution || 'Instituicao nao informada'}</p>
+                    <p>{profissional.crm || 'Registro não informado'} | {profissional.institution || 'Instituição não informada'}</p>
                     <p>{profissional.email} {profissional.phone ? `| ${profissional.phone}` : ''}</p>
                     <p><strong>{Number(profissional.active_patient_count || 0)}</strong> pacientes ativos</p>
-                    <p><strong>Disponibilidade:</strong> {profissional.availability || 'Nao informada'}</p>
+                    <p><strong>Disponibilidade:</strong> {profissional.availability || 'Não informada'}</p>
                   </div>
                   <div className="profissional-vinculos">
                     <strong>Pacientes acompanhados</strong>
                     {equipesVinculadas.map((equipe) => (
                       <div key={equipe.patient.id}>
                         <span>{equipe.patient.name}</span>
-                        <Button type="button" variant="fantasma" onClick={() => abrirGestao(equipe)}>Gerenciar vinculo</Button>
+                        <Button type="button" variant="fantasma" onClick={() => abrirGestao(equipe)}>Gerenciar vínculo</Button>
                       </div>
                     ))}
                     {!equipesVinculadas.length ? <small>Nenhum paciente vinculado.</small> : null}
@@ -539,9 +539,9 @@ export function Profissionais() {
             onChange={(event) => atualizarCampoProfissional('crm', formatarCrm(event.target.value))}
             maxLength={CRM_MAX_LENGTH}
             placeholder="CRM-PE 123456"
-            title="Digite UF e numero. O sistema formata automaticamente, como CRM-PE 123456."
+            title="Digite UF e número. O sistema formata automaticamente, como CRM-PE 123456."
           />
-          <Input label="Instituicao" value={formProfissional.institution} onChange={(event) => setFormProfissional((atual) => ({ ...atual, institution: event.target.value }))} />
+          <Input label="Instituição" value={formProfissional.institution} onChange={(event) => setFormProfissional((atual) => ({ ...atual, institution: event.target.value }))} />
           <Input
             label="Telefone"
             value={formProfissional.phone}
@@ -550,7 +550,7 @@ export function Profissionais() {
             inputMode="tel"
             placeholder="(81) 99999-9999"
           />
-          <Input label="Disponibilidade / cobertura" value={formProfissional.availability} onChange={(event) => setFormProfissional((atual) => ({ ...atual, availability: event.target.value }))} placeholder="Ex.: seg-sex 8h-18h; plantao alternado" />
+          <Input label="Disponibilidade / cobertura" value={formProfissional.availability} onChange={(event) => setFormProfissional((atual) => ({ ...atual, availability: event.target.value }))} placeholder="Ex.: seg-sex 8h-18h; plantão alternado" />
           <Select label="Status" value={formProfissional.status} onChange={(event) => setFormProfissional((atual) => ({ ...atual, status: event.target.value as StatusProfissional }))}>
             <option value="ativo">Ativo</option><option value="convidado">Convidado</option><option value="inativo">Inativo</option>
           </Select>
@@ -561,7 +561,7 @@ export function Profissionais() {
         open={Boolean(equipeGerenciada)}
         onClose={() => setPacienteGerenciadoId(null)}
         title={equipeGerenciada ? `Equipe assistencial - ${equipeGerenciada.patient.name}` : 'Equipe assistencial'}
-        description="Responsabilidades, acesso, continuidade do cuidado e pendencias deste paciente."
+        description="Responsabilidades, acesso, continuidade do cuidado e pendências deste paciente."
         footer={<Button type="button" onClick={() => setPacienteGerenciadoId(null)}>Concluir</Button>}
       >
         {equipeGerenciada ? (
@@ -580,8 +580,8 @@ export function Profissionais() {
                       <Select label="Papel no caso" disabled={protegido || salvando} value={membro.care_role} onChange={(event) => alterarMembro(membro, { care_role: event.target.value as PapelAssistencial })}>
                         {Object.entries(papelRotulo).filter(([papel]) => papel !== 'proprietario' || protegido).map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
                       </Select>
-                      <Select label="Nivel de acesso" disabled={protegido || salvando} value={membro.access_level} onChange={(event) => alterarMembro(membro, { access_level: event.target.value as NivelAcessoEquipe })}>
-                        <option value="leitura">Somente leitura</option><option value="clinico">Clinico</option><option value="completo">Completo</option>
+                      <Select label="Nível de acesso" disabled={protegido || salvando} value={membro.access_level} onChange={(event) => alterarMembro(membro, { access_level: event.target.value as NivelAcessoEquipe })}>
+                        <option value="leitura">Somente leitura</option><option value="clinico">Clínico</option><option value="completo">Completo</option>
                       </Select>
                       <label className="controle-alertas"><input type="checkbox" disabled={protegido || salvando} checked={membro.receives_alerts} onChange={(event) => alterarMembro(membro, { receives_alerts: event.target.checked })} /><span>Recebe alertas</span></label>
                       <Button type="button" variant="perigo" disabled={protegido || salvando} onClick={() => solicitarDesvinculo(membro)}>{protegido ? 'Proprietario protegido' : 'Desvincular'}</Button>
@@ -597,42 +597,42 @@ export function Profissionais() {
                 <Select label="Papel no caso" value={formVinculo.care_role} onChange={(event) => setFormVinculo((atual) => ({ ...atual, care_role: event.target.value as PapelAssistencial }))}>
                   {Object.entries(papelRotulo).filter(([papel]) => papel !== 'proprietario').map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
                 </Select>
-                <Select label="Nivel de acesso" value={formVinculo.access_level} onChange={(event) => setFormVinculo((atual) => ({ ...atual, access_level: event.target.value as NivelAcessoEquipe }))}>
-                  <option value="leitura">Somente leitura</option><option value="clinico">Clinico</option><option value="completo">Completo</option>
+                <Select label="Nível de acesso" value={formVinculo.access_level} onChange={(event) => setFormVinculo((atual) => ({ ...atual, access_level: event.target.value as NivelAcessoEquipe }))}>
+                  <option value="leitura">Somente leitura</option><option value="clinico">Clínico</option><option value="completo">Completo</option>
                 </Select>
                 <Button type="button" disabled={salvando || !profissionaisDisponiveis.length} onClick={adicionarMembro}>Adicionar a equipe</Button>
               </div>
             </section>
 
             <section>
-              <h3>Coordenacao operacional e continuidade</h3>
+              <h3>Coordenação operacional e continuidade</h3>
               <div className="grade-formulario">
                 <Select label="Coordenador operacional do caso" value={formCoordenacao.coordinator_member_id} onChange={(event) => setFormCoordenacao((atual) => ({ ...atual, coordinator_member_id: event.target.value }))}>
-                  <option value="">Nao definido</option>{equipeGerenciada.members.map((membro) => <option key={membro.id} value={membro.id}>{membro.professional_name}</option>)}
+                  <option value="">Não definido</option>{equipeGerenciada.members.map((membro) => <option key={membro.id} value={membro.id}>{membro.professional_name}</option>)}
                 </Select>
                 <Select label="Prioridade do fluxo assistencial" value={formCoordenacao.priority} onChange={(event) => setFormCoordenacao((atual) => ({ ...atual, priority: event.target.value as PrioridadeOperacional }))}>
                   <option value="rotina">Rotina</option><option value="prioritaria">Prioritaria</option><option value="urgente">Urgente</option>
                 </Select>
-                <Input label="Proxima reuniao multiprofissional" type="datetime-local" value={formCoordenacao.next_case_review_at} onChange={(event) => setFormCoordenacao((atual) => ({ ...atual, next_case_review_at: event.target.value }))} />
+                <Input label="Próxima reunião multiprofissional" type="datetime-local" value={formCoordenacao.next_case_review_at} onChange={(event) => setFormCoordenacao((atual) => ({ ...atual, next_case_review_at: event.target.value }))} />
               </div>
-              <div className="acoes-formulario"><Button type="button" disabled={salvando} onClick={salvarCoordenacao}>Salvar coordenacao operacional</Button></div>
+              <div className="acoes-formulario"><Button type="button" disabled={salvando} onClick={salvarCoordenacao}>Salvar coordenação operacional</Button></div>
               <div className="passagem-cuidado-bloco">
-                <Textarea label="Passagem de plantao / continuidade do cuidado" value={novaPassagem} onChange={(event) => setNovaPassagem(event.target.value)} placeholder="Resumo para proximo turno: estado atual, riscos, pendencias criticas e condutas combinadas" />
+                <Textarea label="Passagem de plantão / continuidade do cuidado" value={novaPassagem} onChange={(event) => setNovaPassagem(event.target.value)} placeholder="Resumo para próximo turno: estado atual, riscos, pendências críticas e condutas combinadas" />
                 <div className="acoes-formulario"><Button type="button" disabled={salvando || novaPassagem.trim().length < 3} onClick={adicionarPassagemCuidado}>Registrar passagem</Button></div>
                 <div className="auditoria-equipe">
                   {(equipeGerenciada.handoffs || []).map((passagem) => (
                     <article key={passagem.id}>
                       <strong>{passagem.note}</strong>
-                      <span>{passagem.created_by_name || 'Usuario'} | {dataLegivel(passagem.created_at)}</span>
+                      <span>{passagem.created_by_name || 'Usuário'} | {dataLegivel(passagem.created_at)}</span>
                     </article>
                   ))}
-                  {!equipeGerenciada.handoffs?.length ? <p className="opaco">Nenhuma passagem de plantao registrada ainda.</p> : null}
+                  {!equipeGerenciada.handoffs?.length ? <p className="opaco">Nenhuma passagem de plantão registrada ainda.</p> : null}
                 </div>
               </div>
             </section>
 
             <section>
-              <h3>Pendencias da equipe</h3>
+              <h3>Pendências da equipe</h3>
               <div className="pendencias-gestao">
                 {equipeGerenciada.tasks.filter((tarefa) => tarefa.status !== 'cancelada').map((tarefa) => {
                   const responsavel = equipeGerenciada.members.find((membro) => membro.id === tarefa.assigned_member_id);
@@ -646,7 +646,7 @@ export function Profissionais() {
                 })}
               </div>
               <div className="nova-pendencia">
-                <Input label="Nova pendencia" value={formTarefa.title} onChange={(event) => setFormTarefa((atual) => ({ ...atual, title: event.target.value }))} />
+                <Input label="Nova pendência" value={formTarefa.title} onChange={(event) => setFormTarefa((atual) => ({ ...atual, title: event.target.value }))} />
                 <Select label="Responsavel" value={formTarefa.assigned_member_id} onChange={(event) => setFormTarefa((atual) => ({ ...atual, assigned_member_id: event.target.value }))}>
                   <option value="">Sem responsavel</option>{equipeGerenciada.members.map((membro) => <option key={membro.id} value={membro.id}>{membro.professional_name}</option>)}
                 </Select>
@@ -654,7 +654,7 @@ export function Profissionais() {
                 <Select label="Prioridade" value={formTarefa.priority} onChange={(event) => setFormTarefa((atual) => ({ ...atual, priority: event.target.value as PrioridadeOperacional }))}>
                   <option value="rotina">Rotina</option><option value="prioritaria">Prioritaria</option><option value="urgente">Urgente</option>
                 </Select>
-                <Button type="button" disabled={salvando} onClick={adicionarTarefa}>Adicionar pendencia</Button>
+                <Button type="button" disabled={salvando} onClick={adicionarTarefa}>Adicionar pendência</Button>
               </div>
             </section>
           </div>
@@ -664,9 +664,9 @@ export function Profissionais() {
       <Modal
         open={Boolean(membroDesvinculado)}
         onClose={() => setMembroDesvinculado(null)}
-        title="Encerrar vinculo assistencial"
-        description="O encerramento sera mantido no historico. Caso o profissional coordene o caso ou tenha pendencias, escolha um substituto."
-        footer={<><Button type="button" variant="fantasma" onClick={() => setMembroDesvinculado(null)}>Cancelar</Button><Button type="button" variant="perigo" disabled={salvando} onClick={confirmarDesvinculo}>Encerrar vinculo</Button></>}
+        title="Encerrar vínculo assistencial"
+        description="O encerramento será mantido no histórico. Caso o profissional coordene o caso ou tenha pendências, escolha um substituto."
+        footer={<><Button type="button" variant="fantasma" onClick={() => setMembroDesvinculado(null)}>Cancelar</Button><Button type="button" variant="perigo" disabled={salvando} onClick={confirmarDesvinculo}>Encerrar vínculo</Button></>}
       >
         <Textarea label="Motivo do desvinculo" value={motivoDesvinculo} onChange={(event) => setMotivoDesvinculo(event.target.value)} placeholder="Ex.: fim da cobertura assistencial" />
         <Select label="Substituto para responsabilidades abertas" value={substitutoId} onChange={(event) => setSubstitutoId(event.target.value)}>
@@ -675,12 +675,12 @@ export function Profissionais() {
         </Select>
       </Modal>
 
-      <Modal open={Boolean(auditoria)} onClose={() => setAuditoria(null)} title="Historico da equipe" description="Registro de mudancas de vinculo, coordenacao e pendencias.">
+      <Modal open={Boolean(auditoria)} onClose={() => setAuditoria(null)} title="Histórico da equipe" description="Registro de mudanças de vínculo, coordenação e pendências.">
         <div className="auditoria-equipe">
           {auditoria?.map((evento) => (
-            <article key={evento.id}><strong>{eventoRotulo[evento.event_type] || evento.event_type}</strong><span>{evento.actor_name || 'Usuario'} | {dataLegivel(evento.created_at)}</span></article>
+            <article key={evento.id}><strong>{eventoRotulo[evento.event_type] || evento.event_type}</strong><span>{evento.actor_name || 'Usuário'} | {dataLegivel(evento.created_at)}</span></article>
           ))}
-          {auditoria?.length === 0 ? <p className="opaco">Ainda nao ha eventos registrados para esta equipe.</p> : null}
+          {auditoria?.length === 0 ? <p className="opaco">Ainda não há eventos registrados para esta equipe.</p> : null}
         </div>
       </Modal>
     </MainLayout>

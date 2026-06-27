@@ -8,10 +8,10 @@ export const itensMenuClinico = [
   { to: '/pacientes', label: 'Pacientes' },
   { to: '/alertas', label: 'Alertas' },
   { to: '/consultas', label: 'Consultas' },
-  { to: '/relatorios', label: 'Relatorios' },
+  { to: '/relatorios', label: 'Relatórios' },
   { to: '/exames', label: 'Exames' },
   { to: '/profissionais', label: 'Profissionais' },
-  { to: '/configuracoes', label: 'Configuracoes' },
+  { to: '/configuracoes', label: 'Configurações' },
 ];
 
 type PropsBarraLateral = {
@@ -31,12 +31,12 @@ export function Sidebar({ onNavigate, className }: PropsBarraLateral) {
   }
 
   return (
-    <aside className={`barra-lateral ${className ?? ''}`.trim()} aria-label="Menu clinico">
+    <aside className={`barra-lateral ${className ?? ''}`.trim()} aria-label="Menu clínico">
       <div className="barra-lateral__usuario">
         <strong>{usuario?.name || 'Profissional'}</strong>
-        <span>{usuario?.crm || usuario?.email || 'Sessao ativa'}</span>
+        <span>{usuario?.crm || usuario?.email || 'Sessão ativa'}</span>
       </div>
-      <p className="barra-lateral__rotulo">Menu clinico</p>
+      <p className="barra-lateral__rotulo">Menu clínico</p>
       {itensMenuClinico.map((item) => {
         const ativo = menuClinicoEstaAtivo(item.to, pathname);
         return (

@@ -46,6 +46,6 @@ export async function patientLearningEvents(doctorId, patientId) {
 
 async function assertPatient(doctorId, patientId) {
   const patient = await db("patients").where({ id: patientId, doctor_id: doctorId }).first();
-  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente nao encontrado");
+  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente não encontrado");
   return patient;
 }

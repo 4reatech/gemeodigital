@@ -14,7 +14,7 @@ const registerSchema = z.object({
   crm: z.string()
     .trim()
     .max(20)
-    .regex(/^(CRM[- /]?)?[A-Z]{2}[- /]?\d{1,7}$/i, "Informe o CRM com UF e numero, como CRM-PE 123456.")
+    .regex(/^(CRM[- /]?)?[A-Z]{2}[- /]?\d{1,7}$/i, "Informe o CRM com UF e número, como CRM-PE 123456.")
     .optional(),
   specialty: z.string().trim().max(120).optional(),
   institution: z.string().trim().max(160).optional()

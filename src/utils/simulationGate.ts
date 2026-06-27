@@ -180,7 +180,7 @@ function itemStatus(
   const detalhe = status === 'presente'
     ? [presentes.length ? `Presente: ${presentes.join(', ')}` : 'Presente', detalheExtra].filter(Boolean).join('. ')
     : status === 'desatualizado'
-      ? `Presente, mas ultimo registro tem mais de ${DIAS_ATUALIDADE_EXAME} dias.`
+      ? `Presente, mas último registro tem mais de ${DIAS_ATUALIDADE_EXAME} dias.`
       : `Falta: ${faltantes.join(', ')}`;
   return { id, titulo, status, detalhe, obrigatorio };
 }
@@ -349,8 +349,8 @@ function modalidadeRequisitos(paciente: Paciente, documentos: DocumentoPacienteA
       titulo: 'Terapia alvo: alvo molecular confirmado',
       status: temAlvo ? 'presente' : 'bloqueante',
       detalhe: temAlvo
-        ? 'Ha evidencia molecular registrada para conferir elegibilidade.'
-        : 'Sem exame molecular correspondente ao alvo. Simulacao de terapia alvo e clinicamente invalida.',
+        ? 'Há evidência molecular registrada para conferir elegibilidade.'
+        : 'Sem exame molecular correspondente ao alvo. Simulação de terapia alvo e clinicamente inválida.',
       obrigatorio: true,
     });
   }
@@ -523,7 +523,7 @@ export function avaliarGateSimulacao(paciente: Paciente, documentos: DocumentoPa
       { label: 'Creatinina', aliases: ['creatinina'] },
       { label: 'Ureia', aliases: ['ureia'] },
     ], true, ),
-    verificarGrupo('hepatica', 'Função hepática completa', evids, documentos, [
+    verificarGrupo('hepática', 'Função hepática completa', evids, documentos, [
       { label: 'ALT/TGP', aliases: ['alt', 'tgp'] },
       { label: 'AST/TGO', aliases: ['ast', 'tgo'] },
       { label: 'GGT', aliases: ['ggt', 'gama gt'] },

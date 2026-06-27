@@ -43,7 +43,7 @@ export async function runSyntheticPropagation() {
           level: 3,
           trigger_type: "synthetic_projection",
           trigger_data: JSON.stringify({ pFailure72h: pFailure }),
-          clinical_context: "Alerta nivel 3: propagacao sintetica projeta risco de falencia em 72h."
+          clinical_context: "Alerta nível 3: propagacao sintetica projeta risco de falência em 72h."
         });
       }
     }

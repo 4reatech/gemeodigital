@@ -72,7 +72,7 @@ function severityFromDocument(document) {
 
 async function ownedPatient(doctorId, patientId) {
   const patient = await db("patients").where({ id: patientId, doctor_id: doctorId }).first();
-  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente nao encontrado");
+  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente não encontrado");
   return patient;
 }
 
@@ -114,7 +114,7 @@ function examEvent(row) {
     title: `${row.exam_type_name || "Exame"} registrado`,
     description: valueKeys.length
       ? `Valores estruturados adicionados ao acompanhamento: ${valueKeys.join(", ")}.`
-      : "Exame estruturado adicionado ao acompanhamento clinico.",
+      : "Exame estruturado adicionado ao acompanhamento clínico.",
     event_date: toIso(row.collected_at),
     severity: "NONE",
     source: SOURCE_LABELS.SYSTEM,
@@ -178,7 +178,7 @@ function alertEvent(row) {
     patient_id: row.patient_id,
     event_type: "ALERT",
     title: `Alerta de risco ${row.level}`,
-    description: trimText(row.clinical_context, 500) || "Alerta clinico registrado para revisao.",
+    description: trimText(row.clinical_context, 500) || "Alerta clínico registrado para revisão.",
     event_date: toIso(row.created_at),
     severity: severityFromLevel(row.level),
     source: SOURCE_LABELS.SYSTEM,
@@ -221,8 +221,8 @@ function riskEvent(row) {
     id: `risk:${row.id}`,
     patient_id: row.patient_id,
     event_type: "RISK_UPDATE",
-    title: "Risco clinico atualizado",
-    description: `Sinais calculados sugerem nivel ${level}. Necessita revisao clinica conforme contexto do paciente.`,
+    title: "Risco clínico atualizado",
+    description: `Sinais calculados sugerem nível ${level}. Necessita revisão clínica conforme contexto do paciente.`,
     event_date: toIso(row.calculated_at),
     severity: severityFromLevel(level),
     source: SOURCE_LABELS.SYSTEM,
@@ -333,7 +333,7 @@ export async function createTimelineEvent(doctorId, patientId, input) {
   await ownedPatient(doctorId, patientId);
   const eventDate = new Date(input.event_date);
   if (Number.isNaN(eventDate.getTime())) {
-    throw new ApiError(400, "INVALID_TIMELINE_DATE", "Data do evento invalida");
+    throw new ApiError(400, "INVALID_TIMELINE_DATE", "Data do evento inválida");
   }
 
   const [event] = await db("clinical_timeline_events")

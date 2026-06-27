@@ -20,7 +20,7 @@ export function Resultados() {
         setPaciente(patient);
         setSnapshot(biomarkers);
       })
-      .catch((error) => setErro(error instanceof Error ? error.message : 'Nao foi possivel carregar biomarcadores.'));
+      .catch((error) => setErro(error instanceof Error ? error.message : 'Não foi possível carregar biomarcadores.'));
   }, [id]);
 
   const metricas = biomarkerMetrics(snapshot);

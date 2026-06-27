@@ -90,15 +90,15 @@ export function NovoPaciente() {
       return;
     }
     if (!ecog || !pesoKg || !alturaCm || !dataDiagnostico || !intencao || !modalidade || !linhaTratamento) {
-      setErro('Preencha ECOG, peso, altura, data do diagnostico, intencao, modalidade e linha antes de salvar.');
+      setErro('Preencha ECOG, peso, altura, data do diagnóstico, intenção, modalidade e linha antes de salvar.');
       return;
     }
     if (exigeHistoricoLinha && (!historicoLinhasAnteriores.trim() || !motivoTrocaLinha)) {
-      setErro('Informe o protocolo anterior e o motivo da troca para linhas 2L, 3L+, recidiva pos-adjuvancia ou ensaio clinico.');
+      setErro('Informe o protocolo anterior e o motivo da troca para linhas 2L, 3L+, recidiva pós-adjuvância ou ensaio clínico.');
       return;
     }
-    if (linhaTratamento === 'Recidiva pós-adjuvância' && !tempoRecidivaMeses) {
-      setErro('Informe em quantos meses apos o termino da adjuvancia ocorreu a recidiva.');
+    if (linhaTratamento === 'Recidiva pos-adjuvancia' && !tempoRecidivaMeses) {
+      setErro('Informe em quantos meses após o termino da adjuvancia ocorreu a recidiva.');
       return;
     }
     setSalvo(true);
@@ -109,7 +109,7 @@ export function NovoPaciente() {
         birth_date: undefined,
         sex: sexo || undefined,
         tumor_type: [tipoCancer, subtipo].filter(Boolean).join(' - '),
-        treatment_line: [linhaTratamento, modalidade].filter(Boolean).join(' / ') || 'Nao definida',
+        treatment_line: [linhaTratamento, modalidade].filter(Boolean).join(' / ') || 'Não definida',
         ecog: Number(ecog),
         demographics: {
           email,
@@ -137,7 +137,7 @@ export function NovoPaciente() {
 
       navigate(`/pacientes/${paciente.id}`);
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Nao foi possivel salvar o paciente.');
+      setErro(error instanceof Error ? error.message : 'Não foi possível salvar o paciente.');
       setSalvo(false);
       setStatusProcessamento('');
     }
@@ -171,7 +171,7 @@ export function NovoPaciente() {
                 maxLength={CPF_FORMATADO_MAX_LENGTH}
                 inputMode="numeric"
                 pattern="\d{3}\.\d{3}\.\d{3}-\d{2}"
-                title="Digite 11 numeros. O sistema formata automaticamente como 000.000.000-00."
+                title="Digite 11 números. O sistema formata automaticamente como 000.000.000-00."
                 error={erroCpf}
               />
               <Input label="Idade" type="number" min={0} value={idade} onChange={(event) => setIdade(event.target.value)} />
@@ -250,7 +250,7 @@ export function NovoPaciente() {
                   <option value="" disabled>Selecione</option>
                   {MOTIVOS_TROCA_LINHA.map((motivo) => <option key={motivo} value={motivo}>{motivo}</option>)}
                 </Select>
-                {linhaTratamento === 'Recidiva pós-adjuvância' ? (
+                {linhaTratamento === 'Recidiva pos-adjuvancia' ? (
                   <Input
                     label="Meses até a recidiva pós-adjuvância"
                     type="number"

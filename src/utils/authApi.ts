@@ -36,7 +36,7 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
       }
     });
   } catch {
-    const error = new ApiClientError('Nao foi possivel conectar ao backend. Confira se a API esta rodando na porta 3000.');
+    const error = new ApiClientError('Não foi possível conectar ao backend. Confira se a API esta rodando na porta 3000.');
     error.code = 'NETWORK_ERROR';
     throw error;
   }
@@ -50,7 +50,7 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
       : 'Muitas solicitacoes em pouco tempo. Aguarde alguns segundos e tente novamente.';
     const error = new ApiClientError(
       payload?.message
-      || (response.status === 429 ? rateLimitMessage : 'Nao foi possivel concluir a operacao.'),
+      || (response.status === 429 ? rateLimitMessage : 'Não foi possível concluir a operação.'),
     );
     error.status = response.status;
     error.code = payload?.code || (response.status === 429 ? 'RATE_LIMITED' : undefined);

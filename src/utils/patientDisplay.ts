@@ -29,11 +29,11 @@ export function tumorPorStatusClinico(status: StatusClinicoPaciente, fallback: P
 
 export function rotuloPorStatusClinico(status: StatusClinicoPaciente) {
   const rotulos: Record<StatusClinicoPaciente, string> = {
-    critico: 'Emergencia critica - Nivel 3',
-    'risco-biologico': 'Risco biologico - Nivel 2',
-    monitoramento: 'Monitoramento - Nivel 1',
-    atencao: 'Atencao',
-    estavel: 'Estavel',
+    critico: 'Emergência crítica - Nível 3',
+    'risco-biologico': 'Risco biológico - Nível 2',
+    monitoramento: 'Monitoramento - Nível 1',
+    atencao: 'Atenção',
+    estavel: 'Estável',
     'sem-dados': 'Sem dados suficientes',
   };
   return rotulos[status];

@@ -24,7 +24,7 @@ const LIXO_UNIDADE = /^(a|o|as|os|mn|mn3|mm|mm3|fl|pg|g|dl|u|l|p)$/i;
 const NUMERO_TOKEN = String.raw`[<>]?\s*(?:\d{1,3}(?:[.\s]\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)`;
 const UNIDADE_TOKEN = String.raw`(?:%|g\s*\/\s*dL|mg\s*\/\s*dL|U\s*\/\s*L|UI\s*\/\s*L|ng\s*\/\s*mL|pg\s*\/\s*mL|\/?\s*mm(?:3|³)|10\^?[36]\s*\/\s*(?:u|µ)?L|x10\^?[36]\s*\/\s*(?:u|µ)?L|mut\s*\/\s*Mb)`;
 const MEDIDA_REGEX = new RegExp(`(${NUMERO_TOKEN})\\s*(${UNIDADE_TOKEN})?`, 'gi');
-const INTERVALO_REGEX = new RegExp(`(?:^|[\\s(:;])(${NUMERO_TOKEN})\\s*(?:a|ate|até|-|–)\\s*(${NUMERO_TOKEN})\\s*(${UNIDADE_TOKEN})?`, 'i');
+const INTERVALO_REGEX = new RegExp(`(?:^|[\\s(:;])(${NUMERO_TOKEN})\\s*(?:a|ate|ate|-|–)\\s*(${NUMERO_TOKEN})\\s*(${UNIDADE_TOKEN})?`, 'i');
 
 export function normalizarTextoLaudo(texto: string) {
   return texto
@@ -166,7 +166,7 @@ function extrairHemoglobina(eritro: string): ValorLaboratorial | null {
 }
 
 function removerIntervalosReferencia(texto: string) {
-  return texto.replace(new RegExp(`${NUMERO_TOKEN}\\s*(?:a|ate|até|-|–)\\s*${NUMERO_TOKEN}\\s*${UNIDADE_TOKEN}?`, 'gi'), ' ');
+  return texto.replace(new RegExp(`${NUMERO_TOKEN}\\s*(?:a|ate|ate|-|–)\\s*${NUMERO_TOKEN}\\s*${UNIDADE_TOKEN}?`, 'gi'), ' ');
 }
 
 function linhaComContexto(texto: string, padrao: RegExp) {
