@@ -31,12 +31,12 @@ export async function resolveAlert(doctorId, alertId, resolutionNotes) {
 
 async function getAlert(doctorId, alertId) {
   const alert = await db("alerts").where({ id: alertId, doctor_id: doctorId }).first();
-  if (!alert) throw new ApiError(404, "ALERT_NOT_FOUND", "Alerta nao encontrado");
+  if (!alert) throw new ApiError(404, "ALERT_NOT_FOUND", "Alerta não encontrado");
   return alert;
 }
 
 async function assertPatient(doctorId, patientId) {
   const patient = await db("patients").where({ id: patientId, doctor_id: doctorId }).first();
-  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente nao encontrado");
+  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente não encontrado");
   return patient;
 }

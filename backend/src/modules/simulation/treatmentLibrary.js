@@ -21,7 +21,7 @@ const CATEGORY_DESCRIPTION = {
   chemotherapy: "Quimioterapia sistemica",
   targeted: "Terapia alvo",
   hormone: "Terapia hormonal",
-  support: "Suporte clinico",
+  support: "Suporte clínico",
   procedure: "Procedimento"
 };
 
@@ -62,7 +62,7 @@ function protocol({
   organsRisk = [],
   monitor = [],
   timeToEffect = "2 a 8 semanas",
-  mechanism = CATEGORY_DESCRIPTION[category] || "Tratamento oncologico"
+  mechanism = CATEGORY_DESCRIPTION[category] || "Tratamento oncológico"
 }) {
   return {
     code,
@@ -124,7 +124,7 @@ export const TREATMENT_LIBRARY = [
     subtypes: ["cpnpc_escamoso", "cpnpc"],
     category: "chemotherapy",
     indication: "Esquema para CPNPC escamoso quando combinacao quimio-imuno e clinicamente valida.",
-    biomarkerLabels: ["PD-L1", "histologia escamosa", "funcao renal/hepatica"],
+    biomarkerLabels: ["PD-L1", "histologia escamosa", "função renal/hepática"],
     warningRequires: [{ marker: "pd_l1" }],
     agents: [
       agent("Pembrolizumabe", { half_life_hours: 540, emax: 0.72, ec50: 2.5, toxicity: 0.26 }),
@@ -148,8 +148,8 @@ export const TREATMENT_LIBRARY = [
     cancers: ["pulmao"],
     subtypes: ["cpnpc_adenocarcinoma"],
     category: "chemotherapy",
-    indication: "1L em CPNPC nao escamoso sem alvo acionavel.",
-    biomarkerLabels: ["PD-L1", "histologia nao escamosa", "EGFR/ALK negativos"],
+    indication: "1L em CPNPC não escamoso sem alvo acionavel.",
+    biomarkerLabels: ["PD-L1", "histologia não escamosa", "EGFR/ALK negativos"],
     warningRequires: [{ marker: "pd_l1" }],
     excludes: [
       { marker: "egfr", status: "positive" },
@@ -217,7 +217,7 @@ export const TREATMENT_LIBRARY = [
     cancers: ["pulmao", "pancreas", "colorretal"],
     subtypes: ["cpnpc_adenocarcinoma", "cpnpc", "adenocarcinoma", "colorretal"],
     category: "targeted",
-    indication: "KRAS G12C confirmado; em pancreas geralmente acesso restrito/ensaio clinico.",
+    indication: "KRAS G12C confirmado; em pancreas geralmente acesso restrito/ensaio clínico.",
     biomarkerLabels: ["KRAS G12C"],
     requires: [{ marker: "kras_g12c", status: "positive" }],
     agents: [agent("Sotorasibe", { half_life_hours: 5, emax: 0.72, ec50: 3.1, toxicity: 0.2, bioavailability: 0.75 })],
@@ -248,7 +248,7 @@ export const TREATMENT_LIBRARY = [
     osMonths: 14,
     toxicityBase: 36,
     organsRisk: ["Figado", "Gastrointestinal"],
-    monitor: ["ALT/AST", "diarreia", "nauseas"],
+    monitor: ["ALT/AST", "diarreia", "náuseas"],
     mechanism: "Inibidor KRAS G12C"
   }),
   protocol({
@@ -257,7 +257,7 @@ export const TREATMENT_LIBRARY = [
     cancers: ["pulmao"],
     subtypes: ["cpnpc_adenocarcinoma", "cpnpc_escamoso", "cpnpc"],
     category: "immunotherapy",
-    indication: "Opcao em CPNPC sem alvo acionavel, sobretudo em linhas subsequentes se nao usado antes.",
+    indication: "Opcao em CPNPC sem alvo acionavel, sobretudo em linhas subsequentes se não usado antes.",
     biomarkerLabels: ["CPNPC", "PD-L1 opcional"],
     agents: [agent("Nivolumabe", { half_life_hours: 600, emax: 0.68, ec50: 2.7, toxicity: 0.24 })],
     responseImpact: 18,
@@ -276,7 +276,7 @@ export const TREATMENT_LIBRARY = [
     cancers: ["pulmao"],
     subtypes: ["cpnpc_adenocarcinoma", "cpnpc_escamoso", "cpnpc"],
     category: "immunotherapy",
-    indication: "Opcao imunoterapica em CPNPC sem alvo acionavel quando ainda nao exposto a anti-PD-(L)1.",
+    indication: "Opcao imunoterapica em CPNPC sem alvo acionavel quando ainda não exposto a anti-PD-(L)1.",
     biomarkerLabels: ["CPNPC", "PD-L1 opcional"],
     agents: [agent("Atezolizumabe", { half_life_hours: 648, emax: 0.66, ec50: 2.8, toxicity: 0.23 })],
     responseImpact: 17,
@@ -295,7 +295,7 @@ export const TREATMENT_LIBRARY = [
     cancers: ["pulmao"],
     subtypes: ["cpnpc_adenocarcinoma", "cpnpc_escamoso", "cpnpc"],
     category: "immunotherapy",
-    indication: "Manutencao/consolidacao em CPNPC selecionado apos quimiorradioterapia.",
+    indication: "Manutencao/consolidacao em CPNPC selecionado após quimiorradioterapia.",
     biomarkerLabels: ["PD-L1", "consolidacao"],
     warningRequires: [{ marker: "pd_l1" }],
     agents: [agent("Durvalumabe", { half_life_hours: 432, emax: 0.64, ec50: 2.9, toxicity: 0.2 })],
@@ -315,7 +315,7 @@ export const TREATMENT_LIBRARY = [
     cancers: ["pulmao"],
     subtypes: ["cpnpc_adenocarcinoma", "cpnpc_escamoso", "cpnpc"],
     category: "immunotherapy",
-    indication: "Duplo checkpoint em CPNPC selecionado, com maior vigilancia para eventos imunomediados.",
+    indication: "Duplo checkpoint em CPNPC selecionado, com maior vigilância para eventos imunomediados.",
     biomarkerLabels: ["CPNPC", "risco imunomediado"],
     agents: [
       agent("Nivolumabe", { half_life_hours: 600, emax: 0.68, ec50: 2.7, toxicity: 0.24 }),
@@ -337,8 +337,8 @@ export const TREATMENT_LIBRARY = [
     cancers: ["pulmao"],
     subtypes: ["cpnpc_escamoso", "cpnpc"],
     category: "chemotherapy",
-    indication: "Doublet de quimioterapia para CPNPC escamoso quando imunoterapia/terapia alvo nao for aplicavel.",
-    biomarkerLabels: ["histologia escamosa", "funcao renal/hepatica"],
+    indication: "Doublet de quimioterapia para CPNPC escamoso quando imunoterapia/terapia alvo não for aplicável.",
+    biomarkerLabels: ["histologia escamosa", "função renal/hepática"],
     agents: [
       agent("Carboplatina", { half_life_hours: 2.5, clearance_type: "renal", cmax_reference: 35, emax: 0.82, ec50: 3.4, hill_n: 1.3, toxicity: 0.45, dose_formula: "AUC x (CrCl + 25)" }),
       agent("Paclitaxel", { half_life_hours: 6, clearance_type: "hepatic", cmax_reference: 8, emax: 0.8, ec50: 4.1, hill_n: 1.4, toxicity: 0.38, dose_formula: "mg/m2 por BSA" })
@@ -359,7 +359,7 @@ export const TREATMENT_LIBRARY = [
     cancers: ["pulmao"],
     subtypes: ["cpnpc_escamoso", "cpnpc"],
     category: "chemotherapy",
-    indication: "Doublet em CPNPC escamoso, especialmente quando taxano nao for preferivel.",
+    indication: "Doublet em CPNPC escamoso, especialmente quando taxano não for preferivel.",
     biomarkerLabels: ["histologia escamosa", "hemograma"],
     agents: [
       agent("Carboplatina", { half_life_hours: 2.5, clearance_type: "renal", cmax_reference: 35, emax: 0.82, ec50: 3.4, hill_n: 1.3, toxicity: 0.45, dose_formula: "AUC x (CrCl + 25)" }),
@@ -400,7 +400,7 @@ export const TREATMENT_LIBRARY = [
     cancers: ["pulmao"],
     subtypes: ["cpnpc_adenocarcinoma", "cpnpc_escamoso", "cpnpc"],
     category: "chemotherapy",
-    indication: "Opcao em CPNPC em linhas posteriores ou quando esquemas mais intensos nao forem adequados.",
+    indication: "Opcao em CPNPC em linhas posteriores ou quando esquemas mais intensos não forem adequados.",
     biomarkerLabels: ["2L/3L", "hemograma"],
     agents: [agent("Vinorelbina", { half_life_hours: 28, clearance_type: "hepatic", emax: 0.58, ec50: 3.4, toxicity: 0.28 })],
     responseImpact: 12,
@@ -419,8 +419,8 @@ export const TREATMENT_LIBRARY = [
     cancers: ["pulmao"],
     subtypes: ["cpnpc_adenocarcinoma", "cpnpc_escamoso", "cpnpc"],
     category: "chemotherapy",
-    indication: "Opcao de 2L em CPNPC sem alvo acionavel, com avaliacao de risco vascular e medular.",
-    biomarkerLabels: ["2L+", "funcao hepatica", "risco vascular"],
+    indication: "Opcao de 2L em CPNPC sem alvo acionavel, com avaliação de risco vascular e medular.",
+    biomarkerLabels: ["2L+", "função hepática", "risco vascular"],
     agents: [
       agent("Docetaxel", { half_life_hours: 12, clearance_type: "hepatic", emax: 0.68, ec50: 3.6, toxicity: 0.4 }),
       agent("Ramucirumabe", { half_life_hours: 336, clearance_type: "mixed", emax: 0.62, ec50: 2.8, toxicity: 0.26 })
@@ -588,7 +588,7 @@ export const TREATMENT_LIBRARY = [
     subtypes: ["cppc"],
     category: "chemotherapy",
     indication: "1L em carcinoma pulmonar de pequenas celulas.",
-    biomarkerLabels: ["CPPC", "hemograma", "funcao renal"],
+    biomarkerLabels: ["CPPC", "hemograma", "função renal"],
     agents: [
       agent("Carboplatina", { half_life_hours: 2.5, clearance_type: "renal", cmax_reference: 35, emax: 0.82, ec50: 3.4, hill_n: 1.3, toxicity: 0.45, dose_formula: "AUC x (CrCl + 25)" }),
       agent("Etoposido", { half_life_hours: 7, clearance_type: "renal", emax: 0.76, ec50: 3.6, toxicity: 0.36 }),
@@ -605,7 +605,7 @@ export const TREATMENT_LIBRARY = [
     subtypes: ["colorretal"],
     category: "chemotherapy",
     indication: "Esquema sistemico em colorretal sem contraindicao a anti-VEGF.",
-    biomarkerLabels: ["colorretal", "funcao renal/hepatica"],
+    biomarkerLabels: ["colorretal", "função renal/hepática"],
     agents: [
       agent("Oxaliplatina", { half_life_hours: 14, emax: 0.78, ec50: 4, toxicity: 0.38 }),
       agent("5-FU", { half_life_hours: 0.3, emax: 0.68, ec50: 3.6, toxicity: 0.28 }),
@@ -693,8 +693,8 @@ export const TREATMENT_LIBRARY = [
     cancers: ["pancreas"],
     subtypes: ["adenocarcinoma"],
     category: "chemotherapy",
-    indication: "Adenocarcinoma de pancreas com avaliacao de tolerancia clinica.",
-    biomarkerLabels: ["funcao hepatica", "hemograma"],
+    indication: "Adenocarcinoma de pancreas com avaliação de tolerancia clínica.",
+    biomarkerLabels: ["função hepática", "hemograma"],
     agents: [
       agent("Gencitabina", { half_life_hours: 1.5, emax: 0.7, ec50: 3.2, toxicity: 0.3 }),
       agent("nab-Paclitaxel", { half_life_hours: 27, emax: 0.78, ec50: 4, toxicity: 0.36 })
@@ -757,7 +757,7 @@ export const TREATMENT_LIBRARY = [
     cancers: ["melanoma", "renal"],
     category: "immunotherapy",
     indication: "Imunoterapia combinada em melanoma/renal selecionados.",
-    biomarkerLabels: ["ECOG", "LDH", "funcao hepatica"],
+    biomarkerLabels: ["ECOG", "LDH", "função hepática"],
     agents: [
       agent("Nivolumabe", { half_life_hours: 600, emax: 0.72, ec50: 2.5, toxicity: 0.24 }),
       agent("Ipilimumabe", { half_life_hours: 360, emax: 0.66, ec50: 2.8, toxicity: 0.34 })
@@ -789,7 +789,7 @@ export const TREATMENT_LIBRARY = [
     subtypes: ["celulas_claras"],
     category: "targeted",
     indication: "Carcinoma renal celulas claras em 1L.",
-    biomarkerLabels: ["funcao renal", "pressao arterial"],
+    biomarkerLabels: ["função renal", "pressao arterial"],
     agents: [
       agent("Pembrolizumabe", { half_life_hours: 540, emax: 0.72, ec50: 2.5, toxicity: 0.26 }),
       agent("Axitinibe", { half_life_hours: 6, emax: 0.66, ec50: 3.2, toxicity: 0.26 })
@@ -803,7 +803,7 @@ export const TREATMENT_LIBRARY = [
     name: "ADT + Enzalutamida",
     cancers: ["prostata"],
     category: "hormone",
-    indication: "Cancer de prostata hormonio-sensivel ou resistente conforme contexto.",
+    indication: "Câncer de prostata hormonio-sensivel ou resistente conforme contexto.",
     biomarkerLabels: ["PSA", "testosterona/castracao"],
     agents: [
       agent("ADT", { half_life_hours: 720, emax: 0.55, ec50: 2.2, toxicity: 0.16 }),
@@ -824,7 +824,7 @@ export const TREATMENT_LIBRARY = [
     responseImpact: 4,
     toxicityImpact: 2,
     timeToEffect: "resultado conforme laboratorio",
-    mechanism: "Confirmacao diagnostica molecular"
+    mechanism: "Confirmação diagnostica molecular"
   })
 ];
 
@@ -890,7 +890,7 @@ export function availableTreatmentsForProfile(profile) {
       for (const requirement of treatment.warningRequires) {
         const result = requirementSatisfied(profile, requirement);
         if (result.missing) warnings.push(`Exame confirmatorio pendente para ${requirement.marker}.`);
-        else if (!result.ok) warnings.push(`Parametro ${requirement.marker} fora do criterio preferencial.`);
+        else if (!result.ok) warnings.push(`Parâmetro ${requirement.marker} fora do critério preferencial.`);
       }
 
       return {
@@ -908,7 +908,7 @@ export function availableTreatmentsForProfile(profile) {
           biomarcadores: treatment.biomarkerLabels,
           personalizacao: warnings.length
             ? warnings.join(" ")
-            : "Disponivel para o perfil clinico-molecular identificado neste paciente.",
+            : "Disponível para o perfil clínico-molecular identificado neste paciente.",
           impactoResposta: treatment.responseImpact,
           impactoRisco: treatment.toxicityImpact,
           orr: treatment.orr,

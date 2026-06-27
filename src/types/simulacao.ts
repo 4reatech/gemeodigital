@@ -86,4 +86,15 @@ export type SimulationSummary = {
     observedPercent?: number | null;
     ctDnaPercent?: number | null;
   };
+  confidenceBreakdown?: Array<{
+    label: string;
+    score: number | null;
+    explanation?: string;
+  }>;
+  sensitivityAnalysis?: Array<{
+    parameter: string;
+    influencePercent: number;
+    method?: string;
+  }>;
+  uncertaintySources?: string[];
 };

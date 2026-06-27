@@ -7,7 +7,7 @@ export class ApiError extends Error {
 }
 
 export function notFound(_req, _res, next) {
-  next(new ApiError(404, "NOT_FOUND", "Rota nao encontrada"));
+  next(new ApiError(404, "NOT_FOUND", "Rota não encontrada"));
 }
 
 export function errorHandler(err, _req, res, _next) {

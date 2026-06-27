@@ -46,7 +46,7 @@ const NON_MEDICAL_PATTERNS = [
   { id: "curriculo", pattern: /\b(?:curr[ií]culo|experi[eê]ncia profissional|compet[eê]ncias|linkedin|objetivo profissional)\b/i },
 ];
 
-const TIPO_NAO_IDENTIFICADO = "Nao identificado";
+const TIPO_NAO_IDENTIFICADO = "Não identificado";
 
 const SUPPORTED_EXAMS = [
   { code: "hemograma_completo", name: "Hemograma completo", category: "Laboratoriais", aliases: ["hemograma", "hemograma completo", "cbc", "complete blood count"] },
@@ -169,8 +169,8 @@ const BIOMARKER_DEFS = [
 const NUMBER_TOKEN = String.raw`[<>]?\s*(?:\d{1,3}(?:[.\s]\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)`;
 const UNIT_TOKEN = String.raw`(?:%|g\s*\/\s*dL|mg\s*\/\s*dL|U\s*\/\s*L|UI\s*\/\s*L|ng\s*\/\s*mL|pg\s*\/\s*mL|\/?\s*mm(?:3|³)|10\^?[36]\s*\/\s*(?:u|µ)?L|x10\^?[36]\s*\/\s*(?:u|µ)?L|mut\s*\/\s*Mb)`;
 const MEASURE_RE = new RegExp(`(${NUMBER_TOKEN})\\s*(${UNIT_TOKEN})?`, "gi");
-const REFERENCE_RE = new RegExp(`(?:^|[\\s(:;])(${NUMBER_TOKEN})\\s*(?:a|ate|até|-|–)\\s*(${NUMBER_TOKEN})\\s*(${UNIT_TOKEN})?`, "i");
-const REFERENCE_RE_GLOBAL = new RegExp(`(?:^|[\\s(:;])(${NUMBER_TOKEN})\\s*(?:a|ate|até|-|–)\\s*(${NUMBER_TOKEN})\\s*(${UNIT_TOKEN})?`, "gi");
+const REFERENCE_RE = new RegExp(`(?:^|[\\s(:;])(${NUMBER_TOKEN})\\s*(?:a|ate|ate|-|–)\\s*(${NUMBER_TOKEN})\\s*(${UNIT_TOKEN})?`, "i");
+const REFERENCE_RE_GLOBAL = new RegExp(`(?:^|[\\s(:;])(${NUMBER_TOKEN})\\s*(?:a|ate|ate|-|–)\\s*(${NUMBER_TOKEN})\\s*(${UNIT_TOKEN})?`, "gi");
 
 function normalizarEntrada(payload = {}) {
   return {
@@ -380,7 +380,7 @@ function extrairReferencia(segmento, def, unidadePreferida) {
 
 function removerReferencias(segmento) {
   return segmento
-    .replace(new RegExp(`${NUMBER_TOKEN}\\s*(?:a|ate|até|-|–)\\s*${NUMBER_TOKEN}\\s*${UNIT_TOKEN}?`, "gi"), " ")
+    .replace(new RegExp(`${NUMBER_TOKEN}\\s*(?:a|ate|ate|-|–)\\s*${NUMBER_TOKEN}\\s*${UNIT_TOKEN}?`, "gi"), " ")
     .replace(/\b(?:valor|intervalo)\s+de\s+refer[eê]ncia\b/gi, " ");
 }
 
@@ -581,7 +581,7 @@ function pontuarHeuristica(payload, analise) {
       {
         ehExameMedico: false,
         confianca: 0.9,
-        motivo: `Documento rejeitado: sinais de arquivo nao clinico (${negativos.join(", ")}).`,
+        motivo: `Documento rejeitado: sinais de arquivo não clínico (${negativos.join(", ")}).`,
         criteriosAtendidos: [...detalhes, ...negativos.map((id) => `nao_medico_${id}`)],
         agente: "heuristica_clinica_semantica",
       },
@@ -594,7 +594,7 @@ function pontuarHeuristica(payload, analise) {
       {
         ehExameMedico: false,
         confianca: 0.85,
-        motivo: "Nenhum indicador clinico identificado no conteudo analisado.",
+        motivo: "Nenhum indicador clínico identificado no conteúdo analisado.",
         criteriosAtendidos: detalhes,
         agente: "heuristica_clinica_semantica",
       },
@@ -607,7 +607,7 @@ function pontuarHeuristica(payload, analise) {
       {
         ehExameMedico: false,
         confianca: 0.78,
-        motivo: "Conteudo clinico generico encontrado, mas nenhum exame suportado foi identificado para digitalizacao.",
+        motivo: "Conteúdo clínico genérico encontrado, mas nenhum exame suportado foi identificado para digitalização.",
         criteriosAtendidos: detalhes,
         agente: "heuristica_clinica_semantica",
       },
@@ -621,8 +621,8 @@ function pontuarHeuristica(payload, analise) {
       ehExameMedico: ehExame,
       confianca,
       motivo: ehExame
-        ? `Classificado como exame medico (${criteriosClinicos.join(", ") || "evidencias clinicas"}).`
-        : `Conteudo insuficiente para confirmar exame medico (pontuacao ${score}/9).`,
+        ? `Classificado como exame médico (${criteriosClinicos.join(", ") || "evidências clínicas"}).`
+        : `Conteúdo insuficiente para confirmar exame médico (pontuação ${score}/9).`,
       criteriosAtendidos: detalhes,
       agente: "heuristica_clinica_semantica",
     },
@@ -673,16 +673,16 @@ async function classificarComOllama(payload, analiseLocal) {
 
   const examesSuportados = SUPPORTED_EXAMS.map((exame) => `${exame.name} (${exame.category})`).join("; ");
 
-  const prompt = `Voce e um agente gratuito/local de triagem de documentos clinicos oncologicos.
-Responda somente JSON valido no formato:
-{"ehExameMedico":boolean,"confianca":number,"motivo":string,"criteriosAtendidos":string[],"tipoExame":string,"categoria":"Laboratoriais|Moleculares|Imagem|Outro","biomarcadores":[{"nome":string,"valor":string,"unidade":string,"referencia":string,"status":"NORMAL|ABAIXO|ACIMA|IDENTIFICADO"}]}
+  const prompt = `Você e um agente gratuito/local de triagem de documentos clínicos oncologicos.
+Responda somente JSON válido no formato:
+{"ehExameMedico":boolean,"confianca":number,"motivo":string,"criteriosAtendidos":string[],"tipoExame":string,"categoria":"Laboratoriais|Moleculares|Imagem|Outro","biomarcadores":[{"nome":string,"valor":string,"unidade":string,"referência":string,"status":"NORMAL|ABAIXO|ACIMA|IDENTIFICADO"}]}
 
-Voce deve agir como validador estrito antes de digitalizar.
+Você deve agir como validador estrito antes de digitalizar.
 Aceite somente se o documento for um destes exames suportados: ${examesSuportados}.
-Rejeite arquivos Word/DOCX, PDFs ou imagens que tenham apenas texto generico, historico, contrato, curriculo, anotacao, pedido, receita, relatorio administrativo ou texto medico sem resultado de exame suportado.
-Para Laboratoriais e Moleculares, marque ehExameMedico=true somente quando conseguir extrair pelo menos um biomarcador/resultado real com valor, status textual relevante ou identificacao molecular.
-Para Imagem, aceite somente laudo ou metadados de Tomografia (TC) ou PET-CT com achado/conteudo radiologico reconhecivel.
-Nunca classifique como "Laudo medico" generico. Se nao for um exame suportado, use {"ehExameMedico":false,"categoria":"Outro","tipoExame":"Nao identificado","biomarcadores":[]}.
+Rejeite arquivos Word/DOCX, PDFs ou imagens que tenham apenas texto genérico, histórico, contrato, currículo, anotacao, pedido, receita, relatório administrativo ou texto médico sem resultado de exame suportado.
+Para Laboratoriais e Moleculares, marque ehExameMedico=true somente quando conseguir extrair pelo menos um biomarcador/resultado real com valor, status textual relevante ou identificação molecular.
+Para Imagem, aceite somente laudo ou metadados de Tomografia (TC) ou PET-CT com achado/conteúdo radiológico reconhecível.
+Nunca classifique como "Laudo médico" genérico. Se não for um exame suportado, use {"ehExameMedico":false,"categoria":"Outro","tipoExame":"Não identificado","biomarcadores":[]}.
 Quando houver hemograma, separe porcentual e valor absoluto de linfocitos/neutrofilos quando ambos aparecerem.
 
 Metadados: ${JSON.stringify({
@@ -693,7 +693,7 @@ Metadados: ${JSON.stringify({
     fonteTexto: payload.fonteTexto,
   })}
 
-Analise local preliminar: ${JSON.stringify({
+Análise local preliminar: ${JSON.stringify({
     tipoExame: analiseLocal.tipoExame,
     categoria: analiseLocal.categoria,
     biomarcadores: analiseLocal.biomarcadores,
@@ -742,7 +742,7 @@ ${texto}
     ? "Ollama rejeitado pelo guardrail: nenhum exame suportado foi identificado."
     : exigeDadoEstruturado && !temDadoEstruturado
       ? "Ollama rejeitado pelo guardrail: exame laboratorial/molecular sem dado estruturado extraivel."
-      : String(parsed.motivo || "Classificacao por Ollama local.");
+      : String(parsed.motivo || "Classificação por Ollama local.");
 
   return montarRespostaBase(
     {
@@ -799,7 +799,7 @@ export async function classificarExameMedico(payloadBruto) {
       ...heuristica,
       ehExameMedico: true,
       confianca: Math.max(heuristica.confianca, 0.45),
-      motivo: `${heuristica.motivo} Arquivo em formato tipico de exame aceito para revisao medica.`,
+      motivo: `${heuristica.motivo} Arquivo em formato típico de exame aceito para revisão médica.`,
       agente: "heuristica_clinica_leniente",
     };
   }

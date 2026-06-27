@@ -14,7 +14,7 @@ const rotulosTipo: Record<TimelineEventType, string> = {
   ALERT: 'Alerta',
   APPOINTMENT: 'Consulta',
   MEDICAL_CONDUCT: 'Conduta',
-  RISK_UPDATE: 'Risco clinico',
+  RISK_UPDATE: 'Risco clínico',
   NOTE: 'Nota',
 };
 
@@ -36,7 +36,7 @@ function statusPorSeveridade(severity: TimelineSeverity): 'critico' | 'atencao' 
 
 function formatarData(value: string) {
   const data = new Date(value);
-  if (Number.isNaN(data.getTime())) return 'Data nao informada';
+  if (Number.isNaN(data.getTime())) return 'Data não informada';
   return `${data.toLocaleDateString('pt-BR')} - ${data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
@@ -60,7 +60,7 @@ export function Historico() {
         setErro('');
       })
       .catch((error) => {
-        if (ativo) setErro(error instanceof Error ? error.message : 'Nao foi possivel carregar o historico.');
+        if (ativo) setErro(error instanceof Error ? error.message : 'Não foi possível carregar o histórico.');
       })
       .finally(() => {
         if (ativo) setCarregando(false);
@@ -71,23 +71,23 @@ export function Historico() {
     };
   }, [id]);
 
-  const erroExibido = id ? erro : 'Paciente nao informado.';
+  const erroExibido = id ? erro : 'Paciente não informado.';
 
   return (
     <MainLayout withSidebar>
       <div className="pagina">
         <header className="pagina__cabecalho">
           <div>
-            <p className="pagina__rotulo-superior">Historico</p>
+            <p className="pagina__rotulo-superior">Histórico</p>
             <h1 className="pagina__titulo">{nomePaciente}</h1>
           </div>
         </header>
-        <Card title="Linha do tempo clinica" subtitle="Eventos relevantes do acompanhamento do paciente em ordem cronologica.">
+        <Card title="Linha do tempo clínica" subtitle="Eventos relevantes do acompanhamento do paciente em ordem cronologica.">
           {erroExibido ? <p className="campo__erro">{erroExibido}</p> : null}
-          {id && carregando ? <p className="opaco">Carregando historico clinico...</p> : null}
+          {id && carregando ? <p className="opaco">Carregando histórico clínico...</p> : null}
           {id && !carregando && !eventos.length ? (
             <EmptyState
-              title="Nenhum evento clinico registrado ainda."
+              title="Nenhum evento clínico registrado ainda."
               description="Quando exames, sintomas, alertas ou condutas forem cadastrados, eles aparecerao aqui em ordem cronologica."
             />
           ) : null}

@@ -25,9 +25,9 @@ export function Anamnese() {
         <Card title="Cadastro ou edição de informações clínicas">
           <div className="grade-formulario">
             <Input label="Queixa principal" placeholder="Fadiga, tosse, febre..." />
-            <Input label="Inicio dos sintomas" type="date" />
+            <Input label="Início dos sintomas" type="date" />
             <Textarea label="Historia da doenca atual" />
-            <Textarea label="Observacoes do medico" />
+            <Textarea label="Observações do médico" />
           </div>
           <div className="acoes-formulario"><Button>Salvar anamnese</Button></div>
         </Card>

@@ -29,7 +29,7 @@ export function SimulationActions({
         onClick={onRecalculate}
         disabled={!temTratamentos || recalculando}
       >
-        {recalculando ? 'Processando e salvando...' : simulacaoPendente ? 'Executar e salvar simulacao' : 'Executar e salvar nova simulacao'}
+        {recalculando ? 'Processando e salvando...' : simulacaoPendente ? 'Executar e salvar simulação' : 'Executar e salvar nova simulação'}
       </button>
       <button
         className="acoes-simulacao__secundario"
@@ -49,7 +49,7 @@ export function SimulationActions({
       </button>
       <small className="acoes-simulacao__motor">
         {ultimaSimulacaoSalvaEm && !simulacaoPendente
-          ? `Ultima simulacao salva no backend em ${ultimaSimulacaoSalvaEm}`
+          ? `Última simulação salva no backend em ${ultimaSimulacaoSalvaEm}`
           : 'Motor EDO + Monte Carlo + Filtro de Kalman'}
       </small>
     </div>

@@ -51,16 +51,16 @@ export function getClinicalProfile(paciente: Paciente): CancerProfile {
 export function getClinicalProfileLabel(profile: CancerProfile) {
   const labels: Record<CancerProfile, string> = {
     cpnpc: 'CPNPC / NSCLC',
-    pulmao: 'Cancer de pulmao',
-    mama: 'Cancer de mama',
+    pulmao: 'Câncer de pulmao',
+    mama: 'Câncer de mama',
     melanoma: 'Melanoma',
     renal: 'Carcinoma renal',
-    colorretal: 'Cancer colorretal',
-    gastrico: 'Cancer gastrico',
-    pancreas: 'Cancer de pancreas',
-    prostata: 'Cancer de prostata',
+    colorretal: 'Câncer colorretal',
+    gastrico: 'Câncer gastrico',
+    pancreas: 'Câncer de pancreas',
+    prostata: 'Câncer de prostata',
     outro: 'Outro tumor solido',
-    todos: 'Perfil oncologico',
+    todos: 'Perfil oncológico',
   };
   return labels[profile];
 }
@@ -87,16 +87,16 @@ function getRequiredData(profile: CancerProfile) {
   ];
 
   const byProfile: Record<CancerProfile, string[]> = {
-    cpnpc:    ['PD-L1', 'EGFR/ALK/ROS1/BRAF/MET/RET/NTRK quando aplicavel', 'ctDNA se houver resistencia suspeita', ...common],
-    pulmao:   ['PD-L1', 'EGFR/ALK/ROS1/BRAF/MET/RET/NTRK quando aplicavel', ...common],
-    mama:     ['ER/PR/HER2', 'BRCA/PIK3CA/ESR1 quando aplicavel', ...common],
-    melanoma: ['BRAF V600', 'LDH', 'TMB quando disponivel', ...common],
+    cpnpc:    ['PD-L1', 'EGFR/ALK/ROS1/BRAF/MET/RET/NTRK quando aplicável', 'ctDNA se houver resistencia suspeita', ...common],
+    pulmao:   ['PD-L1', 'EGFR/ALK/ROS1/BRAF/MET/RET/NTRK quando aplicável', ...common],
+    mama:     ['ER/PR/HER2', 'BRCA/PIK3CA/ESR1 quando aplicável', ...common],
+    melanoma: ['BRAF V600', 'LDH', 'TMB quando disponível', ...common],
     renal:    ['Creatinina/eGFR', 'Pressao arterial', 'PCR/LDH', 'Lipase se houver sintomas', ...common],
-    colorretal: ['RAS/RAF', 'MSI/dMMR', 'HER2 quando aplicavel', ...common],
+    colorretal: ['RAS/RAF', 'MSI/dMMR', 'HER2 quando aplicável', ...common],
     gastrico: ['HER2', 'PD-L1 CPS', 'CLDN18.2', 'MSI/dMMR', ...common],
     pancreas: ['Bilirrubina', 'BRCA1/2', 'MSI/dMMR se suspeito', ...common],
-    prostata: ['PSA', 'Gleason', 'BRCA1/2', 'PSMA quando aplicavel', ...common],
-    outro:    ['Painel molecular amplo quando aplicavel', ...common],
+    prostata: ['PSA', 'Gleason', 'BRCA1/2', 'PSMA quando aplicável', ...common],
+    outro:    ['Painel molecular amplo quando aplicável', ...common],
     todos:    common,
   };
 
@@ -111,22 +111,22 @@ function getMissingData(paciente: Paciente, profile: CancerProfile) {
 
   /* LDH ausente nas métricas do paciente */
   if (!hasMetric(paciente, 'LDH'))
-    missing.push('LDH nao informado no painel atual');
+    missing.push('LDH não informado no painel atual');
 
   /* Sem nenhum documento do tipo imagem */
   if (!paciente.documentos.some((doc) => doc.tipo === 'imagem'))
-    missing.push('Imagem recente deve ser confirmada antes de decisao');
+    missing.push('Imagem recente deve ser confirmada antes de decisão');
 
   /* Para CPNPC: sem CT ou perfil molecular */
   if (profile === 'cpnpc' && !paciente.documentos.some((doc) => doc.nome.toLowerCase().includes('ct')))
-    missing.push('Perfil molecular/ctDNA nao anexado');
+    missing.push('Perfil molecular/ctDNA não anexado');
 
   if (profile === 'melanoma')
-    missing.push('BRAF V600 nao registrado nos dados atuais');
+    missing.push('BRAF V600 não registrado nos dados atuais');
 
   /* Para carcinoma renal: creatinina ausente */
   if (profile === 'renal' && !hasMetric(paciente, 'Creatinina'))
-    missing.push('Funcao renal nao registrada no painel atual');
+    missing.push('Função renal não registrada no painel atual');
 
   return missing;
 }
@@ -146,7 +146,7 @@ function getSafetyFlags(paciente: Paciente) {
     flags.push({
       label: 'Risco global elevado',
       status: 'critico',
-      detail: 'Score alto exige revisao humana antes de simular intensificacao terapeutica.',
+      detail: 'Score alto exige revisão humana antes de simular intensificacao terapeutica.',
     });
   }
 
@@ -164,16 +164,16 @@ function getSafetyFlags(paciente: Paciente) {
     flags.push({
       label: 'Monitoramento ampliado',
       status: 'atencao',
-      detail: `${attentionMetrics.map((m) => m.nome).join(', ')} requer tendencia seriada, nao leitura isolada.`,
+      detail: `${attentionMetrics.map((m) => m.nome).join(', ')} requer tendência seriada, não leitura isolada.`,
     });
   }
 
   /* Se nenhum alerta foi gerado, adiciona um flag positivo */
   if (!flags.length) {
     flags.push({
-      label: 'Sem alerta critico nos dados atuais',
+      label: 'Sem alerta crítico nos dados atuais',
       status: 'estavel',
-      detail: 'Manter revisao de sintomas, exames e protocolo institucional.',
+      detail: 'Manter revisão de sintomas, exames e protocolo institucional.',
     });
   }
 
@@ -187,47 +187,47 @@ function getEvidence(profile: CancerProfile) {
   const links: Record<CancerProfile, ClinicalReview['evidence']> = {
     cpnpc: [
       { label: 'NCI PDQ - CPNPC/NSCLC', url: 'https://www.cancer.gov/types/lung/patient/non-small-cell-lung-treatment-pdq' },
-      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+      { label: 'iRECIST - progressão não confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
     ],
     pulmao: [
       { label: 'NCI PDQ - Pulmao', url: 'https://www.cancer.gov/types/lung' },
-      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+      { label: 'iRECIST - progressão não confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
     ],
     mama: [
       { label: 'NCI PDQ - Mama', url: 'https://www.cancer.gov/types/breast' },
-      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+      { label: 'iRECIST - progressão não confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
     ],
     melanoma: [
       { label: 'NCI PDQ - Melanoma', url: 'https://www.cancer.gov/types/skin/patient/melanoma-treatment-pdq' },
-      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+      { label: 'iRECIST - progressão não confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
     ],
     renal: [
       { label: 'NCI PDQ - Carcinoma renal', url: 'https://www.cancer.gov/types/kidney/hp/kidney-treatment-pdq' },
-      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+      { label: 'iRECIST - progressão não confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
     ],
     colorretal: [
       { label: 'NCI PDQ - Colorretal', url: 'https://www.cancer.gov/types/colorectal' },
-      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+      { label: 'iRECIST - progressão não confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
     ],
     gastrico: [
       { label: 'NCI PDQ - Gastrico', url: 'https://www.cancer.gov/types/stomach' },
-      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+      { label: 'iRECIST - progressão não confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
     ],
     pancreas: [
       { label: 'NCI PDQ - Pancreas', url: 'https://www.cancer.gov/types/pancreatic' },
-      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+      { label: 'iRECIST - progressão não confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
     ],
     prostata: [
       { label: 'NCI PDQ - Prostata', url: 'https://www.cancer.gov/types/prostate' },
-      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+      { label: 'iRECIST - progressão não confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
     ],
     outro: [
-      { label: 'NCI - Tratamentos de cancer', url: 'https://www.cancer.gov/about-cancer/treatment/types' },
-      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+      { label: 'NCI - Tratamentos de câncer', url: 'https://www.cancer.gov/about-cancer/treatment/types' },
+      { label: 'iRECIST - progressão não confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
     ],
     todos: [
-      { label: 'NCI - Tratamentos de cancer', url: 'https://www.cancer.gov/about-cancer/treatment/types' },
-      { label: 'iRECIST - progressao nao confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
+      { label: 'NCI - Tratamentos de câncer', url: 'https://www.cancer.gov/about-cancer/treatment/types' },
+      { label: 'iRECIST - progressão não confirmada', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5648544/' },
     ],
   };
   return links[profile];
@@ -250,10 +250,10 @@ export function getClinicalReview(paciente: Paciente): ClinicalReview {
     safetyFlags:  getSafetyFlags(paciente),
     /* Checklist fixo de validações obrigatórias antes de usar a simulação */
     checklist: [
-      'Confirmar diagnostico, estagio e linha de tratamento no prontuario.',
-      'Revisar tendencia de biomarcadores em serie antes de interpretar progressao.',
-      'Checar toxicidades imuno-mediadas: pele, pulmonar, hepatica, pancreatica e gastrointestinal.',
-      'Registrar justificativa clinica e conduta validada por profissional responsavel.',
+      'Confirmar diagnóstico, estágio e linha de tratamento no prontuario.',
+      'Revisar tendência de biomarcadores em serie antes de interpretar progressão.',
+      'Checar toxicidades imuno-mediadas: pele, pulmonar, hepática, pancreatica e gastrointestinal.',
+      'Registrar justificativa clínica e conduta validada por profissional responsavel.',
     ],
     evidence: getEvidence(profile),
   };

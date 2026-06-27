@@ -2,11 +2,11 @@
 import { Button } from '../../components/Button/Button';
 import './Home.css';
 
-/* PÃ¡gina inicial (landing page) â€” apresentaÃ§Ã£o da plataforma */
+/* Página inicial (landing page) — apresentação da plataforma */
 export function Home() {
   return (
     <main className="home-pagina">
-      {/* Barra de navegaÃ§Ã£o da landing page */}
+      {/* Barra de navegação da landing page */}
       <header className="home-nav">
         <Link className="home-nav__marca" to="/">
           <svg className="home-nav__marca-icone" viewBox="0 0 64 64" aria-hidden="true">
@@ -31,10 +31,10 @@ export function Home() {
       {/* Seção hero: título, descrição e representação computacional do paciente */}
       <section className="home-hero">
         <div className="home-hero__conteudo">
-          <p className="pagina__rotulo-superior">Imunoterapia oncolÃ³gica personalizada</p>
-          <h1>Onconexo<br />OncolÃ³gico</h1>
+          <p className="pagina__rotulo-superior">Imunoterapia oncológica personalizada</p>
+          <h1>Onconexo<br />Oncológico</h1>
           <p>
-            Modelo individual para monitoramento contÃ­nuo, simulaÃ§Ã£o in silico e apoio Ã  decisÃ£o clÃ­nica em pacientes
+            Modelo individual para monitoramento contínuo, simulação in silico e apoio à decisão clínica em pacientes
             tratados com imunoterapia.
           </p>
           <div className="home-hero__acoes">

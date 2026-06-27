@@ -58,8 +58,8 @@ async function ensureDemoDoctor(knex) {
       .where({ id: existing.id })
       .update({
         crm: "CRM-PE 12345",
-        specialty: "Oncologia Clinica",
-        institution: "Hospital das Clinicas",
+        specialty: "Oncologia Clínica",
+        institution: "Hospital das Clínicas",
         updated_at: knex.fn.now()
       })
       .returning("*");
@@ -73,8 +73,8 @@ async function ensureDemoDoctor(knex) {
       password_hash: await bcrypt.hash("Senha123!", 10),
       role: "doctor",
       crm: "CRM-PE 12345",
-      specialty: "Oncologia Clinica",
-      institution: "Hospital das Clinicas"
+      specialty: "Oncologia Clínica",
+      institution: "Hospital das Clínicas"
     })
     .returning("*");
 

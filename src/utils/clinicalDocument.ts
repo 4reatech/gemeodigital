@@ -451,12 +451,12 @@ function evidenciaTomografia(texto: string, dicom: boolean) {
   const n = normalizarTexto(texto);
   return pontuarTermos(n, [
     'tomografia computadorizada',
-    'tomografia de torax',
+    'tomografia de tórax',
     'tomografia toracica',
     'tomografia abdominal',
     'ct scan',
     'computed tomography',
-    'laudo radiologico',
+    'laudo radiológico',
     'laudo radiológico',
     'recist 1.1',
   ], {
@@ -472,7 +472,7 @@ function contagemSinaisFortes(texto: string, dicom: boolean) {
   if (estruturaRelatorio.test(texto)) total += 1;
   if (pontuarTermos(normalizarTexto(texto), [
     'hemograma', 'hemoglobina', 'leucocitos', 'plaquetas', 'ldh', 'lactato desidrogenase',
-    'valor de referencia', 'crm', 'laboratorio', 'laboratório',
+    'valor de referência', 'crm', 'laboratorio', 'laboratório',
   ]) >= 2) total += 1;
   if (evidenciaPetCt(texto) || evidenciaTomografia(texto, dicom)) total += 1;
   return total;
@@ -592,7 +592,7 @@ function classificarExame(texto: string, dicom: boolean): ClassificacaoExame {
     return { categoria: 'Laboratoriais', tipoExame: 'Painel laboratorial' };
   }
 
-  return { categoria: 'Laboratoriais', tipoExame: 'Nao identificado' };
+  return { categoria: 'Laboratoriais', tipoExame: 'Não identificado' };
 }
 
 function numeroDeTexto(valor: string) {
@@ -1324,7 +1324,7 @@ export async function processarDocumentoClinico(
       resumo_ia: resumoSecoes,
       achados_criticos: criticalFindings.map((achado) => achado.descricao),
       sinais_validacao: sinais,
-      classificacao_agente: sinais.includes('classificação por agente local/Ollama') || sinais.includes('confirmado por agente local/Ollama'),
+      classificacao_agente: sinais.includes('classificacao por agente local/Ollama') || sinais.includes('confirmado por agente local/Ollama'),
       fonte_texto: extracao.fonte,
       paginas_ocr: extracao.paginasOcr ?? null,
       pipeline: [

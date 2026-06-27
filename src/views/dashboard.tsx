@@ -1,6 +1,6 @@
 ﻿import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-// IMPORTANTE: Consumindo a fonte Ãºnica de dados
+// IMPORTANTE: Consumindo a fonte única de dados
 import { listaPacientes } from '../data/paciente'; 
 import '../css/dashboard.css';
 
@@ -20,9 +20,9 @@ const Dashboard: React.FC = () => {
       {isFilterOpen && (
         <div className="modal-overlay" onClick={() => setIsFilterOpen(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <button className="close-x" onClick={() => setIsFilterOpen(false)}>âœ•</button>
+            <button className="close-x" onClick={() => setIsFilterOpen(false)}>✕</button>
             <h2>Filtrar Paciente</h2>
-            <p className="modal-description">Refine a visualizaÃ§Ã£o da triagem hospitalar</p>
+            <p className="modal-description">Refine a visualização da triagem hospitalar</p>
 
             <form className="modal-form">
               <div className="form-row">
@@ -30,13 +30,13 @@ const Dashboard: React.FC = () => {
                   <label>Status do Paciente</label>
                   <select defaultValue="">
                     <option value="" disabled>Selecione</option>
-                    <option value="Critico">CrÃ­tico</option>
+                    <option value="Critico">Crítico</option>
                     <option value="Monitorar">Monitorar</option>
-                    <option value="Estavel">EstÃ¡vel</option>
+                    <option value="Estavel">Estável</option>
                   </select>
                 </div>
                 <div className="input-field">
-                  <label>EstÃ¡gio</label>
+                  <label>Estágio</label>
                   <select defaultValue="">
                     <option value="" disabled>Selecione</option>
                     <option value="I">I</option>
@@ -49,11 +49,11 @@ const Dashboard: React.FC = () => {
 
               <div className="form-row">
                 <div className="input-field">
-                  <label>Data de AdmissÃ£o</label>
+                  <label>Data de Admissão</label>
                   <input type="date" />
                 </div>
                 <div className="input-field">
-                  <label>DiagnÃ³stico Principal</label>
+                  <label>Diagnóstico Principal</label>
                   <select defaultValue="">
                     <option value="" disabled>Selecione</option>
                     <option value="CPNPC">CPNPC</option>
@@ -76,13 +76,13 @@ const Dashboard: React.FC = () => {
       {isSearchOpen && (
         <div className="modal-overlay" onClick={() => setIsSearchOpen(false)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-            <button className="close-x" onClick={() => setIsSearchOpen(false)}>âœ•</button>
+            <button className="close-x" onClick={() => setIsSearchOpen(false)}>✕</button>
             <h2>Buscar Paciente</h2>
-            <p className="modal-description">Localize o prontuÃ¡rio no sistema</p>
+            <p className="modal-description">Localize o prontuário no sistema</p>
             <form className="modal-form">
               <div className="input-field">
                 <label>Dados do Paciente</label>
-                <input type="text" placeholder="Nome, CPF ou ProntuÃ¡rio" />
+                <input type="text" placeholder="Nome, CPF ou Prontuário" />
               </div>
               <div className="input-field">
                 <label>ID do Onconexo</label>
@@ -102,17 +102,17 @@ const Dashboard: React.FC = () => {
         <ul className="nav-menu">
           <li className="active">Triagem de Risco</li>
           <li>Alertas</li>
-          <li>SimulaÃ§Ã£o</li>
-          <li>RelatÃ³rio</li>
+          <li>Simulação</li>
+          <li>Relatório</li>
           <li>Perfil Paciente</li>
         </ul>
         <div className="user-profile">Dr. C</div>
       </nav>
 
-      {/* CONTEÃšDO PRINCIPAL */}
+      {/* CONTEÚDO PRINCIPAL */}
       <main className="dash-content">
         <header className="page-header">
-          <h1>Triagem de Risco â€” <span>Pacientes</span></h1>
+          <h1>Triagem de Risco — <span>Pacientes</span></h1>
           <div className="header-buttons">
             <button className="btn btn-dark" onClick={() => setIsFilterOpen(true)}>Filtrar</button>
             <button className="btn btn-medium" onClick={() => setIsSearchOpen(true)}>Buscar Paciente</button>
@@ -123,9 +123,9 @@ const Dashboard: React.FC = () => {
         {/* CARDS DE INDICADORES (KPIs) */}
         <section className="kpi-grid">
           <div className="kpi-card border-critico">
-            <label>CrÃ­ticos</label>
+            <label>Críticos</label>
             <div className="value text-critico">2</div>
-            <small>AÃ§Ã£o {"<"} 72h necessÃ¡ria</small>
+            <small>Ação {"<"} 72h necessária</small>
           </div>
           <div className="kpi-card border-risco">
             <label>Em Risco</label>
@@ -133,7 +133,7 @@ const Dashboard: React.FC = () => {
             <small>Monitoramento ativo</small>
           </div>
           <div className="kpi-card border-estavel">
-            <label>EstÃ¡veis</label>
+            <label>Estáveis</label>
             <div className="value text-estavel">18</div>
             <small>Ciclo em andamento</small>
           </div>
@@ -152,13 +152,13 @@ const Dashboard: React.FC = () => {
               <thead>
                 <tr>
                   <th>Paciente</th>
-                  <th>EstÃ¡gio</th>
+                  <th>Estágio</th>
                   <th>Score</th>
                   <th>Tumor</th>
-                  <th>DiagnÃ³stico</th>
-                  <th>Ãšltimo Ciclo</th>
+                  <th>Diagnóstico</th>
+                  <th>Último Ciclo</th>
                   <th>Status</th>
-                  <th>AÃ§Ã£o</th>
+                  <th>Ação</th>
                 </tr>
               </thead>
               <tbody>
@@ -171,7 +171,7 @@ const Dashboard: React.FC = () => {
         <div>
           <p className="p-name">{p.nome}</p>
           {/* Mudamos p.condicao para p.diagnostico */}
-          <p className="p-id">ID #{p.id} Â· {p.diagnostico}</p>
+          <p className="p-id">ID #{p.id} · {p.diagnostico}</p>
         </div>
       </div>
     </td>
@@ -179,7 +179,7 @@ const Dashboard: React.FC = () => {
     <td className={`font-bold status-${p.status}`}>{p.score}</td>
     <td className={`status-${p.status}`}>{p.tumor}</td>
     <td>{p.diagnostico}</td>
-    <td>{p.ultimoCiclo.split(' â€” ')[0]}</td> {/* Pega sÃ³ a parte do Ciclo */}
+    <td>{p.ultimoCiclo.split(' — ')[0]}</td> {/* Pega só a parte do Ciclo */}
     <td><span className={`pill pill-${p.status}`}>{p.status}</span></td>
     <td>
       <button 

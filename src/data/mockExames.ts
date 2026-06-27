@@ -10,9 +10,9 @@ export const mockExames: Exame[] = [
   /* TC com contraste de Carlos — analisado, com achado */
   {
     id: 'e1', pacienteId: '2041', paciente: 'Carlos H. M.',
-    nome: 'TC de torax com contraste', tipo: 'imagem',
+    nome: 'TC de tórax com contraste', tipo: 'imagem',
     data: '01/04/2026', ciclo: 'Ciclo 18', status: 'analisado',
-    resumo: 'Lesao em lobo superior direito com aumento discreto.',
+    resumo: 'Lesão em lobo superior direito com aumento discreto.',
   },
   /* PET-CT de Maria — em revisão, sem novos focos */
   {
@@ -26,6 +26,6 @@ export const mockExames: Exame[] = [
     id: 'e3', pacienteId: '2067', paciente: 'Fernanda L. K.',
     nome: 'Painel laboratorial', tipo: 'sangue',
     data: '24/04/2026', ciclo: 'Ciclo 1', status: 'pendente',
-    resumo: 'PCR e LDH elevados, aguardando validacao.',
+    resumo: 'PCR e LDH elevados, aguardando validação.',
   },
 ];

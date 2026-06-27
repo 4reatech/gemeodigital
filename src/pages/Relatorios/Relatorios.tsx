@@ -47,7 +47,7 @@ export function Relatorios() {
         setPacientes(rows);
         setFormulario((f) => ({ ...f, pacienteId: f.pacienteId || rows[0]?.id || '' }));
       })
-      .catch((error) => setErro(error instanceof Error ? error.message : 'Nao foi possivel carregar pacientes.'));
+      .catch((error) => setErro(error instanceof Error ? error.message : 'Não foi possível carregar pacientes.'));
   }, []);
 
   useEffect(() => {
@@ -65,7 +65,7 @@ export function Relatorios() {
 
   function salvarRelatorio() {
     if (!formulario.titulo.trim()) {
-      setErroModal('Informe um titulo para o relatorio.');
+      setErroModal('Informe um título para o relatório.');
       return;
     }
     const paciente = pacientes.find((item) => item.id === formulario.pacienteId);
@@ -82,7 +82,7 @@ export function Relatorios() {
     };
     setLista((atual) => [novo, ...atual]);
     setModalAberto(false);
-    setFeedback('Relatorio adicionado a esta conta.');
+    setFeedback('Relatório adicionado a esta conta.');
     window.setTimeout(() => setFeedback(null), 4500);
   }
 
@@ -91,17 +91,17 @@ export function Relatorios() {
       <div className="pagina">
         <header className="pagina__cabecalho">
           <div>
-            <p className="pagina__rotulo-superior">Analise</p>
-            <h1 className="pagina__titulo">Relatorios</h1>
-            <p className="pagina__descricao">Relatorios locais da conta logada, com paciente associado quando aplicavel.</p>
+            <p className="pagina__rotulo-superior">Análise</p>
+            <h1 className="pagina__titulo">Relatórios</h1>
+            <p className="pagina__descricao">Relatórios locais da conta logada, com paciente associado quando aplicável.</p>
           </div>
-          <Button type="button" onClick={abrirModal} aria-haspopup="dialog">Novo relatorio</Button>
+          <Button type="button" onClick={abrirModal} aria-haspopup="dialog">Novo relatório</Button>
         </header>
 
         {feedback ? <div className="feedback-sucesso" role="status">{feedback}</div> : null}
         {erro ? <p className="campo__erro">{erro}</p> : null}
 
-        <Card title="Relatorios salvos">
+        <Card title="Relatórios salvos">
           {ordenados.length ? (
             <Table<RelatorioLocal>
               data={ordenados}
@@ -115,16 +115,16 @@ export function Relatorios() {
                 { key: 'status', header: 'Status', render: (relatorio) => <StatusBadge status={relatorio.status} /> },
               ]}
             />
-          ) : <p className="opaco">Nenhum relatorio cadastrado para esta conta.</p>}
+          ) : <p className="opaco">Nenhum relatório cadastrado para esta conta.</p>}
         </Card>
       </div>
 
-      <Modal open={modalAberto} onClose={() => setModalAberto(false)} title="Novo relatorio" description="Este relatorio fica separado por usuario." footer={<><Button type="button" variant="fantasma" onClick={() => setModalAberto(false)}>Cancelar</Button><Button type="button" onClick={salvarRelatorio}>Salvar</Button></>}>
+      <Modal open={modalAberto} onClose={() => setModalAberto(false)} title="Novo relatório" description="Este relatório fica separado por usuário." footer={<><Button type="button" variant="fantasma" onClick={() => setModalAberto(false)}>Cancelar</Button><Button type="button" onClick={salvarRelatorio}>Salvar</Button></>}>
         {erroModal ? <p className="campo__erro" role="alert" style={{ marginBottom: 12 }}>{erroModal}</p> : null}
         <div className="grade-formulario">
-          <Input label="Titulo" value={formulario.titulo} onChange={(event) => setFormulario((f) => ({ ...f, titulo: event.target.value }))} />
+          <Input label="Título" value={formulario.titulo} onChange={(event) => setFormulario((f) => ({ ...f, titulo: event.target.value }))} />
           <Select label="Paciente vinculado" value={formulario.pacienteId} onChange={(event) => setFormulario((f) => ({ ...f, pacienteId: event.target.value }))}>
-            <option value="">Nao vincular</option>
+            <option value="">Não vincular</option>
             {pacientes.map((paciente) => <option key={paciente.id} value={paciente.id}>{paciente.nome} - {paciente.diagnostico}</option>)}
           </Select>
           <Input label="Periodo" placeholder="Ex.: Abr/2026" value={formulario.periodo} onChange={(event) => setFormulario((f) => ({ ...f, periodo: event.target.value }))} />

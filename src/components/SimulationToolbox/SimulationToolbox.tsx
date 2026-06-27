@@ -92,7 +92,7 @@ export function SimulationToolbox({ treatments, appliedIds, onApply, perfilLabel
                     anyItem.categoria === 'Procedimento' ||
                     item.nome.toLowerCase().includes('biopsia') ||
                     item.nome.toLowerCase().includes('painel') ||
-                    item.nome.toLowerCase().includes('confirmação') ||
+                    item.nome.toLowerCase().includes('confirmacao') ||
                     item.nome.toLowerCase().includes('experimental'))
                 ))
             );
@@ -116,7 +116,7 @@ export function SimulationToolbox({ treatments, appliedIds, onApply, perfilLabel
             item.categoria === 'Procedimento' ||
             item.nome.toLowerCase().includes('biopsia') ||
             item.nome.toLowerCase().includes('painel') ||
-            item.nome.toLowerCase().includes('confirmação') ||
+            item.nome.toLowerCase().includes('confirmacao') ||
             item.nome.toLowerCase().includes('experimental'),
         );
         break;

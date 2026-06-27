@@ -30,7 +30,7 @@ import './Exames.css';
 
 type CategoriaExame = CategoriaClinica;
 type Criticidade = CriticidadeClinica;
-type StatusProcessamento = 'Fila' | 'OCR' | 'Extração' | 'Revisão' | 'Concluído' | 'Erro';
+type StatusProcessamento = 'Fila' | 'OCR' | 'Extracao' | 'Revisao' | 'Concluído' | 'Erro';
 
 type BiomarcadorPrioritario = {
   nome: string;
@@ -107,7 +107,7 @@ const examesPorCategoria: Record<CategoriaExame, string[]> = {
 
 const achadosSemHistorico = [
   'Sem exame anterior estruturado para comparar este valor.',
-  'Este resultado so deve virar linha de base depois da revisao medica.',
+  'Este resultado só deve virar linha de base depois da revisão médica.',
   'Tendencias e deltas aparecem quando houver outro exame comparavel.',
 ];
 
@@ -115,7 +115,7 @@ function fileToBase64(file: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
-    reader.onerror = () => reject(new Error('Nao foi possivel ler o arquivo.'));
+    reader.onerror = () => reject(new Error('Não foi possível ler o arquivo.'));
     reader.readAsDataURL(file);
   });
 }
@@ -221,7 +221,7 @@ function gerarLinhaTempoClinica(
   arquivosSessao.forEach((arquivo) => {
     const data = new Date(arquivo.file.lastModified || Date.now());
     eventos.push({
-      data: 'Sessao',
+      data: 'Sessão',
       titulo: arquivo.tipoDetectado,
       detalhe: `${arquivo.nome} | ${statusParaTexto(arquivo)}`,
       timestamp: Math.max(data.getTime(), Date.now()),
@@ -291,7 +291,7 @@ function gerarAchadosClinicos(biomarcadores: ArquivoProcessado['biomarcadores'],
 
   return comparacoes.map((item) => {
     const unidade = item.unidade ? ` ${item.unidade}` : '';
-    if (item.direcao === 'sem variação relevante') {
+    if (item.direcao === 'sem variacao relevante') {
       return `${item.nome} sem variação relevante em relação ao exame anterior (${item.atual}${unidade}).`;
     }
     return `${item.nome} ${item.direcao} ${Math.abs(item.percentual).toFixed(0)}% desde o exame anterior (${item.anterior}${unidade} → ${item.atual}${unidade}).`;
@@ -369,8 +369,8 @@ function statusParaTexto(arquivo: ArquivoProcessado) {
   const { status } = arquivo;
   if (status === 'Fila') return `${arquivo.tipoDetectado} identificado`;
   if (status === 'OCR') return arquivo.progresso < 30 ? 'Processando…' : 'OCR concluído';
-  if (status === 'Extração') return 'Extraindo biomarcadores…';
-  if (status === 'Revisão') return 'Classificando achados críticos';
+  if (status === 'Extracao') return 'Extraindo biomarcadores…';
+  if (status === 'Revisao') return 'Classificando achados críticos';
   if (status === 'Concluído') return 'Estruturado e indexado';
   if (status === 'Erro') return '⚠️ Arquivo não reconhecido como exame médico';
   return status;
@@ -401,7 +401,7 @@ export function Exames() {
         setExames(exams);
         setPacienteSelecionadoId(patients[0]?.id || '');
       })
-      .catch((error) => setErro(error instanceof Error ? error.message : 'Nao foi possivel carregar exames.'));
+      .catch((error) => setErro(error instanceof Error ? error.message : 'Não foi possível carregar exames.'));
   }, []);
 
   useEffect(() => {
@@ -482,7 +482,7 @@ export function Exames() {
         nome: item.nome,
         anterior: `${item.anterior}${item.unidade ? ` ${item.unidade}` : ''}`,
         atual: `${item.atual}${item.unidade ? ` ${item.unidade}` : ''}`,
-        delta: item.direcao === 'sem variação relevante' ? 'sem variação' : `${item.percentual > 0 ? '+' : ''}${item.percentual.toFixed(0)}%`,
+        delta: item.direcao === 'sem variacao relevante' ? 'sem variação' : `${item.percentual > 0 ? '+' : ''}${item.percentual.toFixed(0)}%`,
         criticidade: item.criticidade,
       }));
     }
@@ -560,7 +560,7 @@ export function Exames() {
       setMensagem(`Exame revisado e salvo para ${pacienteSelecionado?.nome}.`);
       window.setTimeout(() => setMensagem(''), 3600);
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Nao foi possivel salvar o exame revisado.');
+      setErro(error instanceof Error ? error.message : 'Não foi possível salvar o exame revisado.');
       throw error;
     }
   }
@@ -568,8 +568,8 @@ export function Exames() {
   function simularPipeline(id: string) {
     const etapas: Array<{ status: StatusProcessamento; progresso: number; atraso: number }> = [
       { status: 'OCR', progresso: 28, atraso: 350 },
-      { status: 'Extração', progresso: 58, atraso: 900 },
-      { status: 'Revisão', progresso: 82, atraso: 1450 },
+      { status: 'Extracao', progresso: 58, atraso: 900 },
+      { status: 'Revisao', progresso: 82, atraso: 1450 },
       { status: 'Concluído', progresso: 100, atraso: 2100 },
     ];
 
@@ -798,13 +798,13 @@ export function Exames() {
                   <h2>Acompanhamento longitudinal</h2>
                   <p>
                     {linhaTempoClinica.length
-                      ? 'Eventos reais do paciente selecionado, combinando documentos salvos, exames do backend e arquivos desta sessao.'
+                      ? 'Eventos reais do paciente selecionado, combinando documentos salvos, exames do backend e arquivos desta sessão.'
                       : 'Nenhum documento ou exame estruturado foi encontrado para este paciente.'}
                   </p>
                 </div>
                 <span>
                   {quantidadeDocumentosComBiomarcadores >= 2
-                    ? 'Comparacao temporal disponivel'
+                    ? 'Comparacao temporal disponível'
                     : quantidadeDocumentosComBiomarcadores === 1
                       ? 'Aguardando novo exame comparavel'
                       : 'Sem biomarcadores seriados'}
@@ -821,7 +821,7 @@ export function Exames() {
                         <p>{item.detalhe}</p>
                       </div>
                     </div>
-                  )) : <p className="timeline-exames__vazio">Sem linha do tempo clinica para exibir.</p>}
+                  )) : <p className="timeline-exames__vazio">Sem linha do tempo clínica para exibir.</p>}
                 </div>
 
                 <div className="evolucao-biomarcadores">
@@ -831,7 +831,7 @@ export function Exames() {
                       <strong>{item.atual}</strong>
                       <small>Anterior: {item.anterior} · {item.delta}</small>
                     </div>
-                  )) : <p className="evolucao-biomarcadores__vazio">Nenhum biomarcador real disponivel para montar evolucao.</p>}
+                  )) : <p className="evolucao-biomarcadores__vazio">Nenhum biomarcador real disponível para montar evolução.</p>}
                 </div>
               </div>
             </section>
@@ -950,7 +950,7 @@ export function Exames() {
           <div className="visualizador-clinico__topo">
             <div>
               <h2>Visualizador do arquivo enviado</h2>
-              <p>Preview do PDF ou imagem selecionada nesta sessao, com zoom e pan quando o zoom estiver acima de 100%.</p>
+              <p>Preview do PDF ou imagem selecionada nesta sessão, com zoom e pan quando o zoom estiver acima de 100%.</p>
             </div>
             <div className="visualizador-clinico__acoes">
               <Button type="button" variant="fantasma" onClick={() => atualizarZoom(zoom - 0.2)}>- Zoom</Button>
@@ -974,7 +974,7 @@ export function Exames() {
                   <strong>{arquivo.tipoDetectado}</strong>
                   <small>{arquivo.nome}</small>
                 </button>
-              )) : <p className="miniaturas-exames__vazio">Nenhum arquivo enviado nesta sessao.</p>}
+              )) : <p className="miniaturas-exames__vazio">Nenhum arquivo enviado nesta sessão.</p>}
             </div>
 
             <div

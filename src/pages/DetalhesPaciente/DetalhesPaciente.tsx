@@ -38,7 +38,7 @@ import './DetalhesPaciente.css';
 
 const abas = [
   { id: 'dados', label: 'Dados e Exames' },
-  { id: 'historico', label: 'Historico' },
+  { id: 'historico', label: 'Histórico' },
   { id: 'sintomas', label: 'Sintomas diarios' },
   { id: 'upload', label: 'Upload exames' },
 ];
@@ -64,7 +64,7 @@ const rotulosTipoTimeline: Record<TimelineEventType, string> = {
   ALERT: 'Alerta',
   APPOINTMENT: 'Consulta',
   MEDICAL_CONDUCT: 'Conduta',
-  RISK_UPDATE: 'Risco clinico',
+  RISK_UPDATE: 'Risco clínico',
   NOTE: 'Nota',
 };
 
@@ -190,7 +190,7 @@ function fileToBase64(file: File) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
-    reader.onerror = () => reject(new Error('Nao foi possivel ler o arquivo.'));
+    reader.onerror = () => reject(new Error('Não foi possível ler o arquivo.'));
     reader.readAsDataURL(file);
   });
 }
@@ -215,7 +215,7 @@ function dataHoraLocalAtual() {
 
 function formatarDataTimeline(value: string) {
   const data = new Date(value);
-  if (Number.isNaN(data.getTime())) return 'Data nao informada';
+  if (Number.isNaN(data.getTime())) return 'Data não informada';
   return `${data.toLocaleDateString('pt-BR')} - ${data.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
 }
 
@@ -356,8 +356,8 @@ export function DetalhesPaciente() {
         setTimelineErro('');
       })
       .catch((error) => {
-        setErro(error instanceof Error ? error.message : 'Paciente nao encontrado.');
-        setTimelineErro(error instanceof Error ? error.message : 'Nao foi possivel carregar o historico.');
+        setErro(error instanceof Error ? error.message : 'Paciente não encontrado.');
+        setTimelineErro(error instanceof Error ? error.message : 'Não foi possível carregar o histórico.');
       })
       .finally(() => setTimelineCarregando(false));
   }, [id]);
@@ -390,7 +390,7 @@ export function DetalhesPaciente() {
       setEventosTimeline(await listPatientTimeline(id, { limit: 100 }));
       setTimelineErro('');
     } catch (error) {
-      setTimelineErro(error instanceof Error ? error.message : 'Nao foi possivel atualizar o historico.');
+      setTimelineErro(error instanceof Error ? error.message : 'Não foi possível atualizar o histórico.');
     }
   }
 
@@ -413,7 +413,7 @@ export function DetalhesPaciente() {
     const titulo = formTimeline.title.trim();
     const descricao = formTimeline.description.trim();
     if (!titulo || !descricao || !formTimeline.eventDate) {
-      setErroFormularioTimeline('Preencha tipo, titulo, descricao e data do evento.');
+      setErroFormularioTimeline('Preencha tipo, título, descricao e data do evento.');
       return;
     }
 
@@ -435,10 +435,10 @@ export function DetalhesPaciente() {
       });
       setEventosTimeline((atuais) => [novoEvento, ...atuais].sort((a, b) => new Date(b.event_date).getTime() - new Date(a.event_date).getTime()));
       setModalTimelineAberto(false);
-      setUploadStatus('Registro adicionado ao historico clinico.');
+      setUploadStatus('Registro adicionado ao histórico clínico.');
       window.setTimeout(() => setUploadStatus(''), 2500);
     } catch (error) {
-      setErroFormularioTimeline(error instanceof Error ? error.message : 'Nao foi possivel adicionar o registro.');
+      setErroFormularioTimeline(error instanceof Error ? error.message : 'Não foi possível adicionar o registro.');
     } finally {
       setSalvandoTimeline(false);
     }
@@ -502,7 +502,7 @@ export function DetalhesPaciente() {
       });
       setUploadStatus(`${extracao.tipoExame} identificado. Revise os valores antes de salvar.`);
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Nao foi possivel anexar documento.');
+      setErro(error instanceof Error ? error.message : 'Não foi possível anexar documento.');
       setUploadStatus('');
     }
   }
@@ -542,7 +542,7 @@ export function DetalhesPaciente() {
         window.setTimeout(() => setUploadStatus(''), 3000);
       }, 1200);
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Nao foi possivel salvar o documento revisado.');
+      setErro(error instanceof Error ? error.message : 'Não foi possível salvar o documento revisado.');
       setUploadStatus('');
       throw error;
     }
@@ -688,7 +688,7 @@ export function DetalhesPaciente() {
         window.setTimeout(() => setUploadStatus(''), 3000);
       }, 1200);
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Nao foi possivel salvar a entrada manual.');
+      setErro(error instanceof Error ? error.message : 'Não foi possível salvar a entrada manual.');
       setUploadStatus('');
       throw error;
     }
@@ -720,7 +720,7 @@ export function DetalhesPaciente() {
       window.setTimeout(() => setUploadStatus(''), 2500);
       window.setTimeout(() => setRegistroDestacadoId(null), 1800);
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Nao foi possivel salvar o sintoma.');
+      setErro(error instanceof Error ? error.message : 'Não foi possível salvar o sintoma.');
     } finally {
       setSalvandoSintoma(false);
     }
@@ -738,7 +738,7 @@ export function DetalhesPaciente() {
   async function excluirDocumento(documento: DocumentoPacienteApi) {
     if (!id || documentoExcluindoId) return;
     const confirmado = window.confirm(
-      `Excluir o exame "${documento.file_name}" do prontuario?\n\nAlertas e metricas gerados por esse exame tambem serao removidos quando estiverem vinculados a ele.`
+      `Excluir o exame "${documento.file_name}" do prontuario?\n\nAlertas e metricas gerados por esse exame tambem serão removidos quando estiverem vinculados a ele.`
     );
     if (!confirmado) return;
 
@@ -759,7 +759,7 @@ export function DetalhesPaciente() {
       setUploadStatus('Exame excluido do prontuario.');
       window.setTimeout(() => setUploadStatus(''), 3000);
     } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Nao foi possivel excluir o exame.');
+      setErro(error instanceof Error ? error.message : 'Não foi possível excluir o exame.');
       setUploadStatus('');
     } finally {
       setDocumentoExcluindoId(null);
@@ -813,7 +813,7 @@ export function DetalhesPaciente() {
                 {gateSimulacao.estado === 1 ? 'Simular indisponível' : 'Simular'}
               </Button>
             ) : null}
-            <Button onClick={() => navigate(`/pacientes/${paciente.id}/tomada-decisao`)}>Tomar decisao</Button>
+            <Button onClick={() => navigate(`/pacientes/${paciente.id}/tomada-decisao`)}>Tomar decisão</Button>
           </div>
         </section>
 
@@ -824,13 +824,13 @@ export function DetalhesPaciente() {
 
         {aba === 'dados' ? (
           <div className="grade-secoes">
-            <Card className="coluna-7" title="Informacoes clinicas">
+            <Card className="coluna-7" title="Informações clínicas">
               <div className="lista-informacoes">
                 <p><span>Nome completo</span><strong>{paciente.nomeCompleto}</strong></p>
                 <p><span>Protocolo</span><strong>{paciente.protocolo}</strong></p>
                 <p><span>PD-L1</span><strong>{paciente.pdL1}</strong></p>
                 <p><span>ECOG</span><strong>{paciente.ecog}</strong></p>
-                <p><span>Ultima consulta</span><strong>{paciente.ultimaConsulta}</strong></p>
+                <p><span>Última consulta</span><strong>{paciente.ultimaConsulta}</strong></p>
               </div>
             </Card>
             <Card className="coluna-5" title="Alertas ativos do paciente">
@@ -967,12 +967,12 @@ export function DetalhesPaciente() {
 
         {aba === 'historico' ? (
           <Card
-            title="Linha do tempo clinica"
+            title="Linha do tempo clínica"
             subtitle="Eventos relevantes do acompanhamento do paciente em ordem cronologica."
             actions={<Button type="button" onClick={abrirRegistroTimeline}>Adicionar registro</Button>}
           >
             <div className="historico-clinico">
-              <div className="historico-clinico__filtros" role="tablist" aria-label="Filtros do historico clinico">
+              <div className="historico-clinico__filtros" role="tablist" aria-label="Filtros do histórico clínico">
                 {filtrosTimeline.map((filtro) => (
                   <button
                     key={filtro.id}
@@ -988,7 +988,7 @@ export function DetalhesPaciente() {
               {timelineErro ? <p className="campo__erro">{timelineErro}</p> : null}
 
               {timelineCarregando ? (
-                <p className="opaco">Carregando historico clinico...</p>
+                <p className="opaco">Carregando histórico clínico...</p>
               ) : eventosTimelineFiltrados.length ? (
                 <div className="timeline-clinica">
                   {eventosTimelineFiltrados.map((evento) => (
@@ -1020,7 +1020,7 @@ export function DetalhesPaciente() {
                 </div>
               ) : (
                 <div className="historico-vazio">
-                  <strong>Nenhum evento clinico registrado ainda.</strong>
+                  <strong>Nenhum evento clínico registrado ainda.</strong>
                   <p>Exames, sintomas, alertas e condutas aparecerao aqui automaticamente conforme forem registrados.</p>
                 </div>
               )}
@@ -1159,7 +1159,7 @@ export function DetalhesPaciente() {
           if (!salvandoTimeline) setModalTimelineAberto(false);
         }}
         title="Adicionar registro"
-        description="Inclua uma nota clinica ou conduta manual vinculada a este paciente."
+        description="Inclua uma nota clínica ou conduta manual vinculada a este paciente."
       >
         <form className="formulario-timeline" onSubmit={salvarRegistroTimeline}>
           <div className="grade-formulario">
@@ -1168,11 +1168,11 @@ export function DetalhesPaciente() {
               value={formTimeline.eventType}
               onChange={(event) => setFormTimeline((atual) => ({ ...atual, eventType: event.target.value as 'MEDICAL_CONDUCT' | 'NOTE' }))}
             >
-              <option value="MEDICAL_CONDUCT">Conduta medica</option>
-              <option value="NOTE">Nota clinica</option>
+              <option value="MEDICAL_CONDUCT">Conduta médica</option>
+              <option value="NOTE">Nota clínica</option>
             </Select>
             <Input
-              label="Titulo"
+              label="Título"
               value={formTimeline.title}
               maxLength={160}
               required
@@ -1194,7 +1194,7 @@ export function DetalhesPaciente() {
               <option value="LOW">Baixa</option>
               <option value="MODERATE">Moderada</option>
               <option value="HIGH">Alta</option>
-              <option value="CRITICAL">Critica</option>
+              <option value="CRITICAL">Crítica</option>
             </Select>
           </div>
           <Textarea
@@ -1233,7 +1233,7 @@ export function DetalhesPaciente() {
                   onChange={(event) => setRevisaoDocumento((atual) => atual ? { ...atual, dataExame: event.target.value } : atual)}
                 />
               </label>
-              <p className="opaco">Se a data do laudo vier ausente ou duvidosa, o sistema usa a data atual. O medico pode corrigir antes de salvar.</p>
+              <p className="opaco">Se a data do laudo vier ausente ou duvidosa, o sistema usa a data atual. O médico pode corrigir antes de salvar.</p>
             </div>
             <ClinicalValueReview
             title={`Revisar ${revisaoDocumento.extracao.tipoExame}`}
@@ -1339,13 +1339,13 @@ export function DetalhesPaciente() {
                     <span className="grupo-documentos__marcador">{grupo.marcador}</span>
                     <div>
                       <strong>{grupo.titulo}</strong>
-                      <small>Historico completo - {grupo.total} documento(s)</small>
+                      <small>Histórico completo - {grupo.total} documento(s)</small>
                     </div>
                   </header>
                   {opcoes.length ? (
                     <div className="evolucao-documentos">
                       <label>
-                        Evolucao
+                        Evolução
                         <select
                           value={valorSelecionado}
                           onChange={(event) => setValorEvolucaoPorGrupo((atuais) => ({ ...atuais, [grupo.id]: event.target.value }))}

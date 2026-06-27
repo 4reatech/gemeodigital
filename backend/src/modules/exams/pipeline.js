@@ -260,9 +260,9 @@ async function createAlert(patient, snapshot, level, biomarkers, zScores, conflu
 }
 
 function buildAlertContext(level, biomarkers, pFailure72h) {
-  if (level === 3) return `Alerta nivel 3: NLR=${biomarkers.nlr.toFixed(2)}, IAMT=${biomarkers.iamt.toFixed(2)}, P_falencia_72h=${pFailure72h.toFixed(2)}.`;
-  if (level === 2) return "Alerta nivel 2: multiplos sinais moderados em confluencia estatistica.";
-  return "Alerta nivel 1: alteracao isolada acima do baseline individual.";
+  if (level === 3) return `Alerta nível 3: NLR=${biomarkers.nlr.toFixed(2)}, IAMT=${biomarkers.iamt.toFixed(2)}, P_falencia_72h=${pFailure72h.toFixed(2)}.`;
+  if (level === 2) return "Alerta nível 2: multiplos sinais moderados em confluencia estatistica.";
+  return "Alerta nível 1: alteracao isolada acima do baseline individual.";
 }
 
 async function shouldRefreshSimulation(patientId) {

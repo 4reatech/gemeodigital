@@ -224,14 +224,14 @@ function calcularRiscoDocumento(input) {
 
 function contextoAlertaDocumento(input, riscoCalculado) {
   const structuredData = jsonObject(input.structured_data);
-  const tipo = structuredData.tipo_exame || structuredData.tipoExame || input.document_type || "documento clinico";
+  const tipo = structuredData.tipo_exame || structuredData.tipoExame || input.document_type || "documento clínico";
   const resumo = riscoCalculado.riscoClinico.resumo || input.clinical_summary;
-  if (resumo) return `Alerta nivel ${riscoCalculado.nivel} por laudo (${tipo}): ${resumo}`;
+  if (resumo) return `Alerta nível ${riscoCalculado.nivel} por laudo (${tipo}): ${resumo}`;
 
   const achado = riscoCalculado.achadosRelevantes.map(descricaoDeItem).find(Boolean);
-  if (achado) return `Alerta nivel ${riscoCalculado.nivel} por laudo (${tipo}): ${achado}`;
+  if (achado) return `Alerta nível ${riscoCalculado.nivel} por laudo (${tipo}): ${achado}`;
 
-  return `Alerta nivel ${riscoCalculado.nivel} por laudo digitalizado (${tipo}).`;
+  return `Alerta nível ${riscoCalculado.nivel} por laudo digitalizado (${tipo}).`;
 }
 
 async function criarAlertaDeDocumento(doctorId, patientId, document, input) {
@@ -309,7 +309,7 @@ async function enriquecerPacienteComEstadoClinico(doctorId, patient) {
   );
   const clinicalStatus = clinicalStatusFromLevel(patient, level);
   const summary = activeAlert?.clinical_context
-    || (level >= 3 ? "Paciente com alerta nivel 3 ativo." : level >= 1 ? `Paciente com alerta nivel ${level} ativo.` : "Paciente sem alerta critico ativo.");
+    || (level >= 3 ? "Paciente com alerta nível 3 ativo." : level >= 1 ? `Paciente com alerta nível ${level} ativo.` : "Paciente sem alerta crítico ativo.");
 
   return {
     ...patient,
@@ -334,7 +334,7 @@ export async function createPatient(doctorId, input) {
 
 export async function getPatient(doctorId, id) {
   const patient = await db("patients").where({ id, doctor_id: doctorId }).first();
-  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente nao encontrado");
+  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente não encontrado");
   return enriquecerPacienteComEstadoClinico(doctorId, patient);
 }
 
@@ -471,7 +471,7 @@ export async function deletePatientDocument(doctorId, patientId, documentId) {
       .where({ id: documentId, patient_id: patientId, doctor_id: doctorId })
       .first();
 
-    if (!document) throw new ApiError(404, "DOCUMENT_NOT_FOUND", "Documento nao encontrado");
+    if (!document) throw new ApiError(404, "DOCUMENT_NOT_FOUND", "Documento não encontrado");
 
     const linkedExams = await trx("exams")
       .where({ patient_id: patientId })

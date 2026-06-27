@@ -46,18 +46,18 @@ async function explainWithLocalAI({ patient, snapshot, profile, prediction, domi
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), env.OLLAMA_TIMEOUT_MS);
   try {
-    const prompt = `Voce e a IA local do Onconexo. Explique, em portugues brasileiro, o que o modelo de aprendizado online acabou de aprender sobre este paciente. Nao prescreva condutas. Responda em JSON valido com {"resumo":string,"fatores":string[],"confianca":string}.
+    const prompt = `Você e a IA local do Onconexo. Explique, em português brasileiro, o que o modelo de aprendizado online acabou de aprender sobre este paciente. Não prescreva condutas. Responda em JSON válido com {"resumo":string,"fatores":string[],"confianca":string}.
 
 Paciente: ${patient.name}
 Tipo tumoral: ${patient.tumor_type}
-Linha: ${patient.treatment_line || "nao informada"}
-Snapshot: NLR=${snapshot.nlr}, DeltaNLR=${snapshot.delta_nlr}, IAMT=${snapshot.iamt}, SIRI=${snapshot.siri}, nivel=${snapshot.overall_alert_level}
+Linha: ${patient.treatment_line || "não informada"}
+Snapshot: NLR=${snapshot.nlr}, DeltaNLR=${snapshot.delta_nlr}, IAMT=${snapshot.iamt}, SIRI=${snapshot.siri}, nível=${snapshot.overall_alert_level}
 Treinos acumulados: ${trainingCount}
 Rotulo observado para treino: ${label == null ? "sem rotulo ainda" : label}
-Perda do treino: ${loss == null ? "nao aplicavel" : Number(loss).toFixed(4)}
-Probabilidade predita de risco biologico composto: ${(prediction.probability * 100).toFixed(1)}%
+Perda do treino: ${loss == null ? "não aplicável" : Number(loss).toFixed(4)}
+Probabilidade predita de risco biológico composto: ${(prediction.probability * 100).toFixed(1)}%
 Fatores dominantes: ${dominantFactors.map((f) => `${f.name}=${f.contribution.toFixed(3)}`).join(", ")}
-Estagio: ${profile.calibration_stage}`;
+Estágio: ${profile.calibration_stage}`;
 
     const response = await fetch(`${env.OLLAMA_BASE_URL.replace(/\/$/, "")}/api/generate`, {
       method: "POST",

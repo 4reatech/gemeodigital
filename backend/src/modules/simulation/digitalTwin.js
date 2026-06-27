@@ -4,6 +4,12 @@ import { calcIAMT, calcNLR, calcSIRI, normalizeMinMax } from "../../engine/bioma
 import { calcBlissIndex } from "../../engine/bliss.js";
 import { hillEffect, normalizeEffect } from "../../engine/pkpd.js";
 import { calcSTC } from "../../engine/toxicity.js";
+import { runBiomarkerEngine } from "../science/biomarkerEngine.js";
+import { computeConfidenceEngine } from "../science/confidenceEngine.js";
+import { formulasForSimulation } from "../science/evidenceRegistry.js";
+import { explainConfidence, explainPpiDecision } from "../science/explainability.js";
+import { generatePatientParameters } from "../science/parameterGenerator.js";
+import { buildRegulatoryMetadata } from "../science/regulatoryMetadata.js";
 import { availableTreatmentsForProfile, findTreatmentsByCodes, inferCancerGroup, inferCancerSubtype } from "./treatmentLibrary.js";
 
 const R_MEDIAN = {
@@ -60,19 +66,31 @@ export async function buildDigitalTwinForPatient(doctorId, patientId, options = 
     db("alerts").where({ patient_id: patientId, is_resolved: false }).orderBy("created_at", "desc")
   ]);
 
-  const evidence = buildEvidence(documents, exams);
+  const rawEvidence = buildEvidence(documents, exams);
+  const biomarkerEngine = runBiomarkerEngine(rawEvidence);
+  const evidence = biomarkerEngine.normalizedEvidence;
   const evidenceText = evidence.map((item) => `${item.name} ${item.valueText || item.numeric || ""}`).join(" ");
   const clinicalProfile = buildClinicalProfile(patient, evidence, evidenceText);
   const demographics = asObject(patient.demographics);
-  const parameters = buildParameters(patient, demographics, clinicalProfile, evidence, snapshots);
+  const baseParameters = buildParameters(patient, demographics, clinicalProfile, evidence, snapshots);
+  const generatedParameters = generatePatientParameters({ baseParameters, profile: clinicalProfile, biomarkerEngine });
+  const parameters = generatedParameters.parameters;
   const metrics = buildMetrics(clinicalProfile, evidence, snapshots, parameters);
   const selectedCodes = options.treatmentCodes || options.treatment_codes || [];
   const { selected, unavailable } = findTreatmentsByCodes(clinicalProfile, selectedCodes);
   const treatmentProjection = calculateTreatmentProjection(selected, parameters, clinicalProfile);
   const model = buildModelParameters(parameters, treatmentProjection);
-  const confidence = buildConfidence(parameters, metrics, documents, exams);
+  const confidence = computeConfidenceEngine({ parameters, metrics, biomarkerEngine, documents, exams, model });
   const visualModel = buildVisualModel(patient, clinicalProfile, parameters, metrics, treatmentProjection);
   const pseudoprogression = buildPseudoprogressionAssessment({ parameters, metrics, confidence, treatmentProjection, model });
+  pseudoprogression.explainability = explainPpiDecision(pseudoprogression, parameters);
+  const scientificEvidence = {
+    registry_version: "scientific-evidence-registry-v1.0.0",
+    formulas: formulasForSimulation({ includePseudoprogression: true }),
+    parameterProvenance: generatedParameters.parameterProvenance,
+    confidenceExplanation: explainConfidence(confidence)
+  };
+  const regulatoryMetadata = buildRegulatoryMetadata();
 
   return {
     patient: {
@@ -86,9 +104,14 @@ export async function buildDigitalTwinForPatient(doctorId, patientId, options = 
     },
     clinicalProfile,
     parameters,
+    patientFeatures: generatedParameters.patientFeatures,
+    parameterProvenance: generatedParameters.parameterProvenance,
+    biomarkerEngine,
     metrics,
     confidence,
     pseudoprogression,
+    scientificEvidence,
+    regulatoryMetadata,
     visualModel,
     model,
     evidenceSummary: summarizeEvidence(evidence, documents, exams),
@@ -139,6 +162,9 @@ export function buildSimulationPayloadForAi(twin, simulationRow = null) {
     parameters: twin.parameters,
     metrics: twin.metrics,
     confidence: twin.confidence,
+    biomarkerEngine: twin.biomarkerEngine,
+    scientificEvidence: twin.scientificEvidence,
+    regulatoryMetadata: twin.regulatoryMetadata,
     treatmentProjection: {
       selected: twin.treatmentProjection.selected.map((item) => ({
         code: item.code,
@@ -647,7 +673,7 @@ function patientToxicityAdjustments({ agents, crcl, albumin, alt, ast, bilirubin
     adjustments.push({ factor: "Albumina < 3,0 g/dL", value: 0.1, organ: "Sistemico" });
   }
   if (hasHepaticClearance && (bilirubin > 1.5 || alt > 120 || ast > 120)) {
-    adjustments.push({ factor: "Funcao hepatica basal alterada com agente hepatico", value: 0.12, organ: "Figado" });
+    adjustments.push({ factor: "Função hepática basal alterada com agente hepatico", value: 0.12, organ: "Figado" });
   }
   if (treatmentCount >= 2 || agents.length >= 2) {
     adjustments.push({ factor: "Protocolo com dois ou mais agentes", value: 0.12, organ: "Medula" });
@@ -864,7 +890,7 @@ function organForProfile(profile, patient) {
   if (raw.includes("renal") || raw.includes("rim")) return { id: "rins", label: "Rins", system: "renal" };
   if (raw.includes("prostata")) return { id: "prostata", label: "Prostata", system: "geniturinario" };
   if (raw.includes("melanoma")) return { id: "pele", label: "Pele", system: "tegumentar" };
-  return { id: "pulmoes", label: "Sitio tumoral", system: "oncologico" };
+  return { id: "pulmoes", label: "Sítio tumoral", system: "oncologico" };
 }
 
 function tumorVisualIntensity(volume, growthRate, alertLevel) {
@@ -909,7 +935,7 @@ function buildSurveillanceOrgans(parameters, treatmentProjection) {
       evidenceLine("AST/TGO", ast, parameters.AST?.unit, parameters.AST?.source),
       evidenceLine("Bilirrubina", bilirubin, parameters.bilirubin?.unit, parameters.bilirubin?.source)
     ],
-    threshold: "ALT/AST >= 5x LSN ou bilirrubina >= 3 mg/dL exige revisao clinica imediata."
+    threshold: "ALT/AST >= 5x LSN ou bilirrubina >= 3 mg/dL exige revisão clínica imediata."
   });
 
   const crcl = numberFrom(parameters.CrCl?.value);
@@ -1002,10 +1028,10 @@ function chooseGrowthRate(rKi67, rReal, fallback) {
     if (diff > 0.4) {
       return {
         ...rKi67,
-        note: `r_real por imagem diverge do Ki-67 em ${(diff * 100).toFixed(0)}%; imagem marcada para revisao e Ki-67 usado por seguranca clinica.`
+        note: `r_real por imagem diverge do Ki-67 em ${(diff * 100).toFixed(0)}%; imagem marcada para revisão e Ki-67 usado por segurança clínica.`
       };
     }
-    return { ...rReal, note: "r_real por imagem disponivel e compativel com Ki-67." };
+    return { ...rReal, note: "r_real por imagem disponível e compativel com Ki-67." };
   }
   if (rReal && rReal.value > 0.2) {
     return {
@@ -1059,7 +1085,7 @@ function rFallbackByProfile(profile) {
     value: R_MEDIAN[key] || R_MEDIAN.default,
     source: "mediana_por_tipo_tumoral",
     estimated: true,
-    note: "Ki-67 ou duas imagens seriadas nao estavam disponiveis."
+    note: "Ki-67 ou duas imagens seriadas não estavam disponíveis."
   };
 }
 
@@ -1076,8 +1102,8 @@ function tumorVolumes(evidence) {
 
 function chooseVolume(volumes) {
   const valid = volumes.filter((item) => item.value).sort((a, b) => dateMs(a.date) - dateMs(b.date));
-  if (valid.length) return { ...valid[0], note: valid[0].estimated ? "d3 estimado por media de d1 e d2." : "" };
-  return { value: 100, source: "fallback_sem_imagem_quantificavel", estimated: true, note: "Volume inicial estimado porque nao foi identificado RECIST mensuravel." };
+  if (valid.length) return { ...valid[0], note: valid[0].estimated ? "d3 estimado por média de d1 e d2." : "" };
+  return { value: 100, source: "fallback_sem_imagem_quantificavel", estimated: true, note: "Volume inicial estimado porque não foi identificado RECIST mensurável." };
 }
 
 function volumeFromDimensionEvidence(item) {
@@ -1123,7 +1149,7 @@ function immuneKillEfficiency(profile, nlr, patient) {
   const line = normalizeText(patient.treatment_line);
   if (line.includes("3")) value *= 0.72;
   else if (line.includes("2")) value *= 0.88;
-  return { value, source: "PD-L1/NLR/linha_tratamento", estimated: !(pdL1?.available && Number.isFinite(nlr)), note: "Proxy composto; nao diretamente mensuravel em exame padrao." };
+  return { value, source: "PD-L1/NLR/linha_tratamento", estimated: !(pdL1?.available && Number.isFinite(nlr)), note: "Proxy composto; não diretamente mensurável em exame padrão." };
 }
 
 function immuneSuppression(profile, ki67) {
@@ -1139,7 +1165,7 @@ function immuneSuppression(profile, ki67) {
 
 function marrowReserve(leukocytes, neutrophils) {
   if (Number.isFinite(leukocytes) && Number.isFinite(neutrophils)) {
-    if (leukocytes < 2000 || neutrophils < 1000) return { value: 0.04, source: "hemograma", estimated: false, note: "Reserva medular critica; exige revisao clinica imediata." };
+    if (leukocytes < 2000 || neutrophils < 1000) return { value: 0.04, source: "hemograma", estimated: false, note: "Reserva medular crítica; exige revisão clínica imediata." };
     if (leukocytes < 4000 || neutrophils < 2000) return { value: 0.08, source: "hemograma", estimated: false, note: "Reserva medular comprometida." };
     return { value: 0.12, source: "hemograma", estimated: false, note: "Reserva medular preservada." };
   }
@@ -1222,10 +1248,10 @@ function percentChange(initial, final) {
 function classifyPseudoProgressionScenario({ deltaT, deltaM, deltaV, finalM, finalV, ppi }) {
   const inflammatoryFraction = finalV > 0 ? finalM / finalV : 0;
   if ((deltaT ?? 0) < -5 && (deltaM ?? 0) > 10 && (deltaV ?? 0) > 5 && ppi >= 55) return "Pseudoprogressao provavel";
-  if ((deltaT ?? 0) > 5 && inflammatoryFraction < 0.18 && (deltaV ?? 0) > 5) return "Progressao tumoral provavel";
+  if ((deltaT ?? 0) > 5 && inflammatoryFraction < 0.18 && (deltaV ?? 0) > 5) return "Progressão tumoral provavel";
   if ((deltaT ?? 0) < -5 && (deltaM ?? 0) < 5 && (deltaV ?? 0) < -5) return "Resposta terapeutica provavel";
-  if (ppi >= 45 && (deltaV ?? 0) > 0) return "Pseudoprogressao possivel";
-  return "Padrao indeterminado";
+  if (ppi >= 45 && (deltaV ?? 0) > 0) return "Pseudoprogressao possível";
+  return "Padrão indeterminado";
 }
 
 function pseudoprogressionConfidence(confidence, parameters, points, immunotherapyActive) {
@@ -1254,14 +1280,14 @@ function buildPseudoProgressionJustification({
   immunotherapyActive
 }) {
   const parts = [];
-  parts.push(`Classificacao: ${scenario}.`);
+  parts.push(`Classificação: ${scenario}.`);
   parts.push(`Volume observado V=T+M projetado em ${roundNullable(finalV, 2)} cm3, com tumor viavel estimado em ${roundNullable(finalT, 2)} cm3 e massa inflamatoria estimada em ${roundNullable(finalM, 2)} cm3.`);
-  if (Number.isFinite(deltaV)) parts.push(`Variacao radiologica observada: ${roundNullable(deltaV, 1)}%.`);
-  if (Number.isFinite(deltaT)) parts.push(`Variacao estimada do tumor viavel: ${roundNullable(deltaT, 1)}%.`);
-  if (Number.isFinite(deltaM)) parts.push(`Variacao estimada do componente inflamatorio: ${roundNullable(deltaM, 1)}%.`);
+  if (Number.isFinite(deltaV)) parts.push(`Variação radiologica observada: ${roundNullable(deltaV, 1)}%.`);
+  if (Number.isFinite(deltaT)) parts.push(`Variação estimada do tumor viavel: ${roundNullable(deltaT, 1)}%.`);
+  if (Number.isFinite(deltaM)) parts.push(`Variação estimada do componente inflamatorio: ${roundNullable(deltaM, 1)}%.`);
   if (Number.isFinite(ctDnaDelta)) parts.push(`Delta ctDNA: ${roundNullable(ctDnaDelta, 1)}%.`);
   parts.push(`PPI=${ppi}/100, confianca ${confidenceLabel}.`);
-  if (!immunotherapyActive) parts.push("Sem imunoterapia ativa selecionada, a interpretacao de pseudoprogressao deve ser conservadora.");
+  if (!immunotherapyActive) parts.push("Sem imunoterapia ativa selecionada, a interpretação de pseudoprogressao deve ser conservadora.");
   return parts.join(" ");
 }
 
@@ -1469,14 +1495,14 @@ function normalizeText(value) {
 
 function profileLabel(cancerGroup, subtype) {
   const labels = {
-    pulmao: "Cancer de pulmao",
-    mama: "Cancer de mama",
+    pulmao: "Câncer de pulmao",
+    mama: "Câncer de mama",
     melanoma: "Melanoma",
     renal: "Carcinoma renal",
-    colorretal: "Cancer colorretal",
-    gastrico: "Cancer gastrico",
-    pancreas: "Cancer de pancreas",
-    prostata: "Cancer de prostata",
+    colorretal: "Câncer colorretal",
+    gastrico: "Câncer gastrico",
+    pancreas: "Câncer de pancreas",
+    prostata: "Câncer de prostata",
     outro: "Outro tumor solido"
   };
   const subtypeLabels = {

@@ -3,7 +3,7 @@ import { ApiError } from "../../middleware/errorHandler.js";
 
 async function ownedPatient(doctorId, patientId) {
   const patient = await db("patients").where({ id: patientId, doctor_id: doctorId }).first();
-  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente nao encontrado");
+  if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente não encontrado");
   return patient;
 }
 
@@ -28,7 +28,7 @@ export async function createAppointment(doctorId, input) {
   const patient = await ownedPatient(doctorId, input.patient_id);
   const scheduledAt = new Date(input.scheduled_at);
   if (Number.isNaN(scheduledAt.getTime())) {
-    throw new ApiError(400, "INVALID_APPOINTMENT_DATE", "Data da consulta invalida");
+    throw new ApiError(400, "INVALID_APPOINTMENT_DATE", "Data da consulta inválida");
   }
 
   const [appointment] = await db("patient_appointments")

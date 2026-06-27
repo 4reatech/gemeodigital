@@ -10,7 +10,7 @@ const CRM_MAX_LENGTH = 14;
 const CRM_DIGITS_MAX_LENGTH = 7;
 const CRM_PATTERN = '^(CRM[- /]?)?[A-Za-z]{2}[- /]?\\d{1,7}$';
 const CRM_REGEX = /^(CRM[- /]?)?[A-Z]{2}[- /]?\d{1,7}$/i;
-const CRM_ERROR_MESSAGE = 'O CRM pode estar mal escrito. Use UF e numero, como CRM-PE 123456.';
+const CRM_ERROR_MESSAGE = 'O CRM pode estar mal escrito. Use UF e número, como CRM-PE 123456.';
 
 function formatarCrm(valor: string) {
   const limpo = valor
@@ -66,7 +66,7 @@ export function Cadastro() {
       });
       navigate('/dashboard');
     } catch (error) {
-      const mensagem = error instanceof Error ? error.message : 'Nao foi possivel criar a conta.';
+      const mensagem = error instanceof Error ? error.message : 'Não foi possível criar a conta.';
       if (mensagem.toLowerCase().includes('crm')) setErroCrm(mensagem);
       else setErro(mensagem);
     } finally {
@@ -99,20 +99,20 @@ export function Cadastro() {
               maxLength={CRM_MAX_LENGTH}
               inputMode="text"
               pattern={CRM_PATTERN}
-              title="Digite UF e numero. O sistema formata automaticamente, como CRM-PE 123456."
+              title="Digite UF e número. O sistema formata automaticamente, como CRM-PE 123456."
               error={erroCrm}
               required
             />
             <Select label="Especialidade" value={especialidade} onChange={(event) => setEspecialidade(event.target.value)} required>
               <option value="" disabled>Selecione</option>
-              <option>Oncologia Clinica</option>
+              <option>Oncologia Clínica</option>
               <option>Radiologia</option>
               <option>Patologia</option>
             </Select>
           </div>
-          <Input label="Hospital / instituicao" placeholder="Hospital das Clinicas" value={hospital} onChange={(event) => setHospital(event.target.value)} />
+          <Input label="Hospital / instituição" placeholder="Hospital das Clínicas" value={hospital} onChange={(event) => setHospital(event.target.value)} />
           <Input label="E-mail institucional" type="email" placeholder="dr@hospital.br" value={email} onChange={(event) => setEmail(event.target.value)} required />
-          <Input label="Senha" type="password" placeholder="Minimo 8 caracteres" minLength={8} value={senha} onChange={(event) => setSenha(event.target.value)} required />
+          <Input label="Senha" type="password" placeholder="Mínimo 8 caracteres" minLength={8} value={senha} onChange={(event) => setSenha(event.target.value)} required />
           {erro ? <p className="campo__erro">{erro}</p> : null}
           <Button type="submit" disabled={carregando}>{carregando ? 'Criando...' : 'Criar conta'}</Button>
         </form>

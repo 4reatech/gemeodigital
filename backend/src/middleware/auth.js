@@ -10,7 +10,7 @@ export async function authMiddleware(req, _res, next) {
     if (!token) throw new ApiError(401, "UNAUTHORIZED", "Token ausente");
     const payload = jwt.verify(token, env.JWT_SECRET);
     const user = await db("users").where({ id: payload.sub, is_active: true }).first();
-    if (!user) throw new ApiError(401, "UNAUTHORIZED", "Usuario invalido");
+    if (!user) throw new ApiError(401, "UNAUTHORIZED", "Usuário invalido");
     req.user = { id: user.id, email: user.email, role: user.role, name: user.name };
     next();
   } catch (error) {
@@ -23,7 +23,7 @@ export async function requirePatientAccess(req, _res, next) {
   try {
     const patientId = req.params.id || req.params.patientId;
     const patient = await db("patients").where({ id: patientId, doctor_id: req.user.id }).first();
-    if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente nao encontrado");
+    if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Paciente não encontrado");
     req.patient = patient;
     next();
   } catch (error) {
