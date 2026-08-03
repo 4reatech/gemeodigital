@@ -37,10 +37,10 @@ import type { Paciente } from '../../types/paciente';
 import './DetalhesPaciente.css';
 
 const abas = [
-  { id: 'dados', label: 'Dados e Exames' },
+  { id: 'dados', label: 'Resumo clínico' },
   { id: 'historico', label: 'Histórico' },
-  { id: 'sintomas', label: 'Sintomas diarios' },
-  { id: 'upload', label: 'Upload exames' },
+  { id: 'upload', label: 'Exames' },
+  { id: 'sintomas', label: 'Sintomas diários' },
 ];
 
 const sintomasDisponiveis = ['Fadiga', 'Nausea', 'Febre', 'Tosse', 'Diarreia', 'Dispneia', 'Dor abdominal', 'Prurido'];
@@ -813,7 +813,7 @@ export function DetalhesPaciente() {
                 {gateSimulacao.estado === 1 ? 'Simular indisponível' : 'Simular'}
               </Button>
             ) : null}
-            <Button onClick={() => navigate(`/pacientes/${paciente.id}/tomada-decisao`)}>Tomar decisão</Button>
+            <Button onClick={() => navigate('/relatorios')}>Ver relatórios</Button>
           </div>
         </section>
 
@@ -824,7 +824,7 @@ export function DetalhesPaciente() {
 
         {aba === 'dados' ? (
           <div className="grade-secoes">
-            <Card className="coluna-7" title="Informações clínicas">
+            <Card className="coluna-7" title="Resumo clínico">
               <div className="lista-informacoes">
                 <p><span>Nome completo</span><strong>{paciente.nomeCompleto}</strong></p>
                 <p><span>Protocolo</span><strong>{paciente.protocolo}</strong></p>
@@ -847,7 +847,7 @@ export function DetalhesPaciente() {
             {gateSimulacao ? (
               <Card
                 className="coluna-12"
-                title="Gate de simulação do Onconexo"
+                title="Gate de simulação do Gêmeo Digital"
                 subtitle="Pré-requisitos clínicos, exames mínimos e confiança do modelo antes de liberar a simulação."
               >
                 <div className={`gate-simulacao gate-simulacao--${gateSimulacao.zonaConfianca}`}>
@@ -1070,7 +1070,7 @@ export function DetalhesPaciente() {
             <Card className="coluna-12" title="Destino dos dados">
               <div className="lista-informacoes">
                 <p><span>Paciente</span><strong>{paciente.nomeCompleto}</strong></p>
-                <p><span>ID Onconexo</span><strong>{paciente.id}</strong></p>
+                <p><span>ID OncoNexo</span><strong>{paciente.id}</strong></p>
               </div>
             </Card>
           </div>
@@ -1080,7 +1080,7 @@ export function DetalhesPaciente() {
       <Modal
         open={modalPreSimulacao}
         onClose={() => setModalPreSimulacao(false)}
-        title="Pré-simulação do Onconexo"
+        title="Pré-simulação do Gêmeo Digital"
         description="Revise os dados clínicos, pendências e a confiança do modelo antes de iniciar a simulação."
         footer={(
           <>

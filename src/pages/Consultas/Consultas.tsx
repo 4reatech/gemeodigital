@@ -69,9 +69,9 @@ const prioridadeStatus: Record<PrioridadeClinica, CasoClinico['prioridadeStatus'
 };
 
 const motivosPorStatus: Record<string, string> = {
-  critico: 'Possível toxicidade imunomediada ou confluencia de risco biológico',
+  critico: 'Possível toxicidade imunomediada ou confluência de risco biológico',
   'risco-biologico': 'Biomarcadores divergentes com necessidade de revisão',
-  monitoramento: 'NLR em aumento ou alteracao isolada a acompanhar',
+  monitoramento: 'NLR em aumento ou alteração isolada a acompanhar',
   atencao: 'Sintomas recentes relatados ou sinal clínico em acompanhamento',
   estavel: 'Exame de imagem pendente para revisão programada',
   'sem-dados': 'Dados clínicos insuficientes para estratificação completa',
@@ -124,7 +124,7 @@ function formatarProximaConsulta(consulta?: Consulta) {
   const data = parseDataConsulta(consulta);
   const dias = diasEntreHoje(data);
   if (dias === 0) return `Hoje, ${consulta.horario}`;
-  if (dias === 1) return `Amanha, ${consulta.horario}`;
+  if (dias === 1) return `Amanhã, ${consulta.horario}`;
   if (dias !== null && dias > 1 && dias <= 30) return `Em ${dias} dias`;
   return `${consulta.data} ${consulta.horario}`;
 }
@@ -133,7 +133,7 @@ function formatarHorarioConsulta(consulta: Consulta) {
   const data = parseDataConsulta(consulta);
   const dias = diasEntreHoje(data);
   if (dias === 0) return `Hoje ${consulta.horario}`;
-  if (dias === 1) return `Amanha ${consulta.horario}`;
+  if (dias === 1) return `Amanhã ${consulta.horario}`;
   return `${consulta.data} ${consulta.horario}`;
 }
 
@@ -148,6 +148,10 @@ function elevarPrioridade(atual: PrioridadeClinica, candidata: PrioridadeClinica
   return prioridadePeso[candidata] > prioridadePeso[atual] ? candidata : atual;
 }
 
+function rotuloPrioridade(prioridade: PrioridadeClinica) {
+  return prioridade === 'Critica' ? 'Crítica' : prioridade;
+}
+
 function tituloAlerta(alerta?: AlertaApi) {
   if (!alerta) return 'Nenhum alerta crítico';
   if (alerta.clinical_context) return alerta.clinical_context;
@@ -159,10 +163,10 @@ function tituloAlerta(alerta?: AlertaApi) {
 function motivoClinico(paciente: PacienteComSaude, alerta?: AlertaApi, examesPendentes = '') {
   const alertaTexto = `${alerta?.trigger_type || ''} ${alerta?.clinical_context || ''}`.toLowerCase();
   if (alertaTexto.includes('toxic') || alertaTexto.includes('tgo') || alertaTexto.includes('tgp') || alertaTexto.includes('bilirrubina')) {
-    return 'Enzimas hepáticas em elevacao após imunoterapia';
+    return 'Enzimas hepáticas em elevação após imunoterapia';
   }
   if (alertaTexto.includes('nlr') || paciente.resumo.toLowerCase().includes('nlr')) return 'NLR em aumento e sintomas recentes a confirmar';
-  if (alertaTexto.includes('imagem') || alertaTexto.includes('recist')) return 'Possível pseudoprogressao a confirmar';
+  if (alertaTexto.includes('imagem') || alertaTexto.includes('recist')) return 'Possível pseudoprogressão a confirmar';
   if (examesPendentes.toLowerCase().includes('tomografia')) return 'Exame de imagem pendente';
   if (alerta && alerta.level >= 3) return 'Possível toxicidade imunomediada';
   return motivosPorStatus[paciente.statusClinico] || paciente.resumo || 'Necessita confirmação clínica';
@@ -350,7 +354,7 @@ export function Consultas() {
     const examesPendentes = exames.filter((exame) => !exame.is_processed).length;
     return [
       { label: 'Pacientes com atenção hoje', value: atencaoHoje, helper: 'Fila clínica priorizada', status: 'atencao' },
-      { label: 'Alertas criticos', value: alertasCriticos, helper: 'Revisão médica necessária', status: 'critico' },
+      { label: 'Alertas críticos', value: alertasCriticos, helper: 'Revisão médica necessária', status: 'critico' },
       { label: 'Exames pendentes', value: examesPendentes, helper: 'Resultados ou processamento', status: 'monitoramento' },
       { label: 'Consultas programadas', value: consultasFuturas.length, helper: 'Registros salvos no banco', status: 'informativo' },
     ];
@@ -371,7 +375,7 @@ export function Consultas() {
     }
     const scheduledAt = new Date(`${formulario.data.trim()}T${formulario.horario.trim()}:00`);
     if (Number.isNaN(scheduledAt.getTime())) {
-      setErroModal('Informe uma data e horario validos.');
+      setErroModal('Informe uma data e horário válidos.');
       return;
     }
 
@@ -406,21 +410,17 @@ export function Consultas() {
           </div>
         </header>
 
-        <div className="consultas-frase-conceito">
-          O hospital já sabe quando o paciente tem consulta. O Onconexo mostra quando ele talvez não possa esperar até ela.
-        </div>
-
         {feedback ? <div className="feedback-sucesso" role="status">{feedback}</div> : null}
         {erro ? <p className="campo__erro">{erro}</p> : null}
         {carregando ? <p className="opaco">Carregando prioridades clínicas...</p> : null}
 
-        <section className="kpis-dashboard">
+        <section className="consultas-resumo-operacional" aria-label="Resumo operacional das consultas">
           {kpis.map((kpi) => (
-            <Card key={kpi.label} className={`indicador-kpi indicador-kpi--${kpi.status}`}>
+            <div key={kpi.label} className={`consultas-resumo-operacional__item consultas-resumo-operacional__item--${kpi.status}`}>
               <span>{kpi.label}</span>
               <strong>{kpi.value}</strong>
               <small>{kpi.helper}</small>
-            </Card>
+            </div>
           ))}
         </section>
 
@@ -442,7 +442,7 @@ export function Consultas() {
                   </div>
                   <div>
                     <span className="rotulo-campo">Prioridade</span>
-                    <StatusBadge status={caso.prioridadeStatus}>{caso.prioridade}</StatusBadge>
+                    <StatusBadge status={caso.prioridadeStatus}>{rotuloPrioridade(caso.prioridade)}</StatusBadge>
                   </div>
                   <div className="caso-clinico__motivo">
                     <span className="rotulo-campo">Motivo clínico</span>
@@ -467,7 +467,7 @@ export function Consultas() {
               data={consultasProgramadas}
               getRowKey={(consulta) => consulta.id}
               columns={[
-                { key: 'horario', header: 'Horario', render: (consulta) => formatarHorarioConsulta(consulta) },
+              { key: 'horario', header: 'Horário', render: (consulta) => formatarHorarioConsulta(consulta) },
                 {
                   key: 'paciente',
                   header: 'Paciente',
@@ -478,11 +478,11 @@ export function Consultas() {
                     </div>
                   ),
                 },
-                { key: 'motivo', header: 'Motivo da consulta', render: (consulta) => consulta.pacienteClinico?.motivo || 'Seguimento clinico em imunoterapia' },
-                { key: 'status', header: 'Status clinico', render: (consulta) => <StatusBadge status={consulta.pacienteClinico?.prioridadeStatus || 'informativo'}>{consulta.pacienteClinico?.prioridade || 'Revisao'}</StatusBadge> },
+                { key: 'motivo', header: 'Motivo da consulta', render: (consulta) => consulta.pacienteClinico?.motivo || 'Seguimento clínico em imunoterapia' },
+                { key: 'status', header: 'Status clínico', render: (consulta) => <StatusBadge status={consulta.pacienteClinico?.prioridadeStatus || 'informativo'}>{consulta.pacienteClinico ? rotuloPrioridade(consulta.pacienteClinico.prioridade) : 'Revisão'}</StatusBadge> },
                 {
                   key: 'acao',
-                  header: 'Acao',
+                  header: 'Ação',
                   render: (consulta) => (
                     <div className="consultas-tabela__acao">
                       <span>{consulta.pacienteClinico?.acaoSugerida || 'Revisar contexto antes da consulta'}</span>
@@ -505,7 +505,7 @@ export function Consultas() {
                       <strong>{caso.paciente}</strong>
                       <span>{caso.proximaConsulta}</span>
                     </div>
-                    <StatusBadge status={caso.prioridadeStatus}>{caso.prioridade}</StatusBadge>
+                    <StatusBadge status={caso.prioridadeStatus}>{rotuloPrioridade(caso.prioridade)}</StatusBadge>
                   </div>
                   <p>{caso.motivo}</p>
                   <dl>
@@ -525,7 +525,7 @@ export function Consultas() {
                 </article>
               ))}
             </div>
-          ) : <p className="opaco">Nenhuma sugestao adicional neste momento.</p>}
+          ) : <p className="opaco">Nenhuma sugestão adicional neste momento.</p>}
         </Card>
       </div>
 
@@ -539,7 +539,7 @@ export function Consultas() {
           <Input label="Nome do profissional" value={formulario.profissional} onChange={(event) => setFormulario((f) => ({ ...f, profissional: event.target.value }))} />
           <Input label="Especialidade" value={formulario.especialidade} onChange={(event) => setFormulario((f) => ({ ...f, especialidade: event.target.value }))} />
           <Input label="Data da consulta" type="date" value={formulario.data} onChange={(event) => setFormulario((f) => ({ ...f, data: event.target.value }))} />
-          <Input label="Horario" type="time" value={formulario.horario} onChange={(event) => setFormulario((f) => ({ ...f, horario: event.target.value }))} />
+          <Input label="Horário" type="time" value={formulario.horario} onChange={(event) => setFormulario((f) => ({ ...f, horario: event.target.value }))} />
         </div>
         <Textarea label="Observações" value={formulario.observacoes} onChange={(event) => setFormulario((f) => ({ ...f, observacoes: event.target.value }))} placeholder="Notas clínicas ou orientações para a equipe." />
       </Modal>

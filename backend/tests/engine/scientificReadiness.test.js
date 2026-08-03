@@ -13,7 +13,13 @@ describe("scientific readiness layer", () => {
     expect(formulas.length).toBeGreaterThan(3);
     expect(getScientificFormula("FORMULA_PPI_V1")).toMatchObject({
       evidence_level: "LEVEL_D",
-      validation_status: "explainable_heuristic"
+      version: "2.0.0-rfc003",
+      validation_status: "explainable_smoothed_heuristic_not_clinically_validated"
+    });
+    expect(getScientificFormula("FORMULA_COUNTERFACTUAL_GUARD_V1")).toMatchObject({
+      source_type: "Heuristic",
+      evidence_level: "LEVEL_D",
+      validation_status: "internal_counterfactual_safety_guard_not_clinically_validated"
     });
   });
 
@@ -75,7 +81,7 @@ describe("scientific readiness layer", () => {
   test("explainability maps PPI components to contributions", () => {
     const explanation = explainPpiDecision({
       ppi: 74,
-      classification: "Pseudoprogressao possível",
+      classification: "Sinal computacional que requer diferenciação entre pseudoprogressão e progressão",
       components: { biomarkerDropScore: 18, radiologicIncreaseScore: 16, viableTumorDropScore: 12, inflammationScore: 8, immuneActivityScore: 40 },
       deltas: {}
     }, {

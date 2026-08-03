@@ -20,7 +20,7 @@ export function Home() {
             <rect x="30" y="22" width="4" height="12" rx="2" fill="#ffffff"/>
             <rect x="26" y="26" width="12" height="4" rx="2" fill="#ffffff"/>
           </svg>
-          Onconexo
+          OncoNexo
         </Link>
         <nav>
           <Link to="/login">Login</Link>
@@ -32,7 +32,7 @@ export function Home() {
       <section className="home-hero">
         <div className="home-hero__conteudo">
           <p className="pagina__rotulo-superior">Imunoterapia oncológica personalizada</p>
-          <h1>Onconexo<br />Oncológico</h1>
+          <h1>OncoNexo<br />Oncológico</h1>
           <p>
             Modelo individual para monitoramento contínuo, simulação in silico e apoio à decisão clínica em pacientes
             tratados com imunoterapia.
@@ -43,7 +43,7 @@ export function Home() {
         </div>
 
         {/* Representação visual da plataforma */}
-        <div className="gemeo-digital" aria-label="Modelo computacional do paciente no Onconexo">
+        <div className="gemeo-digital" aria-label="Modelo computacional do paciente no OncoNexo">
           <div className="gemeo-digital__anel gemeo-digital__anel--um" />
           <div className="gemeo-digital__anel gemeo-digital__anel--dois" />
           <div className="gemeo-digital__cabeca" aria-hidden="true">

@@ -1,4 +1,13 @@
-import { getAvailableTreatments, getDigitalTwin, getLatestSimulation, listSimulations, runSimulationForPatient } from "./service.js";
+import {
+  archiveCustomTreatmentForPatient,
+  createCustomTreatmentForPatient,
+  getAvailableTreatments,
+  getDigitalTwin,
+  getLatestSimulation,
+  listSimulations,
+  reproduceSimulation,
+  runSimulationForPatient
+} from "./service.js";
 
 export async function latest(req, res, next) {
   try {
@@ -35,6 +44,33 @@ export async function treatments(req, res, next) {
 export async function history(req, res, next) {
   try {
     res.json({ data: await listSimulations(req.user.id, req.params.id) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function createCustomTreatment(req, res, next) {
+  try {
+    const created = await createCustomTreatmentForPatient(req.user.id, req.params.id, req.body);
+    const library = await getAvailableTreatments(req.user.id, req.params.id);
+    const treatment = library.treatments.find((item) => item.id === created.code);
+    res.status(201).json({ data: treatment || created });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function archiveCustomTreatment(req, res, next) {
+  try {
+    res.json({ data: await archiveCustomTreatmentForPatient(req.user.id, req.params.id, req.params.protocolId) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function reproduce(req, res, next) {
+  try {
+    res.json({ data: await reproduceSimulation(req.user.id, req.params.id, req.params.simulationId) });
   } catch (error) {
     next(error);
   }

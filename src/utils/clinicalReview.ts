@@ -1,4 +1,4 @@
-import type { BiomarcadorClinico, ProcessamentoClinicoValido } from './clinicalDocument';
+import type { AchadoClinico, BiomarcadorClinico, ProcessamentoClinicoValido } from './clinicalDocument';
 
 export type OrigemValorClinico = 'ia_sem_alteracao' | 'corrigido_manual' | 'digitado_manual';
 
@@ -112,6 +112,94 @@ export function itemRequerAtencao(item: ItemRevisaoClinica) {
   return false;
 }
 
+function statusBiomarcadorRevisado(item: ItemRevisaoClinica) {
+  const numero = numeroClinico(item.valorConfirmado);
+  const faixa = inferirFaixa(item.nome);
+  const min = item.referencia_min ?? faixa?.min;
+  const max = item.referencia_max ?? faixa?.max;
+  const temReferenciaNumerica = typeof min === 'number' || typeof max === 'number';
+  const statusOriginal = String(item.status || '').toUpperCase();
+  const statusPreservavel = ['ABAIXO', 'ACIMA', 'NORMAL', 'IDENTIFICADO'].includes(statusOriginal)
+    ? statusOriginal as NonNullable<BiomarcadorClinico['status']>
+    : undefined;
+
+  if (numero !== null && temReferenciaNumerica) {
+    if (typeof min === 'number' && numero < min) {
+      return { status: 'ABAIXO' as const, critico: true, criticidade: 'atencao' as const };
+    }
+    if (typeof max === 'number' && numero > max) {
+      return { status: 'ACIMA' as const, critico: true, criticidade: 'atencao' as const };
+    }
+    return { status: 'NORMAL' as const, critico: false, criticidade: 'estavel' as const };
+  }
+
+  if (item.origem === 'corrigido_manual' || item.origem === 'digitado_manual') {
+    return {
+      status: numero === null ? 'IDENTIFICADO' as const : 'NORMAL' as const,
+      critico: false,
+      criticidade: 'estavel' as const,
+    };
+  }
+
+  const criticidadeOriginal = String(item.criticidade || '').toLowerCase();
+  const criticidade = criticidadeOriginal === 'critico' || criticidadeOriginal === 'atencao'
+    ? criticidadeOriginal as BiomarcadorClinico['criticidade']
+    : 'estavel' as const;
+
+  return {
+    status: statusPreservavel ?? (numero === null ? 'IDENTIFICADO' as const : 'NORMAL' as const),
+    critico: criticidade === 'critico' || criticidade === 'atencao',
+    criticidade,
+  };
+}
+
+function achadosCriticosRevisados(biomarcadores: BiomarcadorClinico[], tipoExame: string): AchadoClinico[] {
+  const achados = biomarcadores
+    .filter((item) => item.critico || item.criticidade === 'critico' || item.criticidade === 'atencao')
+    .map((item) => ({
+      descricao: `${item.nome} ${item.status === 'ABAIXO' ? 'abaixo' : item.status === 'ACIMA' ? 'acima' : 'alterado'} do intervalo revisado (${item.valor}${item.unidade ? ` ${item.unidade}` : ''}).`,
+      criticidade: item.criticidade || 'atencao',
+      origem: 'revisao_clinica',
+    } as AchadoClinico));
+
+  if (achados.length) return achados;
+
+  return [{
+    descricao: `${tipoExame || 'Documento'} revisado pelo médico sem alerta automático pelos valores confirmados.`,
+    criticidade: 'estavel',
+    origem: 'revisao_clinica',
+  }];
+}
+
+function riscoClinicoRevisado(biomarcadores: BiomarcadorClinico[], achados: AchadoClinico[]) {
+  const alterados = biomarcadores.filter((item) => item.critico || item.criticidade === 'critico' || item.criticidade === 'atencao' || item.status === 'ACIMA' || item.status === 'ABAIXO');
+  const criticos = alterados.filter((item) => item.critico || item.criticidade === 'critico');
+  const atencao = alterados.filter((item) => item.criticidade === 'atencao');
+  let nivel = 0;
+
+  if (criticos.length >= 2) nivel = 3;
+  else if (criticos.length >= 1 || alterados.length >= 2 || atencao.length >= 2) nivel = 2;
+  else if (alterados.length >= 1 || atencao.length >= 1) nivel = 1;
+
+  const achadosPrioritarios = achados.filter((achado) => achado.criticidade !== 'estavel');
+  const resumo = nivel > 0
+    ? `Nível ${nivel} recalculado pelos valores confirmados na revisão clínica.`
+    : 'Valores revisados pelo médico sem sinal automático de alerta.';
+
+  return {
+    nivel,
+    rotulo: nivel === 3 ? 'Emergência crítica' : nivel === 2 ? 'Risco biológico' : nivel === 1 ? 'Monitoramento' : 'Estável',
+    statusPaciente: nivel === 3 ? 'emergencia' : nivel === 2 ? 'risco' : nivel === 1 ? 'monitoramento' : 'estavel',
+    resumo,
+    recomendacao: nivel > 0 ? 'Revisar no contexto clínico e correlacionar com o exame original.' : 'Manter acompanhamento conforme rotina clínica.',
+    justificativas: achadosPrioritarios.length
+      ? achadosPrioritarios.map((achado) => achado.descricao)
+      : ['Nenhum valor confirmado permaneceu fora dos parâmetros revisados.'],
+    origem: 'revisao_clinica',
+    revisado: true,
+  };
+}
+
 export function itemTemBloqueioClinico(item: ItemRevisaoClinica) {
   const chave = normalizarChaveClinica(item.nome);
   const ehDiferencial = chave.includes('neutrofil') || chave.includes('linfocit');
@@ -196,35 +284,50 @@ export function aplicarRevisaoAoProcessamento(
   itens: ItemRevisaoClinica[],
   source: RevisaoClinicaConfirmada['source'],
 ): ProcessamentoClinicoValido {
-  const biomarcadores = itens
+  const itensRevisados = itens.map((item) => {
+    const classificacao = statusBiomarcadorRevisado(item);
+    return {
+      ...item,
+      status: classificacao.status,
+      criticidade: classificacao.criticidade,
+    };
+  });
+
+  const biomarcadores = itensRevisados
     .filter((item) => String(item.valorConfirmado).trim())
-    .map((item) => ({
-      nome: item.nome,
-      valor: item.valorConfirmado,
-      unidade: item.unidade,
-      referencia: item.referencia,
-      referencia_min: item.referencia_min,
-      referencia_max: item.referencia_max,
-      status: item.status as BiomarcadorClinico['status'],
-      critico: itemRequerAtencao(item),
-      criticidade: (itemRequerAtencao(item) ? 'atencao' : 'estavel') as BiomarcadorClinico['criticidade'],
-      exame_codigo: item.exame_codigo,
-      exame_nome: item.exame_nome,
-      secao_categoria: item.secao_categoria,
-      origem_valor: item.origem,
-      tipo_valor: item.tipoValor,
-      trecho_original: item.trechoOriginal,
-      pagina: item.pagina,
-      indice_linha: item.indiceLinha,
-    }));
+    .map((item) => {
+      const classificacao = statusBiomarcadorRevisado(item);
+      return {
+        nome: item.nome,
+        valor: item.valorConfirmado,
+        unidade: item.unidade,
+        referencia: item.referencia,
+        referencia_min: item.referencia_min,
+        referencia_max: item.referencia_max,
+        status: classificacao.status,
+        critico: classificacao.critico,
+        criticidade: classificacao.criticidade,
+        exame_codigo: item.exame_codigo,
+        exame_nome: item.exame_nome,
+        secao_categoria: item.secao_categoria,
+        origem_valor: item.origem,
+        tipo_valor: item.tipoValor,
+        trecho_original: item.trechoOriginal,
+        pagina: item.pagina,
+        indice_linha: item.indiceLinha,
+      };
+    });
 
   const clinical_review: RevisaoClinicaConfirmada = {
     confirmed: true,
     confirmed_at: new Date().toISOString(),
     confirmed_by_role: 'medico_operador',
     source,
-    items: itens,
+    items: itensRevisados,
   };
+  const criticalFindings = achadosCriticosRevisados(biomarcadores, processamento.tipoExame);
+  const riscoClinico = riscoClinicoRevisado(biomarcadores, criticalFindings);
+  const clinicalSummary = `${processamento.tipoExame} revisado com ${biomarcadores.length} valor(es) confirmado(s). ${riscoClinico.resumo}`;
 
   return {
     ...processamento,
@@ -233,8 +336,13 @@ export function aplicarRevisaoAoProcessamento(
       biomarcadores,
       clinical_review,
       revisao_clinica: clinical_review,
+      risco_clinico: riscoClinico,
+      riscoClinico,
+      achados_criticos: criticalFindings.filter((achado) => achado.criticidade !== 'estavel').map((achado) => achado.descricao),
+      resumo_ia: clinicalSummary,
     },
     biomarcadores,
-    clinicalSummary: `${processamento.clinicalSummary} Valores confirmados em revisão clínica antes do salvamento.`,
+    criticalFindings,
+    clinicalSummary,
   };
 }

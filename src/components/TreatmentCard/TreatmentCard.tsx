@@ -9,39 +9,64 @@ type PropsCartaoTratamento = {
   applied: boolean;
   onApply: (treatment: SimulationTreatment) => void;
   compacto?: boolean;
+  disabled?: boolean;
 };
 
 /* Cartão de tratamento — arrastável para aplicar no Onconexo */
-export function TreatmentCard({ treatment, applied, onApply, compacto = false }: PropsCartaoTratamento) {
+export function TreatmentCard({ treatment, applied, onApply, compacto = false, disabled = false }: PropsCartaoTratamento) {
+  const bloqueadoPeloCatalogo = treatment.simulatable === false || treatment.eligible === false;
+  const efetivamenteDesabilitado = disabled || bloqueadoPeloCatalogo;
+
   /* Registra o ID do tratamento nos dados de arrasto */
   function handleDragStart(event: DragEvent<HTMLElement>) {
+    if (efetivamenteDesabilitado || applied) {
+      event.preventDefault();
+      return;
+    }
     event.dataTransfer.setData('application/gemeo-treatment', treatment.id);
     event.dataTransfer.effectAllowed = 'copy';
   }
 
+  function handleApply() {
+    if (efetivamenteDesabilitado || applied) return;
+    onApply(treatment);
+  }
+
   return (
     <article
-      className={`cartao-tratamento ${applied ? 'esta-aplicado' : ''} ${compacto ? 'cartao-tratamento--compacto' : ''}`}
-      draggable={!applied}
+      className={`cartao-tratamento ${applied ? 'esta-aplicado' : ''} ${compacto ? 'cartao-tratamento--compacto' : ''} ${efetivamenteDesabilitado ? 'esta-desabilitado' : ''}`}
+      draggable={!applied && !efetivamenteDesabilitado}
       onDragStart={handleDragStart}
-      onClick={() => onApply(treatment)}
+      onClick={handleApply}
       onKeyDown={(event) => {
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
-          onApply(treatment);
+          handleApply();
         }
       }}
       role="button"
-      tabIndex={applied ? -1 : 0}
-      aria-disabled={applied}
-      title={applied ? 'Tratamento já aplicado' : 'Clique ou arraste para aplicar'}
+      tabIndex={applied || efetivamenteDesabilitado ? -1 : 0}
+      aria-disabled={applied || efetivamenteDesabilitado}
+      title={disabled
+        ? 'Resolva os pré-requisitos clínicos antes de simular'
+        : bloqueadoPeloCatalogo
+          ? treatment.simulationBlockReason || 'Tratamento indisponível para simulação neste perfil'
+          : applied
+            ? 'Tratamento já aplicado'
+            : 'Clique ou arraste para aplicar'}
     >
       {/* Ícone colorido conforme o nível de risco do tratamento */}
       <div className={`cartao-tratamento__icone cartao-tratamento__icone--${treatment.risco}`}>{treatment.icone}</div>
 
       <div className="cartao-tratamento__conteudo">
         <div className="cartao-tratamento__topo">
-          <strong>{treatment.nome}</strong>
+          <div>
+            <strong>{treatment.nome}</strong>
+            <div className="cartao-tratamento__origem">
+              {treatment.sourceKind === 'custom' ? <small>Personalizado</small> : <small>Catálogo curado</small>}
+              {bloqueadoPeloCatalogo ? <small className="cartao-tratamento__origem--bloqueado">Requer revisão</small> : null}
+            </div>
+          </div>
           {/* Emblema de risco do tratamento */}
           <RiskBadge risco={treatment.risco} />
         </div>
@@ -55,9 +80,17 @@ export function TreatmentCard({ treatment, applied, onApply, compacto = false }:
               ))}
             </div>
             <em>{treatment.personalizacao}</em>
+            <div className="cartao-tratamento__evidencia">
+              <span>Fonte: {treatment.evidenceSources?.[0]?.title || (treatment.sourceKind === 'custom' ? 'informada pelo profissional' : 'revisão pendente')}</span>
+              <span>Modelo: {treatment.modelEvidenceLevel || 'não classificado'} · {treatment.validationStatus || 'validação pendente'}</span>
+              {treatment.offLabel ? <span>Uso off-label informado</span> : null}
+              {treatment.experimental ? <span>Experimental/ensaio clínico informado</span> : null}
+            </div>
           </>
         ) : (
-          <span className="cartao-tratamento__resumo">{treatment.descricao}</span>
+          <span className="cartao-tratamento__resumo">
+            {bloqueadoPeloCatalogo ? treatment.simulationBlockReason || treatment.personalizacao : treatment.descricao}
+          </span>
         )}
       </div>
     </article>

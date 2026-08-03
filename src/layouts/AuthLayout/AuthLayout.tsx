@@ -12,7 +12,7 @@ export function AuthLayout({ children }: PropsLayoutAutenticacao) {
   return (
     <main className="layout-autenticacao">
       {/* Logo clicável que retorna à página inicial */}
-      <Link className="layout-autenticacao__marca" to="/">Onconexo</Link>
+      <Link className="layout-autenticacao__marca" to="/">OncoNexo</Link>
       {children}
     </main>
   );

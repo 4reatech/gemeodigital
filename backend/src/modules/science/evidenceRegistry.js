@@ -67,7 +67,7 @@ const FORMULAS = [
     id: "FORMULA_PPI_V1",
     name: "PseudoProgressionIndex",
     description: "Indice interno para estimar dissociacao entre volume radiológico, tumor viavel e inflamacao.",
-    equation: "PPI = f(immuneActivity, DeltaV, -DeltaT, -DeltaCtDNA, M/V)",
+    equation: "rawPPI=clamp(1.6*max(DeltaV,0)[cap35]+1.3*max(-DeltaT,0)[cap30]+0.8*max(-DeltaCtDNA,0)[cap20]+100*M/V[cap35]+0.12*immuneActivity,0,100); PPI(t)=0.75*rawPPI(t)+0.25*PPI(t-1)",
     variables: ["immuneActivityScore", "radiologicIncreaseScore", "viableTumorDropScore", "biomarkerDropScore", "inflammationScore"],
     source_type: SOURCE_TYPES.HEURISTIC,
     paper: "",
@@ -76,8 +76,8 @@ const FORMULAS = [
     year: 2026,
     evidence_level: "LEVEL_D",
     guideline: "Interpretar junto com iRECIST e confirmação seriada.",
-    version: "1.1.0",
-    validation_status: "explainable_heuristic"
+    version: "2.0.0-rfc003",
+    validation_status: "explainable_smoothed_heuristic_not_clinically_validated"
   }),
   formula({
     id: "FORMULA_COCKCROFT_GAULT_V1",
@@ -142,6 +142,23 @@ const FORMULAS = [
     guideline: "",
     version: "1.0.0",
     validation_status: "standard_algorithm_adapted"
+  }),
+  formula({
+    id: "FORMULA_COUNTERFACTUAL_GUARD_V1",
+    name: "Calibração conservadora do contrafactual sem tratamento",
+    description: "Limita a lise imune basal do braço sem tratamento para impedir regressão espontânea intensa não sustentada por evidência individual.",
+    equation: "delta_control=min(delta, 0.2*r*(1-T0/K)/I0)",
+    variables: ["delta", "r", "T0", "K", "I0"],
+    source_type: SOURCE_TYPES.HEURISTIC,
+    paper: "",
+    doi: "",
+    journal: "",
+    year: 2026,
+    evidence_level: "LEVEL_D",
+    guideline: "Não é estimativa validada de história natural; funciona apenas como guarda de plausibilidade do comparador interno.",
+    version: "1.0.0",
+    validation_status: "internal_counterfactual_safety_guard_not_clinically_validated",
+    last_review: "2026-06-29"
   })
 ];
 
@@ -158,6 +175,7 @@ export function formulasForSimulation({ includePseudoprogression = true } = {}) 
     "FORMULA_TUMOR_IMMUNE_EDO_V2_5",
     "FORMULA_MONTE_CARLO_V1",
     "FORMULA_EKF_V1",
+    "FORMULA_COUNTERFACTUAL_GUARD_V1",
     "FORMULA_NLR_V1",
     "FORMULA_SIRI_V1",
     "FORMULA_COCKCROFT_GAULT_V1",

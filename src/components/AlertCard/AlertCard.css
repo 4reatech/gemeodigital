@@ -1,93 +1,171 @@
-/* Cartão de alerta — borda lateral grossa indica nível de criticidade */
 .cartao-alerta {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.72fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
   border: 1px solid var(--color-border);
-  border-left-width: 4px;
-  border-radius: var(--radius-md);
+  border-left-width: 3px;
+  border-radius: 8px;
   background: var(--color-surface);
-  padding: 16px;
+  padding: 12px;
 }
 
-/* Alerta crítico — borda vermelha */
 .cartao-alerta--critico {
   border-left-color: var(--color-critical);
 }
 
-/* Alerta de atenção — borda âmbar */
 .cartao-alerta--atencao {
   border-left-color: var(--color-warning);
 }
 
-/* Alerta informativo — borda azul */
 .cartao-alerta--informativo {
   border-left-color: var(--color-info);
 }
 
-/* Cabeçalho com informações do paciente e emblema de status */
 .cartao-alerta__cabecalho {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
   gap: 14px;
-  flex-wrap: wrap;
 }
 
-/* Tempo decorrido desde o alerta */
 .cartao-alerta__tempo {
   color: var(--color-muted);
   font-size: 0.72rem;
   font-weight: 800;
 }
 
-/* Título do alerta em vermelho para destaque */
 .cartao-alerta h3 {
   margin-top: 3px;
   color: var(--color-primary);
-  font-size: 1rem;
+  font-size: 0.9rem;
+  line-height: 1.25;
 }
 
-/* Nome do paciente e descrição em tom suave */
 .cartao-alerta__cabecalho p,
 .cartao-alerta__descricao {
   color: var(--color-muted);
   font-size: 0.84rem;
 }
 
-/* Descrição completa do alerta */
 .cartao-alerta__descricao {
-  margin-top: 12px;
+  margin-top: 8px;
   line-height: 1.5;
 }
 
-/* Grade de variáveis clínicas monitoradas */
-.cartao-alerta__variaveis {
+.cartao-alerta__resumo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 0.7fr) minmax(220px, 1fr);
+  gap: 10px;
+}
+
+.cartao-alerta__resumo div {
+  min-width: 0;
+}
+
+.cartao-alerta__resumo span,
+.cartao-alerta__rastreabilidade {
+  color: var(--color-muted);
+}
+
+.cartao-alerta__resumo span,
+.cartao-alerta__rastreabilidade span {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.64rem;
+  font-weight: 950;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.cartao-alerta__resumo strong {
+  display: block;
+  margin-top: 3px;
+  color: var(--color-text);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.cartao-alerta__detalhes {
+  grid-column: 2 / 4;
+  border-top: 1px solid var(--color-border);
+  padding-top: 8px;
+}
+
+.cartao-alerta__detalhes summary {
+  color: var(--color-muted);
+  cursor: pointer;
+  font-size: 0.76rem;
+  font-weight: 850;
+}
+
+.cartao-alerta__rastreabilidade {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 8px;
 }
 
-/* Cada variável em um bloco com borda */
+.cartao-alerta__rastreabilidade div,
 .cartao-alerta__variaveis span {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
+  background: var(--color-surface-elevated);
   padding: 8px;
+}
+
+.cartao-alerta__rastreabilidade strong {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-text);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.cartao-alerta__variaveis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cartao-alerta__variaveis span {
   color: var(--color-muted);
   font-size: 0.76rem;
 }
 
-/* Valor da variável em cor escura */
 .cartao-alerta__variaveis strong {
   color: var(--color-text);
 }
 
-/* Rodapé com botões de ação */
 .cartao-alerta__rodape {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 16px;
+  justify-content: flex-end;
+  grid-column: 3;
+  grid-row: 1;
 }
 
-/* Responsividade: variáveis em coluna única em celulares */
+@media (max-width: 1020px) {
+  .cartao-alerta {
+    grid-template-columns: 1fr;
+  }
+
+  .cartao-alerta__resumo,
+  .cartao-alerta__rastreabilidade {
+    grid-template-columns: 1fr;
+  }
+
+  .cartao-alerta__detalhes {
+    grid-column: auto;
+  }
+
+  .cartao-alerta__rodape {
+    grid-column: auto;
+    grid-row: auto;
+    justify-content: flex-start;
+  }
+}
+
 @media (max-width: 720px) {
   .cartao-alerta__variaveis {
     grid-template-columns: 1fr;

@@ -1,4 +1,29 @@
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'http://localhost:3000').replace(/\/$/, '');
+const API_STORAGE_KEY = 'onconexo_api_base_url';
+
+function resolveApiBaseUrl() {
+  const query = new URLSearchParams(window.location.search).get('api')?.trim();
+  if (query && /^https?:\/\//i.test(query)) {
+    try {
+      const candidate = new URL(query);
+      if (['localhost', '127.0.0.1', '[::1]', '::1'].includes(candidate.hostname)) {
+        const normalized = candidate.origin.replace(/\/$/, '');
+        localStorage.setItem(API_STORAGE_KEY, normalized);
+        window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.hash}`);
+        return normalized;
+      }
+    } catch {
+      // A URL configurada pelo Launcher será ignorada se não for válida.
+    }
+  }
+
+  return (
+    localStorage.getItem(API_STORAGE_KEY)
+    || import.meta.env.VITE_API_URL
+    || 'http://localhost:3000'
+  ).replace(/\/$/, '');
+}
+
+const API_BASE_URL = resolveApiBaseUrl();
 
 type Tokens = {
   accessToken: string;
@@ -36,7 +61,7 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
       }
     });
   } catch {
-    const error = new ApiClientError('Não foi possível conectar ao backend. Confira se a API esta rodando na porta 3000.');
+    const error = new ApiClientError(`Não foi possível conectar ao backend em ${API_BASE_URL}. Confira o status da API no Launcher.`);
     error.code = 'NETWORK_ERROR';
     throw error;
   }

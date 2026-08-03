@@ -1,57 +1,30 @@
-﻿import { useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { Button } from '../../components/Button/Button';
+import { Link, useParams } from 'react-router-dom';
 import { Card } from '../../components/Card/Card';
-import { Textarea } from '../../components/Input/Input';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
-import { getPacienteById } from '../../data/mockPacientes';
 
-/* Página de tomada de decisão clínica com justificativa obrigatória */
 export function TomadaDecisao() {
   const { id } = useParams();
-  const paciente = getPacienteById(id);
-  const [confirmado, setConfirmado] = useState(false);
+  const destino = id ? `/pacientes/${id}/simulacao` : '/pacientes';
 
   return (
     <MainLayout withSidebar>
       <div className="pagina">
         <header className="pagina__cabecalho">
           <div>
-            <p className="pagina__rotulo-superior">Decisão clínica</p>
-            <h1 className="pagina__titulo">Tomada de decisão — {paciente?.nome ?? 'Paciente'}</h1>
+            <p className="pagina__rotulo-superior">Fluxo atualizado</p>
+            <h1 className="pagina__titulo">Revisão de cenário clínico</h1>
             <p className="pagina__descricao">
-              Registro simulado com justificativa obrigatória, baseado em protocolo iRECIST e biomarcadores.
+              As hipóteses terapêuticas agora são revisadas no Gêmeo Digital, com dados usados, incerteza, auditoria e relatório persistido.
             </p>
           </div>
         </header>
-        {/* Recomendação gerada pelo Onconexo */}
-        <Card title="Recomendação do Onconexo">
-          <div className="alerta-paciente">
-            <strong>Manter tratamento e confirmar progressão em nova avaliação.</strong>
-            <span>
-              O padrão sugere possibilidade de pseudoprogressão: estabilidade parcial de biomarcadores e vigor imune preservado.
-            </span>
-          </div>
-        </Card>
-        {/* Formulário de justificativa clínica */}
-        <Card title="Justificativa clínica obrigatória">
-          <Textarea
-            label="Descreva a razão clínica da decisão tomada"
-            placeholder="Inclua critérios, exames considerados e conduta proposta."
-          />
-          <div className="acoes-formulario">
-            <Button variant="fantasma">Salvar rascunho</Button>
-            <Button onClick={() => setConfirmado(true)}>Confirmar e registrar</Button>
-          </div>
-          {confirmado ? (
-            <p className="pagina__descricao">
-              Decisão registrada visualmente. A integração real será conectada ao backend depois.
-            </p>
-          ) : null}
+        <Card title="Abrir Gêmeo Digital">
+          <p className="pagina__descricao">
+            Esta rota foi mantida apenas para compatibilidade com links antigos. O fluxo ativo não gera recomendação automática nem escolhe tratamento ideal.
+          </p>
+          <Link to={destino}>Ir para o Gêmeo Digital</Link>
         </Card>
       </div>
     </MainLayout>
   );
 }
-
-

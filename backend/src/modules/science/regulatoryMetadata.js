@@ -1,4 +1,4 @@
-export function buildRegulatoryMetadata({ algorithmVersion = "2.5.0", scientificVersion = "RFC-002", clinicalVersion = "prototype-research" } = {}) {
+export function buildRegulatoryMetadata({ algorithmVersion = "3.0.0-rfc003", scientificVersion = "RFC-003", clinicalVersion = "prototype-research" } = {}) {
   return {
     algorithm_version: algorithmVersion,
     scientific_version: scientificVersion,

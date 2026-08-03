@@ -1,3 +1,5 @@
+import type { SimulationDistribution } from './simulacao';
+
 export interface Relatorio {
   id: string;
   titulo: string;
@@ -25,7 +27,7 @@ export interface DadosRelatorio {
     bsa?: number | null;
     crcl?: number | null;
   };
-  contextoOncologico: { descricao: string; objetivo: string; resumoSimulacao: string; respostaClinicaEstimada: number; toxicidadeEstimada: number; riscoInteracao: string; };
+  contextoOncologico: { descricao: string; objetivo: string; resumoSimulacao: string; diferencaVolumeModelada: number; escoreToxicidade: number; riscoInteracao: string; };
   itensAplicados: Array<{ item: string; categoria: string; risco: string; biomarcadores: string; }>;
   racionalTratamentos: { tipoTerapia: string; objetivo: string; detalhes: Array<{ nome: string; indicacao: string; tempoEfeito: string; indicacaoSimulada: string; }>; };
   interpretacaoMecanistica: { analise: string; curvaDias: string; };
@@ -42,7 +44,14 @@ export interface DadosRelatorio {
     orrLiteratura?: number | null;
     pfsMedianoMeses?: number | null;
     osMedianoMeses?: number | null;
+    literatureEvidenceNote?: string;
     janelaTerapeutica: string;
+    comparacaoTerapeuticaStatus?: string;
+    beneficioDefinicao?: string;
+    toxicidadeDefinicao?: string;
+    volumeMetodologia?: string;
+    contrafactualMetodo?: string;
+    confiancaInterpretacao?: string;
     projecao90d: Array<{ label: string; volume: number | null; deltaPercent: number | null; }>;
     comparativo90d?: {
       semTratamento90d: number | null;
@@ -54,7 +63,9 @@ export interface DadosRelatorio {
     orgaosRisco: string[];
     monitoramento: string[];
     narrativaClinica?: string;
+    narrativaPapel?: string;
     pseudoprogressao?: {
+      aplicavel: boolean;
       indice: number | null;
       classificacao: string;
       confianca: string;
@@ -69,6 +80,30 @@ export interface DadosRelatorio {
         ctDna?: number | null;
       };
     };
+    distribuicoes?: {
+      tumorViavel?: SimulationDistribution | null;
+      massaInflamatoria?: SimulationDistribution | null;
+      volumeObservado?: SimulationDistribution | null;
+      toxicidade?: SimulationDistribution | null;
+      beneficioTerapeutico?: SimulationDistribution | null;
+      ppi?: SimulationDistribution | null;
+    };
+    auditoria?: {
+      status: string;
+      engineVersion: string;
+      seed: string;
+      fingerprint: string;
+      checksum: string;
+    };
+  };
+  resumoExecutivo?: {
+    resumo: string;
+    dadosUsados: string[];
+    incerteza: string;
+    limitacoes: string[];
+    hipoteseSimulada: string;
+    beneficioPotencial: string;
+    riscoToxicidade: string;
   };
   limitesModelo: string;
   paginaAtual: number;

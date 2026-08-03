@@ -5,10 +5,11 @@ type PropsAcoesSimulacao = {
   recalculando: boolean;
   relatorioVisivel: boolean;
   simulacaoPendente: boolean;
+  relatorioPermitido: boolean;
   ultimaSimulacaoSalvaEm?: string | null;
   onRecalculate: () => void;
   onAlternarRelatorio: () => void;
-  onExportarPdf: () => void;
+  onExportarPdf: () => void | Promise<void>;
 };
 
 export function SimulationActions({
@@ -16,6 +17,7 @@ export function SimulationActions({
   recalculando,
   relatorioVisivel,
   simulacaoPendente,
+  relatorioPermitido,
   ultimaSimulacaoSalvaEm,
   onRecalculate,
   onAlternarRelatorio,
@@ -35,7 +37,7 @@ export function SimulationActions({
         className="acoes-simulacao__secundario"
         type="button"
         onClick={onAlternarRelatorio}
-        disabled={!temTratamentos}
+        disabled={!relatorioPermitido}
       >
         {relatorioVisivel ? 'Ocultar relatório' : 'Gerar relatório detalhado'}
       </button>
@@ -43,7 +45,7 @@ export function SimulationActions({
         className="acoes-simulacao__pdf"
         type="button"
         onClick={onExportarPdf}
-        disabled={!temTratamentos}
+        disabled={!relatorioPermitido}
       >
         Exportar PDF
       </button>

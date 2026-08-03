@@ -11,3 +11,6 @@ vite-dev*.log
 .env
 .env.*
 !backend/.env.example
+/launcher/
+/logs/
+/tmp/

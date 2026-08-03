@@ -16,7 +16,7 @@ import type {
   TipoProfissional,
 } from '../types/profissional';
 import { getAccessToken, getRefreshToken, limparSessao, setAuthTokens } from './session';
-import type { CancerProfile, SimulationTreatment } from '../types/simulacao';
+import type { CancerProfile, SimulationSummary, SimulationTreatment } from '../types/simulacao';
 
 type BackendPatient = {
   id: string;
@@ -188,6 +188,24 @@ export type SimulationTrajectoryApi = {
   sensitivity_analysis?: Record<string, unknown> | null;
   uncertainty_propagation?: Record<string, unknown> | null;
   regulatory_metadata?: Record<string, unknown> | null;
+  simulation_seed?: number | string | null;
+  baseline_seed?: number | string | null;
+  input_fingerprint?: string | null;
+  engine_version?: string | null;
+  sampled_parameters?: Record<string, unknown> | null;
+  result_summary?: SimulationSummary | null;
+  audit_result?: {
+    status?: string;
+    errors?: string[];
+    warnings?: string[];
+    checks?: Record<string, boolean>;
+    resultChecksum?: string;
+  } | null;
+  audit_status?: 'passed' | 'failed' | 'legacy' | string;
+  report_allowed?: boolean;
+  result_checksum?: string | null;
+  reused?: boolean;
+  reproduced?: boolean;
   is_latest: boolean;
   created_at?: string;
   updated_at?: string;
@@ -252,7 +270,7 @@ export type DigitalTwinApi = {
       ctDnaPercent?: number | null;
     };
     justification?: string;
-  };
+  } | null;
   scientificEvidence?: Record<string, unknown>;
   regulatoryMetadata?: Record<string, unknown>;
   visualModel?: {
@@ -266,7 +284,7 @@ export type DigitalTwinApi = {
       volumeCm3?: number | null;
       viableVolumeCm3?: number | null;
       inflammatoryVolumeCm3?: number | null;
-      volumeSource?: string | null;
+      volumeSource?: string | Record<string, unknown> | null;
       volumeEstimated?: boolean;
       volumeNote?: string;
       growthRateR?: number | null;
@@ -285,7 +303,7 @@ export type DigitalTwinApi = {
         label: string;
         value: number | string | null;
         unit?: string;
-        source?: string | null;
+        source?: string | Record<string, unknown> | null;
         status?: string;
       }>;
       threshold?: string;
@@ -309,7 +327,41 @@ export type DigitalTwinApi = {
 export type SimulationTreatmentsApi = {
   clinicalProfile: DigitalTwinApi['clinicalProfile'];
   confidence: DigitalTwinApi['confidence'];
+  catalog?: {
+    version: string;
+    total: number;
+    curated: number;
+    custom: number;
+    eligible: number;
+    blocked: number;
+    statement: string;
+  };
   treatments: SimulationTreatment[];
+};
+
+export type CustomSimulationTreatmentInput = {
+  name: string;
+  scope: 'patient' | 'professional';
+  cancerGroup: Exclude<CancerProfile, 'cpnpc'>;
+  category: 'immunotherapy' | 'chemotherapy' | 'targeted' | 'hormone' | 'support' | 'procedure';
+  indication: string;
+  mechanism: string;
+  lineOfTherapy?: string;
+  treatmentIntent?: string;
+  agentNames: string[];
+  doseSchedule?: Record<string, unknown>;
+  biomarkerLabels?: string[];
+  monitoring?: string[];
+  organsRisk?: string[];
+  baseTreatmentCode?: string;
+  evidenceTitle?: string;
+  evidenceUrl?: string;
+  evidenceLevel?: 'LEVEL_A' | 'LEVEL_B' | 'LEVEL_C' | 'LEVEL_D';
+  regulatoryStatus?: 'anvisa_verified' | 'institutional' | 'not_verified';
+  offLabel?: boolean;
+  experimental?: boolean;
+  notes?: string;
+  acknowledged: true;
 };
 
 type CreatePatientInput = {
@@ -587,6 +639,29 @@ export async function listPatientSimulationTreatments(patientId: string) {
   return payload.data;
 }
 
+export async function createCustomSimulationTreatment(patientId: string, input: CustomSimulationTreatmentInput) {
+  const payload = await apiRequest<{ data: SimulationTreatment }>(`/api/patients/${patientId}/simulation/custom-treatments`, {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  invalidateApiReadCache();
+  return payload.data;
+}
+
+export async function archiveCustomSimulationTreatment(patientId: string, protocolId: string) {
+  const payload = await apiRequest<{ data: { id: string; code: string; status: string } }>(
+    `/api/patients/${patientId}/simulation/custom-treatments/${protocolId}`,
+    { method: 'DELETE' },
+  );
+  invalidateApiReadCache();
+  return payload.data;
+}
+
+export async function listPatientSimulationHistory(patientId: string) {
+  const payload = await cachedApiRequest<{ data: SimulationTrajectoryApi[] }>(`/api/patients/${patientId}/simulation/history`, 5_000);
+  return payload.data;
+}
+
 export async function runPatientSimulation(patientId: string, input: {
   treatmentCodes?: string[];
   n?: number;
@@ -602,6 +677,15 @@ export async function runPatientSimulation(patientId: string, input: {
       stepHours: input.stepHours,
     }),
   });
+  invalidateApiReadCache();
+  return payload.data;
+}
+
+export async function reproducePatientSimulation(patientId: string, simulationId: string) {
+  const payload = await apiRequest<{ data: SimulationTrajectoryApi }>(
+    `/api/patients/${patientId}/simulation/${simulationId}/reproduce`,
+    { method: 'POST', body: '{}' },
+  );
   invalidateApiReadCache();
   return payload.data;
 }

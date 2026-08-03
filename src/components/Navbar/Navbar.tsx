@@ -12,7 +12,6 @@ type ItemNavPrincipal = {
 const linksPrincipais: ItemNavPrincipal[] = [
   { to: '/triagens', label: 'Triagem de risco', modoAtivo: 'triagem' },
   { to: '/alertas', label: 'Alertas', modoAtivo: 'exato' },
-  { to: '/ensaio-in-silico', label: 'Ensaio in silico', modoAtivo: 'ensaio' },
   { to: '/relatorios', label: 'Relatórios', modoAtivo: 'exato' },
   { to: '/pacientes', label: 'Pacientes', modoAtivo: 'lista-pacientes' },
 ];
@@ -22,7 +21,7 @@ function linkPrincipalEstaAtivo(item: ItemNavPrincipal, pathname: string): boole
     case 'triagem':
       return pathname === '/dashboard' || pathname === '/triagens';
     case 'ensaio':
-      return pathname === '/ensaio-in-silico' || pathname.endsWith('/simulacao');
+      return pathname.endsWith('/simulacao');
     case 'lista-pacientes':
       return pathname === '/pacientes';
     default:
@@ -30,7 +29,6 @@ function linkPrincipalEstaAtivo(item: ItemNavPrincipal, pathname: string): boole
   }
 }
 
-/* Barra de navegação superior — logo, links e avatar do usuário */
 export function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -72,7 +70,7 @@ export function Navbar() {
             <rect x="30" y="22" width="4" height="12" rx="2" fill="#ffffff"/>
             <rect x="26" y="26" width="12" height="4" rx="2" fill="#ffffff"/>
           </svg>
-          Onconexo
+          OncoNexo
         </button>
 
         <nav className="barra-navegacao__links" aria-label="Navegação principal">

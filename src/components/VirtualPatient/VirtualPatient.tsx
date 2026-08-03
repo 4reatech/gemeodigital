@@ -147,9 +147,28 @@ function simulationHasResult(summary?: SimulationSummary) {
   return Boolean(summary?.comparativo90d?.comTratamento90d != null || summary?.tumor90dValores?.some((item) => item.volume != null));
 }
 
+function formatSource(value: unknown) {
+  if (value == null || value === '') return 'Não informada';
+  if (typeof value === 'string') return value;
+  if (typeof value !== 'object' || Array.isArray(value)) return String(value);
+
+  const source = value as Record<string, unknown>;
+  const fileName = typeof source.file_name === 'string' ? source.file_name : '';
+  const documentType = typeof source.document_type === 'string' ? source.document_type : '';
+  const sourceType = typeof source.type === 'string' ? source.type : '';
+  const sourceId = typeof source.id === 'string' ? source.id : '';
+
+  if (fileName) return documentType ? `${fileName} (${documentType})` : fileName;
+  if (sourceType && sourceId) return `${sourceType} #${sourceId}`;
+  if (sourceType) return sourceType;
+  if (sourceId) return `Documento #${sourceId}`;
+  return 'Fonte clínica estruturada';
+}
+
 function formatClinicalValue(value: unknown, unit?: string) {
   if (value == null || value === '') return 'Ausente';
   if (typeof value === 'number' && Number.isFinite(value)) return `${value}${unit ? ` ${unit}` : ''}`;
+  if (typeof value === 'object') return `${formatSource(value)}${unit ? ` ${unit}` : ''}`;
   return `${value}${unit ? ` ${unit}` : ''}`;
 }
 
@@ -170,7 +189,7 @@ function detalheDoOrgao(
         { label: 'Volume atual', valor: formatClinicalValue(visualOrgan.volumeCm3, 'cm3') },
         { label: 'Taxa r', valor: formatClinicalValue(visualOrgan.growthRateR, '/dia') },
         { label: 'IAMT', valor: formatClinicalValue(visualOrgan.iamt) },
-        { label: 'Fonte volume', valor: visualOrgan.volumeSource || 'Não informada' },
+        { label: 'Fonte volume', valor: formatSource(visualOrgan.volumeSource) },
       ],
       limiar: visualOrgan.volumeNote || 'Clique nos órgãos de vigilância para revisar toxicidade basal.',
     };
@@ -183,7 +202,7 @@ function detalheDoOrgao(
       descricao: `Risco ${surveillance.severity || 'LOW'} calculado com exames basais e protocolo selecionado.`,
       itens: (surveillance.basis || []).map((item) => ({
         label: item.label,
-        valor: `${formatClinicalValue(item.value, item.unit)}${item.source ? ` (${item.source})` : ''}`,
+        valor: `${formatClinicalValue(item.value, item.unit)}${item.source ? ` (${formatSource(item.source)})` : ''}`,
       })),
       limiar: surveillance.threshold,
     };

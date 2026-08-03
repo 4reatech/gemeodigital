@@ -1,0 +1,18 @@
+.alertas-lista {
+  display: grid;
+  gap: 8px;
+}
+
+.alertas-lista .opaco {
+  margin: 0;
+}
+
+.pagina-alertas > .cartao + .cartao {
+  margin-top: 4px;
+}
+
+@media (max-width: 720px) {
+  .alertas-lista {
+    gap: 10px;
+  }
+}

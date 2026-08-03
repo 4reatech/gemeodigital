@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import type { Paciente } from '../../types/paciente';
-import type { SimulationSummary, SimulationTreatment, TreatmentRisk } from '../../types/simulacao';
+import type { SimulationDistribution, SimulationSummary, SimulationTreatment, TreatmentRisk } from '../../types/simulacao';
 import { RiskBadge } from '../RiskBadge/RiskBadge';
 import { Modal } from '../Modal/Modal';
 import './SimulationResults.css';
@@ -12,11 +12,19 @@ type PropsResultadosSimulacao = {
   summary: SimulationSummary;
   relatorioVisivel: boolean;
   onRelatorioVisivelChange: (visivel: boolean) => void;
-  onExportarPDF: () => void;
+  onExportarPDF: () => void | Promise<void>;
   modalClinico: 'aviso' | 'revisao' | null;
   setModalClinico: (valor: 'aviso' | 'revisao' | null) => void;
   processing?: boolean;
   simulationPending?: boolean;
+  hasSimulationResult?: boolean;
+  preSimulation?: {
+    dataQuality: number | null;
+    modelCompleteness: number | null;
+    biomarkers: string[];
+    estimatedParameters: string[];
+    limitations: string[];
+  };
 };
 
 const processingMessages = [
@@ -80,24 +88,12 @@ function gerarRacionalTratamentos(tratamentos: SimulationTreatment[]) {
   ].filter(Boolean);
 }
 
-/* Gera interpretação clínica baseada no nível de risco e tratamentos */
-function gerarInterpretacaoClinical(resumo: SimulationSummary, tratamentos: SimulationTreatment[]) {
-  const nomes = tratamentos.map((item) => item.nome).join(', ');
-  if (resumo.risco === 'alto') {
-    return `A combinação ${nomes} produz uma simulação com potencial de resposta, mas o risco agregado supera a zona confortável de segurança. A leitura operacional é de protocolo promissor porém sensível: antes de qualquer decisão real, o caso exigiria revisão de dose, verificação de eventos imuno-mediados, avaliação de função hepática/renal e confirmação de que o benefício projetado justifica a toxicidade.`;
-  }
-  if (resumo.risco === 'medio') {
-    return `A combinação ${nomes} fica em uma faixa intermediária. O modelo sugere possibilidade de benefício clínico, mas a margem de segurança ainda depende de biomarcadores seriados e sintomas. Esse resultado favorece conduta com monitoramento próximo, especialmente nas primeiras horas ou no próximo ciclo, evitando interpretar uma única medida isolada como falha ou sucesso terapêutico.`;
-  }
-  return `A combinação ${nomes} apresenta risco baixo no modelo simulado e pode ser interpretada como uma estratégia de boa tolerabilidade relativa. Mesmo assim, o relatório preserva vigilância para sinais de toxicidade tardia, porque imunoterapia e terapias alvo podem apresentar eventos clínicos depois da primeira resposta aparente.`;
-}
-
 /* Notas de evidência por perfil tumoral */
 function obterNotasEvidencia(perfil: SimulationSummary['perfilTumoral']) {
   const notas = {
     cpnpc: [
       'Para CPNPC/NSCLC, o raciocínio combina imunoterapia, quimioterapia e terapias alvo conforme biomarcadores como PD-L1, EGFR, NLR, LDH e ctDNA.',
-      'Quando houver piora radiológica sem deterioração proporcional dos biomarcadores, a simulação recomenda cautela antes de classificar progressão como falha definitiva.',
+      'Quando houver piora radiológica sem deterioração proporcional dos biomarcadores, a simulação sinaliza cautela antes de classificar progressão como falha definitiva.',
       'A leitura do modelo deve considerar sintomas respiratórios, hemograma, função hepática e sinais de pneumonite ou toxicidade sistêmica.',
     ],
     melanoma: [
@@ -107,7 +103,7 @@ function obterNotasEvidencia(perfil: SimulationSummary['perfilTumoral']) {
     ],
     renal: [
       'Para carcinoma renal, combinações de imunoterapia e TKI podem elevar resposta, mas exigem vigilância de pressão arterial, função renal, diarreia, lipase e fadiga.',
-      'A janela terapêutica é especialmente importante porque benefício tumoral e toxicidade renal/metabólica podem evoluir simultaneamente.',
+      'A diferença volumétrica modelada e a toxicidade renal/metabólica podem evoluir simultaneamente, mas não formam uma relação de eficácia-risco validada.',
       'Ajuste de dose e sequenciamento são partes centrais da simulação quando creatinina, PCR ou sintomas ultrapassam o baseline individual.',
     ],
     todos: [
@@ -119,16 +115,18 @@ function obterNotasEvidencia(perfil: SimulationSummary['perfilTumoral']) {
   return notas[perfil as keyof typeof notas] || notas.todos;
 }
 
-/* Texto descritivo sobre o nível de interação entre tratamentos */
-function obterTextoInteracao(resumo: SimulationSummary, tratamentos: SimulationTreatment[]) {
-  const altoRisco = tratamentos.filter((item) => item.risco === 'alto');
-  if (resumo.interacao === 'Alta') {
-    return `Interação alta simulada. ${altoRisco.length ? `Itens de maior risco: ${altoRisco.map((item) => item.nome).join(', ')}.` : ''} Recomenda-se revisar dose, sequenciamento e critério de suspensão.`;
-  }
-  if (resumo.interacao === 'Moderada') {
-    return 'Interação moderada simulada. O protocolo pode ser plausível, mas exige monitoramento de laboratório e sintomas antes do próximo ciclo.';
-  }
-  return 'Interação baixa simulada. Não foram identificadas incompatibilidades críticas no modelo, mantendo necessidade de validação clínica.';
+function DistributionDetails({ label, value }: { label: string; value?: SimulationDistribution | null }) {
+  if (!value || value.expected == null) return <div><dt>{label}</dt><dd>Não disponível</dd></div>;
+  const unit = value.unit === 'cm3' ? 'cm³' : value.unit;
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        Esperado {value.expected} {unit} | IC95% {value.ci95.lower ?? 'ND'}–{value.ci95.upper ?? 'ND'} {unit}
+        <small>P10 {value.percentiles.p10 ?? 'ND'} · P50 {value.percentiles.p50 ?? 'ND'} · P90 {value.percentiles.p90 ?? 'ND'}</small>
+      </dd>
+    </div>
+  );
 }
 
 /* Componente principal de resultados da simulação */
@@ -143,6 +141,8 @@ export function SimulationResults({
   setModalClinico,
   processing = false,
   simulationPending = false,
+  hasSimulationResult = false,
+  preSimulation,
 }: PropsResultadosSimulacao) {
   const temTratamentos = appliedTreatments.length > 0;
   const [processingIndex, setProcessingIndex] = useState(0);
@@ -150,51 +150,87 @@ export function SimulationResults({
   const relatorio = relatorioPerfilTumoral[summary.perfilTumoral as keyof typeof relatorioPerfilTumoral] || relatorioPerfilTumoral.todos;
   const racional = useMemo(() => gerarRacionalTratamentos(appliedTreatments), [appliedTreatments]);
   const notasEvidencia = obterNotasEvidencia(summary.perfilTumoral);
-  const razaoBeneficioRisco = summary.toxicidade > 0 ? Number((summary.beneficio / summary.toxicidade).toFixed(2)) : null;
-  const janelaTexto = razaoBeneficioRisco == null
-    ? 'Aguardando simulação.'
-    : razaoBeneficioRisco > 1.2
-      ? 'Benefício claramente favorável.'
-      : razaoBeneficioRisco >= 0.8
-        ? 'Equilibrio incerto. Monitoramento rigoroso necessário.'
-        : 'Risco supera benefício estimado. Considerar alternativa.';
+  const janelaTexto = summary.therapeuticWindow || 'Não disponível';
 
   useEffect(() => {
-    if (!processing) {
+    const resetTimer = window.setTimeout(() => {
       setProcessingIndex(0);
-      setProgress(0);
-      return undefined;
+      setProgress(processing ? 8 : 0);
+    }, 0);
+    if (!processing) {
+      return () => window.clearTimeout(resetTimer);
     }
-    setProgress(8);
     const interval = window.setInterval(() => {
       setProcessingIndex((current) => (current + 1) % processingMessages.length);
       setProgress((current) => Math.min(94, current + Math.max(4, Math.round(18 / Math.max(appliedTreatments.length, 1)))));
     }, 1200);
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearTimeout(resetTimer);
+      window.clearInterval(interval);
+    };
   }, [processing, appliedTreatments.length]);
+
+  if (!hasSimulationResult) {
+    return (
+      <aside className={`resultados-simulacao ${processing ? 'resultados-simulacao--processando' : ''}`}>
+        <header className="resultados-simulacao__cabecalho">
+          <span>PREPARAÇÃO DO GÊMEO DIGITAL</span>
+          <strong>{processing ? 'Simulação em processamento' : 'Dados disponíveis antes da simulação'}</strong>
+        </header>
+        <section className="cartao-resultado">
+          <span className="cartao-resultado__titulo-secao">Qualidade e completude</span>
+          <dl className="lista-indicadores lista-indicadores--compacta">
+            <div><dt>Qualidade dos dados</dt><dd>{preSimulation?.dataQuality != null ? `${preSimulation.dataQuality}%` : 'Não disponível'}</dd></div>
+            <div><dt>Completude do modelo</dt><dd>{preSimulation?.modelCompleteness != null ? `${preSimulation.modelCompleteness}%` : 'Não disponível'}</dd></div>
+            <div><dt>Tratamentos elegíveis selecionados</dt><dd>{appliedTreatments.length || 'Nenhum'}</dd></div>
+          </dl>
+        </section>
+        <section className="cartao-resultado">
+          <span className="cartao-resultado__titulo-secao">Biomarcadores identificados</span>
+          <p>{preSimulation?.biomarkers.length ? preSimulation.biomarkers.join(', ') : 'Nenhum biomarcador confirmado.'}</p>
+        </section>
+        <section className="cartao-resultado">
+          <span className="cartao-resultado__titulo-secao">Parâmetros e limitações</span>
+          <p>{preSimulation?.estimatedParameters.length ? `Estimados: ${preSimulation.estimatedParameters.join(', ')}.` : 'Principais parâmetros individualizados.'}</p>
+          <p>{preSimulation?.limitations.length ? `Dados ausentes: ${preSimulation.limitations.join(', ')}.` : 'Nenhuma limitação adicional registrada.'}</p>
+        </section>
+        <section className="cartao-resultado">
+          <p>Diferença volumétrica, escore de toxicidade, trajetória tumoral e pseudoprogressão serão apresentados somente após a execução auditada do Monte Carlo.</p>
+        </section>
+        {processing ? (
+          <div className="resultados-simulacao__overlay" role="status" aria-live="polite">
+            <div className="resultados-simulacao__spinner" />
+            <strong>{processingMessages[processingIndex]}</strong>
+            <div className="resultados-simulacao__progresso"><span style={{ width: `${progress}%` }} /></div>
+            <small>{progress}% estimado</small>
+          </div>
+        ) : null}
+      </aside>
+    );
+  }
 
   return (
     <aside className={`resultados-simulacao ${processing ? 'resultados-simulacao--processando' : ''}`}>
       {/* Cabeçalho da coluna de resultados */}
       <header className="resultados-simulacao__cabecalho">
-        <span>MÉTRICAS DE IMPACTO E RISCO</span>
-        <strong>Resultados previstos</strong>
+        <span>MÉTRICAS MODELADAS E RISCO</span>
+        <strong>Resultado da simulação</strong>
       </header>
 
       <section className="cartao-resultado cartao-resultado--beneficio-risco">
         <div className="beneficio-risco">
           <div>
-            <span>Benefício esperado</span>
+            <span>Diferença volumétrica modelada</span>
             <strong>{summary.beneficio}%</strong>
-            <div className="medidor-beneficio"><span style={{ width: `${summary.beneficio}%` }} /></div>
-            <small>ORR ajustada ao perfil</small>
+            <div className="medidor-beneficio"><span style={{ width: `${Math.min(100, Math.max(0, summary.beneficio))}%` }} /></div>
+            <small>Contraste em 90 dias vs. cenário de referência; não é eficácia, ORR, PFS ou OS</small>
           </div>
           <div>
-            <span>Risco de toxicidade</span>
+            <span>Escore interno de toxicidade</span>
             <RiskBadge risco={summary.risco} />
-            <strong>{summary.toxicidade}%</strong>
+            <strong>{summary.toxicidade}/100</strong>
             <div className="medidor-toxicidade"><span style={{ width: `${summary.toxicidade}%` }} /></div>
-            <small>{rotuloRisco[summary.risco]}</small>
+            <small>{rotuloRisco[summary.risco]} no escore do modelo; não é probabilidade</small>
           </div>
         </div>
         <dl className="lista-indicadores lista-indicadores--compacta">
@@ -203,7 +239,21 @@ export function SimulationResults({
           <div><dt>OS referência</dt><dd>{summary.osMedianoMeses != null ? `${summary.osMedianoMeses}m` : 'pendente'}</dd></div>
           <div><dt>Órgãos em risco</dt><dd>{summary.orgaosRisco?.length ? summary.orgaosRisco.join(', ') : 'aguardando'}</dd></div>
         </dl>
-        <p>{simulationPending ? 'Tratamentos prontos, mas ainda não executados. Benefício e risco serão salvos após executar a simulação.' : temTratamentos ? summary.alerta : 'Risco dentro da zona segura antes da simulação.'}</p>
+        {summary.literatureEvidenceNote ? <p>{summary.literatureEvidenceNote}</p> : null}
+        {summary.therapeuticComparisonStatus ? <p><strong>Comparação modelada:</strong> {summary.therapeuticComparisonStatus}.</p> : null}
+        <p>{simulationPending ? 'Tratamentos prontos, mas ainda não executados. Resultados serão salvos após executar a simulação.' : temTratamentos ? summary.alerta : 'Nenhum tratamento selecionado para simulação.'}</p>
+      </section>
+
+      <section className="cartao-resultado">
+        <span className="cartao-resultado__titulo-secao">Distribuições de incerteza</span>
+        <dl className="lista-indicadores lista-indicadores--compacta">
+          <DistributionDetails label="Diferença volumétrica modelada vs. referência" value={summary.predictionDistributions?.therapeuticBenefit} />
+          <DistributionDetails label="Escore interno de toxicidade" value={summary.predictionDistributions?.toxicity} />
+          <DistributionDetails label="Tumor viável modelado" value={summary.predictionDistributions?.viableTumor} />
+          <DistributionDetails label="Massa inflamatória modelada" value={summary.predictionDistributions?.inflammatoryMass} />
+          <DistributionDetails label="Volume observado modelado" value={summary.predictionDistributions?.observedVolume} />
+          <DistributionDetails label="PPI" value={summary.predictionDistributions?.ppi} />
+        </dl>
       </section>
 
       {/* Cartão de projeção tumoral em 90 dias */}
@@ -223,44 +273,44 @@ export function SimulationResults({
           <p>
             Sem tratamento: {summary.comparativo90d.semTratamento90d ?? '--'} cm3 ({summary.comparativo90d.variacaoSemTratamento != null ? `${summary.comparativo90d.variacaoSemTratamento > 0 ? '+' : ''}${summary.comparativo90d.variacaoSemTratamento}%` : '--'}).
             {' '}Com tratamento: {summary.comparativo90d.comTratamento90d ?? '--'} cm3 ({summary.comparativo90d.variacaoComTratamento != null ? `${summary.comparativo90d.variacaoComTratamento > 0 ? '+' : ''}${summary.comparativo90d.variacaoComTratamento}%` : '--'}).
-            {' '}Ganho projetado: {summary.comparativo90d.ganhoCm3 ?? '--'} cm3 em 90 dias.
+            {' '}Diferença absoluta modelada entre os cenários: {summary.comparativo90d.ganhoCm3 ?? '--'} cm3 em 90 dias.
           </p>
         ) : null}
       </section>
 
       <section className="cartao-resultado cartao-resultado--pseudoprogressao">
-        <span className="cartao-resultado__titulo-secao">Pseudoprogressao imunologica</span>
+        <span className="cartao-resultado__titulo-secao">Avaliação exploratória de pseudoprogressão</span>
         <div className="pseudoprogressao-resumo">
           <div>
-            <strong>{summary.pseudoProgressionIndex ?? '--'}</strong>
-            <small>PPI / 100</small>
+            <strong>{summary.pseudoProgressionApplicable ? (summary.pseudoProgressionIndex ?? '--') : 'N/A'}</strong>
+            <small>{summary.pseudoProgressionApplicable ? 'PPI / 100' : 'Sem imunoterapia ativa'}</small>
           </div>
           <div>
             <strong>{summary.pseudoProgressionClassification || 'Padrão indeterminado'}</strong>
-            <small>Confiança {summary.pseudoProgressionConfidence || 'não informada'}</small>
+            <small>{summary.pseudoProgressionApplicable ? `Confiança ${summary.pseudoProgressionConfidence || 'não informada'}` : 'PPI não calculado'}</small>
           </div>
         </div>
         <dl className="lista-indicadores lista-indicadores--compacta">
-          <div><dt>Tumor viavel</dt><dd>{summary.viableTumorVolume90d != null ? `${summary.viableTumorVolume90d} cm3` : 'pendente'}</dd></div>
-          <div><dt>Massa inflamatoria</dt><dd>{summary.inflammatoryVolume90d != null ? `${summary.inflammatoryVolume90d} cm3` : 'pendente'}</dd></div>
-          <div><dt>Volume observado</dt><dd>{summary.observedVolume90d != null ? `${summary.observedVolume90d} cm3` : 'pendente'}</dd></div>
+          <div><dt>Tumor viável modelado</dt><dd>{summary.viableTumorVolume90d != null ? `${summary.viableTumorVolume90d} cm3` : 'pendente'}</dd></div>
+          <div><dt>Massa inflamatória modelada</dt><dd>{summary.inflammatoryVolume90d != null ? `${summary.inflammatoryVolume90d} cm3` : 'pendente'}</dd></div>
+          <div><dt>Volume observado modelado</dt><dd>{summary.observedVolume90d != null ? `${summary.observedVolume90d} cm3` : 'pendente'}</dd></div>
         </dl>
         <p>{summary.pseudoProgressionJustification || 'O modulo separa T(t), M(t) e V(t)=T(t)+M(t) quando a simulação real estiver disponível.'}</p>
       </section>
 
-      {/* Cartão de janela terapêutica — benefício vs risco */}
+      {/* Cartão de comparação volumétrica versus risco */}
       <section className={`cartao-resultado cartao-resultado--janela ${summary.risco === 'alto' ? 'esta-alerta' : ''}`}>
-        <span className="cartao-resultado__titulo-secao">Janela terapêutica</span>
+        <span className="cartao-resultado__titulo-secao">Comparação exploratória</span>
         <div className="linha-janela">
-          <span>Benefício</span>
+          <span>Diferença volumétrica</span>
           <strong>vs</strong>
-          <span>Risco</span>
+          <span>Escore de toxicidade</span>
         </div>
         <div className="barras-janela">
-          <span style={{ width: `${summary.beneficio}%` }} />
+          <span style={{ width: `${Math.min(100, Math.max(0, summary.beneficio))}%` }} />
           <span style={{ width: `${summary.toxicidade}%` }} />
         </div>
-        <p>{temTratamentos ? `Razao ${razaoBeneficioRisco ?? '--'} - ${janelaTexto}` : 'Aguardando simulação.'}</p>
+        <p>{temTratamentos ? janelaTexto : 'Aguardando simulação.'}</p>
       </section>
 
       {/* Cartão de indicadores numéricos */}
@@ -270,7 +320,7 @@ export function SimulationResults({
           <div><dt>Interação</dt><dd>{summary.interacao}</dd></div>
           <div><dt>Tempo de efeito</dt><dd>{summary.tempoEfeito}</dd></div>
           <div><dt>Itens aplicados</dt><dd>{appliedTreatments.length}</dd></div>
-          <div><dt>Reducao projetada 90d</dt><dd>{summary.chanceResposta}%</dd></div>
+          <div><dt>Variação volumétrica tratada em 90d</dt><dd>{summary.chanceResposta}%</dd></div>
           <div><dt>Monitorar</dt><dd>{summary.monitoramento?.length ? summary.monitoramento.join(', ') : 'Aguardando protocolo'}</dd></div>
         </dl>
       </section>
@@ -299,9 +349,9 @@ export function SimulationResults({
 
       {/* Botões clínicos */}
       <section className="cartao-resultado">
-        <span className="cartao-resultado__titulo-secao">Narrativa clínica</span>
+        <span className="cartao-resultado__titulo-secao">Interpretação numérica auditada</span>
         <p>{summary.previsao}</p>
-        {summary.confiancaModelo ? <small>Confiança do modelo: {summary.confiancaModelo}</small> : null}
+        {summary.confiancaModelo ? <small>Confiança de dados/modelo: {summary.confiancaModelo}. {summary.confidenceInterpretation}</small> : null}
         {summary.parametrosEstimados?.length ? (
           <p>Parâmetros ainda estimados: {summary.parametrosEstimados.slice(0, 5).join(', ')}</p>
         ) : null}
@@ -334,7 +384,7 @@ export function SimulationResults({
       {/* Modal de relatório detalhado */}
       <Modal
         title={`Ensaio In Silico - ${relatorio.nome}`}
-        description={`Gerado em ${rotuloHoje()} para apoiar a análise visual da simulação terapêutica no Onconexo.`}
+        description={`Gerado em ${rotuloHoje()} para apoiar a análise visual da simulação terapêutica no Gêmeo Digital.`}
         open={relatorioVisivel && temTratamentos}
         onClose={() => onRelatorioVisivelChange(false)}
         footer={
@@ -354,7 +404,7 @@ export function SimulationResults({
             <header className="relatorio-simulacao__capa">
               <span>Relatório clínico simulado</span>
               <h2>Ensaio In Silico - {relatorio.nome}</h2>
-              <p>Gerado em {rotuloHoje()} para apoiar a análise visual da simulação terapêutica no Onconexo.</p>
+              <p>Gerado em {rotuloHoje()} para apoiar a análise visual da simulação terapêutica no Gêmeo Digital.</p>
             </header>
 
             <div className="relatorio-simulacao__paciente">
@@ -365,7 +415,7 @@ export function SimulationResults({
                 <div><dt>Diagnóstico</dt><dd>{paciente.diagnostico}</dd></div>
                 <div><dt>Estágio</dt><dd>{paciente.estagio}</dd></div>
                 <div><dt>Protocolo atual</dt><dd>{paciente.protocolo}</dd></div>
-                <div><dt>Score de risco</dt><dd>{paciente.scoreRisco}</dd></div>
+                <div><dt>Escore interno de alerta (não validado)</dt><dd>{paciente.scoreRisco}</dd></div>
               </dl>
             </div>
 
@@ -374,15 +424,15 @@ export function SimulationResults({
               <p>{relatorio.contexto}</p>
               <p>{relatorio.foco}</p>
               <p>
-                A simulação integra sinais clínicos, biomarcadores e o histórico recente para estimar uma resposta individualizada.
-                O objetivo não é substituir o protocolo institucional, mas organizar hipóteses de benefício, toxicidade e necessidade de confirmação.
+                A simulação integra sinais clínicos, biomarcadores e histórico recente para produzir trajetórias matemáticas com incerteza explícita.
+                Não estima ORR individual e não substitui revisão clínica ou radiológica.
               </p>
             </div>
 
             <div className="relatorio-simulacao__grade">
-              <div><strong>{summary.chanceResposta}%</strong><span>Resposta clínica estimada</span></div>
-              <div><strong>{summary.toxicidade}%</strong><span>Toxicidade estimada</span></div>
-              <div><strong>{summary.interacao}</strong><span>Risco de interação</span></div>
+              <div><strong>{summary.beneficio}%</strong><span>Diferença volumétrica modelada vs. cenário de referência</span></div>
+              <div><strong>{summary.toxicidade}/100</strong><span>Escore interno de toxicidade</span></div>
+              <div><strong>{summary.interacao}</strong><span>Classificação interna de interação</span></div>
             </div>
 
             <footer>Página 1/3 - Resumo do caso e contexto clínico</footer>
@@ -396,7 +446,7 @@ export function SimulationResults({
             </header>
 
             <div className="relatorio-simulacao__bloco">
-              <h3>3. Itens aplicados ao Onconexo</h3>
+              <h3>3. Itens aplicados ao Gêmeo Digital</h3>
               <table className="relatorio-simulacao__tabela">
                 <thead>
                   <tr>
@@ -431,11 +481,8 @@ export function SimulationResults({
 
             <div className="relatorio-simulacao__bloco">
               <h3>5. Interpretação mecanística</h3>
-              <p>{gerarInterpretacaoClinical(summary, appliedTreatments)}</p>
-              <p>
-                A curva de 90 dias sugere uma tendência relativa de carga tumoral, não uma predição absoluta. Alterações em sintomas,
-                novos exames ou variação laboratorial devem recalibrar o Onconexo antes de consolidar uma decisão.
-              </p>
+              <p>{summary.previsao}</p>
+              <p>{summary.volumeMethodology || 'A curva de 90 dias é uma trajetória matemática, não uma classificação RECIST 1.1.'}</p>
             </div>
 
             <footer>Página 2/3 - Racional terapêutico e mecanismos esperados</footer>
@@ -445,16 +492,15 @@ export function SimulationResults({
           <article className="relatorio-simulacao__pagina">
             <header>
               <span>Segurança e conduta simulada</span>
-              <h2>Riscos, acompanhamento e recomendação</h2>
+              <h2>Riscos, acompanhamento e pontos de revisão</h2>
             </header>
 
             <div className="relatorio-simulacao__bloco">
               <h3>6. Interações, toxicidade e segurança</h3>
-              <p>{obterTextoInteracao(summary, appliedTreatments)}</p>
               <p>{summary.alerta}</p>
               <p>
-                O risco de toxicidade foi estimado em {summary.toxicidade}%, com interação {summary.interacao.toLowerCase()}.
-                Esse valor combina risco basal do paciente, número de tratamentos aplicados, terapias de maior risco e possível sobreposição imunológica.
+                Escore interno de toxicidade: {summary.toxicidade}/100; classificação interna de interação: {summary.interacao.toLowerCase()}.
+                {summary.toxicityScoreDefinition ? ` ${summary.toxicityScoreDefinition}` : ''}
               </p>
             </div>
 
@@ -467,24 +513,24 @@ export function SimulationResults({
             </div>
 
             <div className="relatorio-simulacao__bloco">
-              <h3>8. Recomendação simulada</h3>
+              <h3>8. Pontos para revisão clínica</h3>
               <p>{summary.recomendacao}</p>
               <p>
-                Se houver divergência entre imagem e estabilidade clínica, o relatório recomenda considerar reavaliação seriada
-                e confirmação de progressão antes de suspender uma terapia potencialmente eficaz, especialmente em contexto de imunoterapia.
+                A trajetória volumétrica não substitui RECIST 1.1. Em imunoterapia, iRECIST prevê confirmação de progressão não confirmada
+                em nova avaliação, usualmente em 4-8 semanas quando há estabilidade clínica; o sistema não confirma iCPD nem define continuidade terapêutica.
               </p>
             </div>
 
             <div className="relatorio-simulacao__bloco">
               <h3>9. Limites do modelo</h3>
               <p className="relatorio-simulacao__aviso">
-                Este relatório é uma simulação de interface para apoio visual. Não substitui julgamento médico, revisão por equipe assistencial,
-                protocolos institucionais, bula, diretrizes locais ou avaliação individual completa. A exportação em PDF serve para análise e discussão do caso.
+                Este relatório é uma simulação computacional exploratória. Não foi validado para predizer eficácia clínica individual, diagnosticar resposta/progressão
+                ou prescrever tratamento. O escore de toxicidade não é probabilidade nem graduação CTCAE. A equipe assistencial deve revisar os dados de entrada e a imagem.
               </p>
             </div>
 
             <footer>
-              Página 3/3 - Base conceitual: NCI PDQ para CPNPC, melanoma e carcinoma renal; critério iRECIST para progressão não confirmada em imunoterapia.
+              Página 3/3 - Base conceitual: modelo matemático versionado; interpretação radiológica conforme RECIST 1.1/iRECIST sob revisão médica.
             </footer>
           </article>
         </section>

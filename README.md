@@ -22,7 +22,7 @@ Plataforma academica/prototipo de apoio a decisão clínica oncológica baseada 
 - Sensitivity Analysis pos-Monte Carlo.
 - Metadata de prontidão regulatoria para pesquisa translacional.
 
-## Digital Twin v2.5
+## Digital Twin v3.0 - RFC-003
 
 O motor atual preserva compatibilidade com os campos antigos, mas internamente separa:
 
@@ -68,6 +68,7 @@ GET  /api/patients/:id/simulation/digital-twin
 GET  /api/patients/:id/simulation/treatments
 GET  /api/patients/:id/simulation/latest
 POST /api/patients/:id/simulation/run
+POST /api/patients/:id/simulation/:simulationId/reproduce
 GET  /api/patients/:id/simulation/history
 ```
 
@@ -93,12 +94,16 @@ Cada simulação salva em `parameters_used`:
 - metadados regulatorios;
 - narrativa da IA local.
 
+A RFC-003 acrescenta seed determinística, fingerprint canônico de entrada, amostras paramétricas persistidas, resumo de resultado único para frontend/PDF, intervalos IC95%, P10/P50/P90 e auditoria automática bloqueante. Uma chamada idêntica reutiliza exatamente o mesmo registro auditado.
+
 ## Banco de dados
 
 Migrations recentes relevantes:
 
 - `015_pseudoprogression_module.js`: adiciona estado e colunas de pseudoprogressao.
 - `016_scientific_readiness_metadata.js`: adiciona JSONB para scientific evidence, provenance, confidence, sensitivity, uncertainty e regulatory metadata.
+- `017_simulation_consistency_rfc003.js`: adiciona seed, fingerprint, versão do motor, parâmetros sorteados, resumo canônico, auditoria, autorização de relatório e checksum.
+- `018_custom_treatment_protocols.js`: adiciona protocolos personalizados por paciente/profissional e trilha de auditoria.
 
 ## Como rodar
 
@@ -163,8 +168,11 @@ npm run test:unit
 Veja tambem:
 
 - `GERACAO_ATUAL_GEMEO_DIGITAL.md`
+- `docs/AMADURECIMENTO_BIBLIOTECA_TERAPEUTICA.md`
 
 Esse documento detalha arquitetura, endpoints, formulas, fluxo do Digital Twin, pseudoprogressao, camada cientifica e limitacoes clínicas.
+
+A documentação da biblioteca terapêutica separa registro regulatório, diretriz, elegibilidade clínica e validação matemática; também descreve o fluxo seguro de protocolos personalizados.
 
 ## Limitacoes
 

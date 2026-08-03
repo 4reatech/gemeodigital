@@ -1,3 +1,5 @@
+import { treatmentCatalogSummary, treatmentEvidenceFor } from "./treatmentEvidence.js";
+
 const RISK_BY_CATEGORY = {
   immunotherapy: "medio",
   chemotherapy: "alto",
@@ -59,11 +61,15 @@ function protocol({
   pfsMonths = null,
   osMonths = null,
   toxicityBase = null,
+  simulatable = true,
   organsRisk = [],
   monitor = [],
   timeToEffect = "2 a 8 semanas",
-  mechanism = CATEGORY_DESCRIPTION[category] || "Tratamento oncológico"
+  mechanism = CATEGORY_DESCRIPTION[category] || "Tratamento oncológico",
+  evidenceSources = [],
+  reviewedAt = null
 }) {
+  const evidence = treatmentEvidenceFor({ cancers, evidenceSources, reviewedAt });
   return {
     code,
     id: code,
@@ -83,11 +89,15 @@ function protocol({
     pfsMonths,
     osMonths,
     toxicityBase,
+    simulatable,
     organsRisk,
     monitor,
     timeToEffect,
     mechanism,
-    risk: RISK_BY_CATEGORY[category] || "medio"
+    risk: RISK_BY_CATEGORY[category] || "medio",
+    ...evidence,
+    evidenceSources: evidence.sources,
+    evidenceReference: evidenceSources.length ? evidence.sources[0] || null : null
   };
 }
 
@@ -638,6 +648,134 @@ export const TREATMENT_LIBRARY = [
     mechanism: "Anti-EGFR + quimioterapia"
   }),
   protocol({
+    code: "folfiri_bev_crc",
+    name: "FOLFIRI + Bevacizumabe",
+    cancers: ["colorretal"],
+    subtypes: ["colorretal"],
+    category: "chemotherapy",
+    indication: "Esquema sistemico em colorretal metastatico quando irinotecano e anti-VEGF sao clinicamente adequados.",
+    biomarkerLabels: ["RAS/BRAF", "hemograma", "funcao hepatica", "risco trombotico"],
+    agents: [
+      agent("Irinotecano", { half_life_hours: 10, clearance_type: "hepatic", emax: 0.7, ec50: 3.8, toxicity: 0.34, dose_formula: "mg/m2 por BSA" }),
+      agent("5-FU", { half_life_hours: 0.3, clearance_type: "mixed", emax: 0.68, ec50: 3.6, toxicity: 0.28, dose_formula: "mg/m2 por BSA" }),
+      agent("Bevacizumabe", { half_life_hours: 480, emax: 0.64, ec50: 2.8, toxicity: 0.22 })
+    ],
+    responseImpact: 26,
+    toxicityImpact: 34,
+    toxicityBase: 46,
+    organsRisk: ["Medula", "Gastrointestinal", "Vascular", "Figado"],
+    monitor: ["hemograma", "diarreia", "pressao arterial", "proteinuria", "ALT/AST"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Quimioterapia + anti-VEGF"
+  }),
+  protocol({
+    code: "folfoxiri_bev_crc",
+    name: "FOLFOXIRI + Bevacizumabe",
+    cancers: ["colorretal"],
+    subtypes: ["colorretal"],
+    category: "chemotherapy",
+    indication: "Terapia intensiva em colorretal metastatico selecionado, geralmente paciente apto e com necessidade de maior citorreducao.",
+    biomarkerLabels: ["ECOG", "funcao hepatica", "hemograma", "neuropatia"],
+    agents: [
+      agent("Oxaliplatina", { half_life_hours: 14, clearance_type: "renal", emax: 0.78, ec50: 4, toxicity: 0.38, dose_formula: "mg/m2 por BSA" }),
+      agent("Irinotecano", { half_life_hours: 10, clearance_type: "hepatic", emax: 0.7, ec50: 3.8, toxicity: 0.34, dose_formula: "mg/m2 por BSA" }),
+      agent("5-FU", { half_life_hours: 0.3, clearance_type: "mixed", emax: 0.68, ec50: 3.6, toxicity: 0.28, dose_formula: "mg/m2 por BSA" }),
+      agent("Bevacizumabe", { half_life_hours: 480, emax: 0.64, ec50: 2.8, toxicity: 0.22 })
+    ],
+    responseImpact: 34,
+    toxicityImpact: 48,
+    toxicityBase: 60,
+    organsRisk: ["Medula", "Gastrointestinal", "Neurologico", "Vascular"],
+    monitor: ["hemograma", "diarreia", "neuropatia", "pressao arterial", "proteinuria"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Tripla quimioterapia + anti-VEGF"
+  }),
+  protocol({
+    code: "panitumumab_folfox_crc_ras_wt",
+    name: "Panitumumabe + FOLFOX",
+    cancers: ["colorretal"],
+    subtypes: ["colorretal"],
+    category: "targeted",
+    indication: "Colorretal RAS wild-type, preferencialmente tumor de lado esquerdo e sem contraindicacao a anti-EGFR.",
+    biomarkerLabels: ["RAS WT", "BRAF", "lado tumoral", "magnesio"],
+    requires: [{ marker: "ras", status: "wild_type" }],
+    excludes: [
+      { marker: "ras", status: "mutated" },
+      { marker: "kras", status: "positive" },
+      { marker: "nras", status: "positive" }
+    ],
+    agents: [
+      agent("Panitumumabe", { half_life_hours: 180, emax: 0.72, ec50: 2.6, toxicity: 0.22 }),
+      agent("Oxaliplatina", { half_life_hours: 14, clearance_type: "renal", emax: 0.78, ec50: 4, toxicity: 0.38 }),
+      agent("5-FU", { half_life_hours: 0.3, clearance_type: "mixed", emax: 0.68, ec50: 3.6, toxicity: 0.28 })
+    ],
+    responseImpact: 32,
+    toxicityImpact: 34,
+    toxicityBase: 46,
+    organsRisk: ["Pele", "Medula", "Neurologico", "Metabolico"],
+    monitor: ["rash", "magnesio", "hemograma", "neuropatia"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Anti-EGFR + FOLFOX"
+  }),
+  protocol({
+    code: "encor_cetux_crc_braf_v600",
+    name: "Encorafenibe + Cetuximabe",
+    cancers: ["colorretal"],
+    subtypes: ["colorretal"],
+    category: "targeted",
+    indication: "Colorretal BRAF V600E confirmado, geralmente apos terapia sistemica previa.",
+    biomarkerLabels: ["BRAF V600E", "RAS", "funcao hepatica"],
+    requires: [{ marker: "braf_v600", status: "positive" }],
+    agents: [
+      agent("Encorafenibe", { half_life_hours: 6, clearance_type: "hepatic", emax: 0.72, ec50: 2.5, toxicity: 0.22, bioavailability: 0.86 }),
+      agent("Cetuximabe", { half_life_hours: 112, emax: 0.68, ec50: 2.7, toxicity: 0.22 })
+    ],
+    responseImpact: 28,
+    toxicityImpact: 26,
+    toxicityBase: 36,
+    organsRisk: ["Pele", "Figado", "Gastrointestinal"],
+    monitor: ["rash", "ALT/AST", "diarreia", "QT/ECG se risco"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "BRAF + anti-EGFR"
+  }),
+  protocol({
+    code: "regorafenib_crc_late",
+    name: "Regorafenibe",
+    cancers: ["colorretal"],
+    subtypes: ["colorretal"],
+    category: "targeted",
+    indication: "Opcao oral em colorretal metastatico refratario quando performance e toxicidade permitem.",
+    biomarkerLabels: ["funcao hepatica", "pressao arterial", "ECOG"],
+    agents: [agent("Regorafenibe", { half_life_hours: 28, clearance_type: "hepatic", emax: 0.52, ec50: 3.2, toxicity: 0.3, bioavailability: 0.69 })],
+    responseImpact: 10,
+    toxicityImpact: 30,
+    toxicityBase: 42,
+    organsRisk: ["Figado", "Vascular", "Pele", "Gastrointestinal"],
+    monitor: ["ALT/AST", "pressao arterial", "sindrome mao-pe", "diarreia"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "TKI multialvo"
+  }),
+  protocol({
+    code: "tas102_bev_crc_late",
+    name: "Trifluridina/Tipiracil + Bevacizumabe",
+    cancers: ["colorretal"],
+    subtypes: ["colorretal"],
+    category: "chemotherapy",
+    indication: "Opcao em colorretal metastatico refratario, com atencao a reserva medular e risco vascular.",
+    biomarkerLabels: ["hemograma", "pressao arterial", "proteinuria"],
+    agents: [
+      agent("Trifluridina/Tipiracil", { half_life_hours: 2.1, clearance_type: "mixed", emax: 0.5, ec50: 3.3, toxicity: 0.34, bioavailability: 0.57 }),
+      agent("Bevacizumabe", { half_life_hours: 480, emax: 0.56, ec50: 2.8, toxicity: 0.22 })
+    ],
+    responseImpact: 12,
+    toxicityImpact: 30,
+    toxicityBase: 42,
+    organsRisk: ["Medula", "Vascular", "Gastrointestinal"],
+    monitor: ["hemograma", "pressao arterial", "proteinuria", "fadiga"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "Fluoropirimidina oral + anti-VEGF"
+  }),
+  protocol({
     code: "pembro_msi_crc",
     name: "Pembrolizumabe",
     cancers: ["colorretal", "gastrico", "pancreas", "outro", "prostata"],
@@ -704,6 +842,65 @@ export const TREATMENT_LIBRARY = [
     mechanism: "Quimioterapia"
   }),
   protocol({
+    code: "gemcitabina_pancreas",
+    name: "Gencitabina",
+    cancers: ["pancreas"],
+    subtypes: ["adenocarcinoma"],
+    category: "chemotherapy",
+    indication: "Monoterapia em adenocarcinoma de pancreas quando performance status ou fragilidade limitam combinacoes.",
+    biomarkerLabels: ["ECOG", "hemograma", "funcao hepatica", "bilirrubina"],
+    warningRequires: [{ marker: "bilirubin" }],
+    agents: [agent("Gencitabina", { half_life_hours: 1.5, clearance_type: "renal", emax: 0.58, ec50: 3.2, toxicity: 0.24, dose_formula: "mg/m2 por BSA" })],
+    responseImpact: 13,
+    toxicityImpact: 22,
+    toxicityBase: 32,
+    organsRisk: ["Medula", "Figado", "Gastrointestinal"],
+    monitor: ["hemograma", "ALT/AST", "bilirrubina", "fadiga"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Antimetabolito"
+  }),
+  protocol({
+    code: "naliri_5fu_pancreas_2l",
+    name: "Irinotecano lipossomal + 5-FU/Leucovorina",
+    cancers: ["pancreas"],
+    subtypes: ["adenocarcinoma"],
+    category: "chemotherapy",
+    indication: "Opcao em pancreas metastatico apos exposicao a gencitabina, se reserva funcional permitir.",
+    biomarkerLabels: ["linha previa", "hemograma", "diarreia", "funcao hepatica"],
+    agents: [
+      agent("Irinotecano lipossomal", { half_life_hours: 26, clearance_type: "hepatic", emax: 0.62, ec50: 3.5, toxicity: 0.34, dose_formula: "mg/m2 por BSA" }),
+      agent("5-FU/Leucovorina", { half_life_hours: 0.3, clearance_type: "mixed", emax: 0.56, ec50: 3.4, toxicity: 0.26, dose_formula: "mg/m2 por BSA" })
+    ],
+    responseImpact: 15,
+    toxicityImpact: 34,
+    toxicityBase: 46,
+    organsRisk: ["Medula", "Gastrointestinal", "Figado"],
+    monitor: ["hemograma", "diarreia", "ALT/AST", "performance"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Irinotecano lipossomal + fluoropirimidina"
+  }),
+  protocol({
+    code: "gem_cis_pancreas_brca_palb2",
+    name: "Gencitabina + Cisplatina",
+    cancers: ["pancreas"],
+    subtypes: ["adenocarcinoma"],
+    category: "chemotherapy",
+    indication: "Opcao em pancreas com alteracao de reparo de DNA, como BRCA1/2 ou PALB2, conforme confirmacao molecular.",
+    biomarkerLabels: ["BRCA1/2 ou PALB2", "clearance renal", "hemograma"],
+    requires: [{ any: [{ marker: "brca", status: "positive" }, { marker: "palb2", status: "positive" }] }],
+    agents: [
+      agent("Gencitabina", { half_life_hours: 1.5, clearance_type: "renal", emax: 0.66, ec50: 3.2, toxicity: 0.3, dose_formula: "mg/m2 por BSA" }),
+      agent("Cisplatina", { half_life_hours: 24, clearance_type: "renal", emax: 0.72, ec50: 3.1, toxicity: 0.42, dose_formula: "mg/m2 por BSA" })
+    ],
+    responseImpact: 24,
+    toxicityImpact: 40,
+    toxicityBase: 52,
+    organsRisk: ["Rim", "Medula", "Neurologico", "Ototoxicidade"],
+    monitor: ["creatinina", "clearance", "hemograma", "neuropatia", "audicao se sintomas"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Platina em deficiencia de reparo de DNA"
+  }),
+  protocol({
     code: "olaparib_brca_pancreas",
     name: "Olaparibe",
     cancers: ["pancreas", "mama", "prostata"],
@@ -752,6 +949,132 @@ export const TREATMENT_LIBRARY = [
     mechanism: "CDK4/6 + endocrino"
   }),
   protocol({
+    code: "ac_taxano_mama_base",
+    name: "Antraciclina + Ciclofosfamida + Taxano",
+    cancers: ["mama"],
+    category: "chemotherapy",
+    indication: "Cenario citotoxico de referencia para cancer de mama quando receptor hormonal, HER2 ou BRCA ainda nao foram confirmados.",
+    biomarkerLabels: ["ER/PR", "HER2", "Ki-67", "funcao cardiaca"],
+    warningRequires: [{ marker: "her2" }, { marker: "er_pr" }],
+    agents: [
+      agent("Doxorrubicina", { half_life_hours: 30, clearance_type: "hepatic", emax: 0.72, ec50: 3.4, toxicity: 0.4, dose_formula: "mg/m2 por BSA" }),
+      agent("Ciclofosfamida", { half_life_hours: 7, clearance_type: "mixed", emax: 0.66, ec50: 3.8, toxicity: 0.34, dose_formula: "mg/m2 por BSA" }),
+      agent("Paclitaxel", { half_life_hours: 6, clearance_type: "hepatic", emax: 0.72, ec50: 4.1, toxicity: 0.34, dose_formula: "mg/m2 por BSA" })
+    ],
+    responseImpact: 24,
+    toxicityImpact: 36,
+    toxicityBase: 48,
+    organsRisk: ["Medula", "Coracao", "Neurologico"],
+    monitor: ["hemograma", "ecocardiograma", "neuropatia", "ALT/AST"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Quimioterapia para mama"
+  }),
+  protocol({
+    code: "capecitabina_mama_late",
+    name: "Capecitabina",
+    cancers: ["mama"],
+    category: "chemotherapy",
+    indication: "Cenario de monoterapia oral em mama metastatica ou linhas posteriores, dependente de contexto clinico.",
+    biomarkerLabels: ["hemograma", "funcao renal/hepatica", "DPD se disponivel"],
+    agents: [agent("Capecitabina", { half_life_hours: 0.75, clearance_type: "mixed", emax: 0.6, ec50: 3.2, toxicity: 0.22, bioavailability: 0.8, dose_formula: "mg/m2 por BSA" })],
+    responseImpact: 14,
+    toxicityImpact: 22,
+    toxicityBase: 30,
+    organsRisk: ["Gastrointestinal", "Pele", "Medula"],
+    monitor: ["diarreia", "sindrome mao-pe", "hemograma", "creatinina"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Fluoropirimidina oral"
+  }),
+  protocol({
+    code: "paclitaxel_mama_metastatic",
+    name: "Paclitaxel semanal",
+    cancers: ["mama"],
+    category: "chemotherapy",
+    indication: "Taxano em cancer de mama metastatico ou recidivado quando a equipe opta por quimioterapia sequencial.",
+    biomarkerLabels: ["hemograma", "neuropatia", "funcao hepatica"],
+    agents: [agent("Paclitaxel", { half_life_hours: 6, clearance_type: "hepatic", cmax_reference: 8, emax: 0.68, ec50: 4.1, toxicity: 0.32, dose_formula: "mg/m2 por BSA" })],
+    responseImpact: 17,
+    toxicityImpact: 28,
+    toxicityBase: 36,
+    organsRisk: ["Medula", "Neurologico", "Figado"],
+    monitor: ["hemograma", "neuropatia", "ALT/AST"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Taxano"
+  }),
+  protocol({
+    code: "tdxd_mama_her2",
+    name: "Trastuzumabe deruxtecana",
+    cancers: ["mama"],
+    category: "targeted",
+    indication: "ADC anti-HER2 em doenca HER2 positiva ou HER2-low conforme linha, disponibilidade e revisao patologica.",
+    biomarkerLabels: ["HER2 positivo/HER2-low", "risco pulmonar"],
+    requires: [{ marker: "her2", status: "positive" }],
+    agents: [agent("Trastuzumabe deruxtecana", { half_life_hours: 144, clearance_type: "mixed", emax: 0.78, ec50: 2.4, toxicity: 0.3 })],
+    responseImpact: 34,
+    toxicityImpact: 30,
+    toxicityBase: 42,
+    organsRisk: ["Pulmao", "Medula", "Gastrointestinal"],
+    monitor: ["sintomas respiratorios", "hemograma", "nauseas", "imagem se dispneia"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "ADC anti-HER2"
+  }),
+  protocol({
+    code: "tdm1_mama_her2",
+    name: "Trastuzumabe emtansina (T-DM1)",
+    cancers: ["mama"],
+    category: "targeted",
+    indication: "ADC anti-HER2 em cancer de mama HER2 positivo apos exposicao previa a trastuzumabe/taxano ou em contexto apropriado.",
+    biomarkerLabels: ["HER2 positivo", "plaquetas", "funcao hepatica"],
+    requires: [{ marker: "her2", status: "positive" }],
+    agents: [agent("T-DM1", { half_life_hours: 96, clearance_type: "hepatic", emax: 0.66, ec50: 2.9, toxicity: 0.24 })],
+    responseImpact: 24,
+    toxicityImpact: 24,
+    toxicityBase: 34,
+    organsRisk: ["Figado", "Medula", "Neurologico"],
+    monitor: ["plaquetas", "ALT/AST", "neuropatia"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "ADC anti-HER2"
+  }),
+  protocol({
+    code: "pembro_carbo_pacli_tnbc",
+    name: "Pembrolizumabe + Carboplatina + Paclitaxel",
+    cancers: ["mama"],
+    subtypes: ["triplo_negativo"],
+    category: "chemotherapy",
+    indication: "Quimioimunoterapia em cancer de mama triplo negativo selecionado, dependente de PD-L1/CPS e contexto clinico.",
+    biomarkerLabels: ["triplo negativo", "PD-L1 CPS", "hemograma"],
+    warningRequires: [{ marker: "pd_l1" }],
+    agents: [
+      agent("Pembrolizumabe", { half_life_hours: 540, emax: 0.66, ec50: 2.7, toxicity: 0.24 }),
+      agent("Carboplatina", { half_life_hours: 2.5, clearance_type: "renal", cmax_reference: 35, emax: 0.76, ec50: 3.4, toxicity: 0.42, dose_formula: "AUC x (CrCl + 25)" }),
+      agent("Paclitaxel", { half_life_hours: 6, clearance_type: "hepatic", emax: 0.68, ec50: 4.1, toxicity: 0.32, dose_formula: "mg/m2 por BSA" })
+    ],
+    responseImpact: 30,
+    toxicityImpact: 42,
+    toxicityBase: 54,
+    organsRisk: ["Medula", "Pulmao", "Tireoide", "Neurologico"],
+    monitor: ["hemograma", "TSH", "sintomas respiratorios", "neuropatia"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Quimioimunoterapia em mama triplo negativo"
+  }),
+  protocol({
+    code: "sacituzumab_tnbc",
+    name: "Sacituzumabe govitecana",
+    cancers: ["mama"],
+    subtypes: ["triplo_negativo"],
+    category: "targeted",
+    indication: "ADC TROP-2 em cancer de mama triplo negativo metastatico previamente tratado.",
+    biomarkerLabels: ["triplo negativo", "hemograma", "diarreia"],
+    agents: [agent("Sacituzumabe govitecana", { half_life_hours: 16, clearance_type: "mixed", emax: 0.68, ec50: 3.0, toxicity: 0.34 })],
+    responseImpact: 22,
+    toxicityImpact: 34,
+    toxicityBase: 46,
+    organsRisk: ["Medula", "Gastrointestinal"],
+    monitor: ["neutrofilos", "diarreia", "nauseas"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "ADC TROP-2"
+  }),
+  protocol({
     code: "nivo_ipi_melanoma",
     name: "Nivolumabe + Ipilimumabe",
     cancers: ["melanoma", "renal"],
@@ -783,6 +1106,61 @@ export const TREATMENT_LIBRARY = [
     mechanism: "BRAF/MEK"
   }),
   protocol({
+    code: "pembro_melanoma",
+    name: "Pembrolizumabe",
+    cancers: ["melanoma"],
+    category: "immunotherapy",
+    indication: "Anti-PD-1 em melanoma avancado/metastatico ou adjuvante conforme estadio e risco.",
+    biomarkerLabels: ["melanoma", "LDH", "ECOG", "funcao hepatica"],
+    agents: [agent("Pembrolizumabe", { half_life_hours: 540, emax: 0.7, ec50: 2.6, toxicity: 0.24 })],
+    responseImpact: 28,
+    toxicityImpact: 22,
+    toxicityBase: 30,
+    organsRisk: ["Pele", "Intestino", "Figado", "Tireoide"],
+    monitor: ["TSH", "ALT/AST", "diarreia", "rash"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "Anti-PD-1"
+  }),
+  protocol({
+    code: "nivo_relatlimab_melanoma",
+    name: "Nivolumabe + Relatlimabe",
+    cancers: ["melanoma"],
+    category: "immunotherapy",
+    indication: "Duplo checkpoint PD-1/LAG-3 em melanoma avancado selecionado.",
+    biomarkerLabels: ["melanoma", "eventos imunomediados", "LDH"],
+    agents: [
+      agent("Nivolumabe", { half_life_hours: 600, emax: 0.68, ec50: 2.7, toxicity: 0.24 }),
+      agent("Relatlimabe", { half_life_hours: 384, emax: 0.58, ec50: 3.0, toxicity: 0.22 })
+    ],
+    responseImpact: 30,
+    toxicityImpact: 28,
+    toxicityBase: 38,
+    organsRisk: ["Figado", "Intestino", "Tireoide", "Pulmao"],
+    monitor: ["ALT/AST", "TSH", "diarreia", "sintomas respiratorios"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "Anti-PD-1 + anti-LAG-3"
+  }),
+  protocol({
+    code: "encor_bini_melanoma_braf",
+    name: "Encorafenibe + Binimetinibe",
+    cancers: ["melanoma"],
+    category: "targeted",
+    indication: "Melanoma com BRAF V600 confirmado.",
+    biomarkerLabels: ["BRAF V600", "funcao hepatica", "QT/ECG"],
+    requires: [{ marker: "braf_v600", status: "positive" }],
+    agents: [
+      agent("Encorafenibe", { half_life_hours: 6, emax: 0.76, ec50: 2.5, toxicity: 0.22 }),
+      agent("Binimetinibe", { half_life_hours: 4, emax: 0.7, ec50: 2.6, toxicity: 0.22 })
+    ],
+    responseImpact: 34,
+    toxicityImpact: 24,
+    toxicityBase: 34,
+    organsRisk: ["Pele", "Coracao", "Figado", "Ocular"],
+    monitor: ["pele", "ALT/AST", "ecocardiograma", "sintomas visuais"],
+    timeToEffect: "2 a 6 semanas",
+    mechanism: "BRAF + MEK"
+  }),
+  protocol({
     code: "pembro_axitinib_renal",
     name: "Pembrolizumabe + Axitinibe",
     cancers: ["renal"],
@@ -797,6 +1175,81 @@ export const TREATMENT_LIBRARY = [
     responseImpact: 32,
     toxicityImpact: 32,
     mechanism: "Anti-PD-1 + TKI VEGFR"
+  }),
+  protocol({
+    code: "nivo_cabo_renal",
+    name: "Nivolumabe + Cabozantinibe",
+    cancers: ["renal"],
+    subtypes: ["celulas_claras"],
+    category: "targeted",
+    indication: "Carcinoma renal avancado de celulas claras em 1L ou contexto selecionado.",
+    biomarkerLabels: ["IMDC", "pressao arterial", "funcao renal/hepatica"],
+    agents: [
+      agent("Nivolumabe", { half_life_hours: 600, emax: 0.68, ec50: 2.7, toxicity: 0.24 }),
+      agent("Cabozantinibe", { half_life_hours: 99, clearance_type: "hepatic", emax: 0.68, ec50: 3.1, toxicity: 0.28, bioavailability: 0.7 })
+    ],
+    responseImpact: 32,
+    toxicityImpact: 34,
+    toxicityBase: 46,
+    organsRisk: ["Vascular", "Figado", "Tireoide", "Gastrointestinal"],
+    monitor: ["pressao arterial", "ALT/AST", "TSH", "diarreia"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "Anti-PD-1 + TKI VEGFR/MET"
+  }),
+  protocol({
+    code: "pembro_lenva_renal",
+    name: "Pembrolizumabe + Lenvatinibe",
+    cancers: ["renal"],
+    subtypes: ["celulas_claras"],
+    category: "targeted",
+    indication: "Carcinoma renal avancado selecionado, combinando imunoterapia e TKI antiangiogenico.",
+    biomarkerLabels: ["IMDC", "pressao arterial", "proteinuria", "TSH"],
+    agents: [
+      agent("Pembrolizumabe", { half_life_hours: 540, emax: 0.7, ec50: 2.6, toxicity: 0.24 }),
+      agent("Lenvatinibe", { half_life_hours: 28, clearance_type: "hepatic", emax: 0.7, ec50: 3.0, toxicity: 0.3, bioavailability: 0.85 })
+    ],
+    responseImpact: 35,
+    toxicityImpact: 38,
+    toxicityBase: 50,
+    organsRisk: ["Vascular", "Rim", "Tireoide", "Gastrointestinal"],
+    monitor: ["pressao arterial", "proteinuria", "TSH", "diarreia"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "Anti-PD-1 + TKI VEGFR"
+  }),
+  protocol({
+    code: "cabozantinib_renal",
+    name: "Cabozantinibe",
+    cancers: ["renal"],
+    category: "targeted",
+    indication: "TKI em carcinoma renal avancado, frequentemente em linha subsequente ou quando monoterapia e apropriada.",
+    biomarkerLabels: ["pressao arterial", "funcao hepatica", "diarreia"],
+    agents: [agent("Cabozantinibe", { half_life_hours: 99, clearance_type: "hepatic", emax: 0.62, ec50: 3.1, toxicity: 0.26, bioavailability: 0.7 })],
+    responseImpact: 21,
+    toxicityImpact: 26,
+    toxicityBase: 36,
+    organsRisk: ["Vascular", "Figado", "Gastrointestinal"],
+    monitor: ["pressao arterial", "ALT/AST", "diarreia", "mucosite"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "TKI VEGFR/MET/AXL"
+  }),
+  protocol({
+    code: "lenva_everolimus_renal",
+    name: "Lenvatinibe + Everolimo",
+    cancers: ["renal"],
+    category: "targeted",
+    indication: "Opcao em carcinoma renal avancado em linha subsequente selecionada.",
+    biomarkerLabels: ["funcao renal", "pressao arterial", "glicose/lipidios"],
+    agents: [
+      agent("Lenvatinibe", { half_life_hours: 28, clearance_type: "hepatic", emax: 0.62, ec50: 3.2, toxicity: 0.28 }),
+      agent("Everolimo", { half_life_hours: 30, clearance_type: "hepatic", emax: 0.5, ec50: 2.8, toxicity: 0.24, bioavailability: 0.3 })
+    ],
+    responseImpact: 22,
+    toxicityImpact: 32,
+    toxicityBase: 42,
+    organsRisk: ["Rim", "Metabolico", "Pulmao", "Vascular"],
+    monitor: ["creatinina", "proteinuria", "glicose", "sintomas respiratorios"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "TKI VEGFR + mTOR"
   }),
   protocol({
     code: "adt_enzalutamide_prostate",
@@ -814,15 +1267,352 @@ export const TREATMENT_LIBRARY = [
     mechanism: "Bloqueio androgenico"
   }),
   protocol({
+    code: "adt_abiraterona_prostate",
+    name: "ADT + Abiraterona + Prednisona",
+    cancers: ["prostata"],
+    category: "hormone",
+    indication: "Cenario de intensificacao hormonal em prostata metastatico hormoniio-sensivel ou resistente conforme linha.",
+    biomarkerLabels: ["PSA", "testosterona", "funcao hepatica", "potassio"],
+    agents: [
+      agent("ADT", { half_life_hours: 720, emax: 0.55, ec50: 2.2, toxicity: 0.16 }),
+      agent("Abiraterona", { half_life_hours: 12, clearance_type: "hepatic", emax: 0.64, ec50: 2.7, toxicity: 0.18, bioavailability: 0.5 }),
+      agent("Prednisona", { half_life_hours: 4, emax: 0.08, ec50: 1.5, toxicity: 0.06 })
+    ],
+    responseImpact: 27,
+    toxicityImpact: 20,
+    toxicityBase: 30,
+    organsRisk: ["Figado", "Cardiovascular", "Metabolico"],
+    monitor: ["PSA", "testosterona", "ALT/AST", "potassio", "pressao arterial"],
+    timeToEffect: "4 a 12 semanas",
+    mechanism: "Bloqueio androgenico intensificado"
+  }),
+  protocol({
+    code: "adt_docetaxel_prostate",
+    name: "ADT + Docetaxel",
+    cancers: ["prostata"],
+    category: "chemotherapy",
+    indication: "Intensificacao com taxano em cancer de prostata metastatico selecionado, especialmente alto volume/alto risco.",
+    biomarkerLabels: ["PSA", "hemograma", "funcao hepatica", "volume de doenca"],
+    agents: [
+      agent("ADT", { half_life_hours: 720, emax: 0.55, ec50: 2.2, toxicity: 0.16 }),
+      agent("Docetaxel", { half_life_hours: 12, clearance_type: "hepatic", emax: 0.66, ec50: 3.4, toxicity: 0.38, dose_formula: "mg/m2 por BSA" })
+    ],
+    responseImpact: 25,
+    toxicityImpact: 34,
+    toxicityBase: 44,
+    organsRisk: ["Medula", "Figado", "Neurologico"],
+    monitor: ["hemograma", "ALT/AST", "neuropatia", "PSA"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Hormonioterapia + taxano"
+  }),
+  protocol({
+    code: "cabazitaxel_prostate",
+    name: "Cabazitaxel",
+    cancers: ["prostata"],
+    category: "chemotherapy",
+    indication: "Taxano em prostata resistente a castracao apos docetaxel ou conforme sequenciamento.",
+    biomarkerLabels: ["hemograma", "PSA", "funcao hepatica"],
+    agents: [agent("Cabazitaxel", { half_life_hours: 95, clearance_type: "hepatic", emax: 0.64, ec50: 3.6, toxicity: 0.42, dose_formula: "mg/m2 por BSA" })],
+    responseImpact: 18,
+    toxicityImpact: 38,
+    toxicityBase: 50,
+    organsRisk: ["Medula", "Gastrointestinal", "Figado"],
+    monitor: ["neutrofilos", "diarreia", "ALT/AST", "PSA"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Taxano"
+  }),
+  protocol({
+    code: "lu177_psma_prostate",
+    name: "Lutecio-177 PSMA",
+    cancers: ["prostata"],
+    category: "targeted",
+    indication: "Radioligante PSMA em prostata metastatico resistente a castracao com captacao PSMA adequada e linha apropriada.",
+    biomarkerLabels: ["PSMA PET positivo", "hemograma", "funcao renal"],
+    warningRequires: [{ marker: "psma" }],
+    agents: [agent("Lu-177 PSMA", { half_life_hours: 160, clearance_type: "renal", emax: 0.7, ec50: 2.8, toxicity: 0.28 })],
+    responseImpact: 24,
+    toxicityImpact: 28,
+    toxicityBase: 38,
+    organsRisk: ["Medula", "Rim", "Glandulas salivares"],
+    monitor: ["hemograma", "creatinina", "xerostomia", "PSA"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "Radioligante PSMA"
+  }),
+  protocol({
+    code: "folfox_gastrico_base",
+    name: "FOLFOX / CAPOX",
+    cancers: ["gastrico"],
+    category: "chemotherapy",
+    indication: "Cenario de quimioterapia fluoropirimidina + platina em cancer gastrico quando HER2, PD-L1 CPS e MSI ainda nao estao completos.",
+    biomarkerLabels: ["HER2", "PD-L1 CPS", "MSI/MMR", "albumina"],
+    warningRequires: [{ marker: "her2" }, { marker: "pd_l1" }, { marker: "msi" }],
+    agents: [
+      agent("Oxaliplatina", { half_life_hours: 14, clearance_type: "renal", emax: 0.78, ec50: 4, toxicity: 0.38, dose_formula: "mg/m2 por BSA" }),
+      agent("5-FU/Capecitabina", { half_life_hours: 0.5, clearance_type: "mixed", emax: 0.66, ec50: 3.6, toxicity: 0.28, dose_formula: "mg/m2 por BSA" })
+    ],
+    responseImpact: 24,
+    toxicityImpact: 34,
+    toxicityBase: 46,
+    organsRisk: ["Medula", "Gastrointestinal", "Neurologico"],
+    monitor: ["hemograma", "albumina", "creatinina", "neuropatia"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Quimioterapia fluoropirimidina + platina"
+  }),
+  protocol({
+    code: "folfox_nivo_gastrico_cps",
+    name: "FOLFOX/CAPOX + Nivolumabe",
+    cancers: ["gastrico"],
+    category: "chemotherapy",
+    indication: "Cenario quimioimunoterapico em gastrico selecionado; exige revisao de PD-L1 CPS, MSI/MMR e funcao organica.",
+    biomarkerLabels: ["PD-L1 CPS", "MSI/MMR", "funcao hepatica/renal"],
+    warningRequires: [{ marker: "pd_l1" }, { marker: "msi" }],
+    agents: [
+      agent("Nivolumabe", { half_life_hours: 600, emax: 0.68, ec50: 2.7, toxicity: 0.24 }),
+      agent("Oxaliplatina", { half_life_hours: 14, clearance_type: "renal", emax: 0.78, ec50: 4, toxicity: 0.38 }),
+      agent("5-FU/Capecitabina", { half_life_hours: 0.5, clearance_type: "mixed", emax: 0.66, ec50: 3.6, toxicity: 0.28 })
+    ],
+    responseImpact: 30,
+    toxicityImpact: 42,
+    toxicityBase: 54,
+    organsRisk: ["Medula", "Gastrointestinal", "Tireoide", "Figado"],
+    monitor: ["hemograma", "TSH", "ALT/AST", "albumina"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Quimioimunoterapia gastrica"
+  }),
+  protocol({
+    code: "flot_gastrico_periop",
+    name: "FLOT",
+    cancers: ["gastrico"],
+    category: "chemotherapy",
+    indication: "Esquema perioperatorio para adenocarcinoma gastrico ou juncao gastroesofagica ressecavel em paciente apto.",
+    biomarkerLabels: ["estadiamento", "ECOG", "albumina", "funcao renal/hepatica"],
+    agents: [
+      agent("Docetaxel", { half_life_hours: 12, clearance_type: "hepatic", emax: 0.66, ec50: 3.4, toxicity: 0.38, dose_formula: "mg/m2 por BSA" }),
+      agent("Oxaliplatina", { half_life_hours: 14, clearance_type: "renal", emax: 0.78, ec50: 4, toxicity: 0.38, dose_formula: "mg/m2 por BSA" }),
+      agent("5-FU", { half_life_hours: 0.3, clearance_type: "mixed", emax: 0.68, ec50: 3.6, toxicity: 0.28, dose_formula: "mg/m2 por BSA" }),
+      agent("Leucovorina", { half_life_hours: 6, emax: 0.1, ec50: 1.2, toxicity: 0.04 })
+    ],
+    responseImpact: 30,
+    toxicityImpact: 44,
+    toxicityBase: 56,
+    organsRisk: ["Medula", "Gastrointestinal", "Neurologico", "Figado"],
+    monitor: ["hemograma", "albumina", "neuropatia", "ALT/AST", "performance"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Quimioterapia perioperatoria"
+  }),
+  protocol({
+    code: "trastuz_platina_fluor_gastrico_her2",
+    name: "Trastuzumabe + Platina + Fluoropirimidina",
+    cancers: ["gastrico"],
+    category: "targeted",
+    indication: "Adenocarcinoma gastrico ou juncao gastroesofagica HER2 positivo, com confirmacao por IHQ/FISH conforme padrao local.",
+    biomarkerLabels: ["HER2 positivo", "ecocardiograma", "funcao renal"],
+    requires: [{ marker: "her2", status: "positive" }],
+    agents: [
+      agent("Trastuzumabe", { half_life_hours: 672, emax: 0.68, ec50: 2.4, toxicity: 0.2 }),
+      agent("Oxaliplatina/Cisplatina", { half_life_hours: 14, clearance_type: "renal", emax: 0.76, ec50: 3.6, toxicity: 0.38, dose_formula: "mg/m2 por BSA" }),
+      agent("5-FU/Capecitabina", { half_life_hours: 0.5, clearance_type: "mixed", emax: 0.64, ec50: 3.6, toxicity: 0.28, dose_formula: "mg/m2 por BSA" })
+    ],
+    responseImpact: 31,
+    toxicityImpact: 36,
+    toxicityBase: 48,
+    organsRisk: ["Coracao", "Medula", "Rim", "Gastrointestinal"],
+    monitor: ["ecocardiograma", "hemograma", "creatinina", "nauseas"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Anti-HER2 + quimioterapia"
+  }),
+  protocol({
+    code: "pembro_trastuz_platina_gastrico_her2",
+    name: "Pembrolizumabe + Trastuzumabe + Platina/Fluoropirimidina",
+    cancers: ["gastrico"],
+    category: "targeted",
+    indication: "Cenario HER2 positivo com componente imune selecionado; revisar PD-L1 CPS, MSI/MMR e elegibilidade institucional.",
+    biomarkerLabels: ["HER2 positivo", "PD-L1 CPS", "MSI/MMR", "ecocardiograma"],
+    requires: [{ marker: "her2", status: "positive" }],
+    warningRequires: [{ marker: "pd_l1" }, { marker: "msi" }],
+    agents: [
+      agent("Pembrolizumabe", { half_life_hours: 540, emax: 0.66, ec50: 2.7, toxicity: 0.24 }),
+      agent("Trastuzumabe", { half_life_hours: 672, emax: 0.68, ec50: 2.4, toxicity: 0.2 }),
+      agent("Oxaliplatina/Cisplatina", { half_life_hours: 14, clearance_type: "renal", emax: 0.76, ec50: 3.6, toxicity: 0.38 }),
+      agent("5-FU/Capecitabina", { half_life_hours: 0.5, clearance_type: "mixed", emax: 0.64, ec50: 3.6, toxicity: 0.28 })
+    ],
+    responseImpact: 36,
+    toxicityImpact: 44,
+    toxicityBase: 56,
+    organsRisk: ["Coracao", "Medula", "Tireoide", "Figado", "Rim"],
+    monitor: ["ecocardiograma", "TSH", "hemograma", "creatinina", "ALT/AST"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Quimioimunoterapia + anti-HER2"
+  }),
+  protocol({
+    code: "ramucirumab_paclitaxel_gastrico_2l",
+    name: "Ramucirumabe + Paclitaxel",
+    cancers: ["gastrico"],
+    category: "targeted",
+    indication: "Opcao em cancer gastrico ou juncao gastroesofagica avancado apos progressao em platina/fluoropirimidina.",
+    biomarkerLabels: ["linha previa", "pressao arterial", "risco sangramento", "neuropatia"],
+    agents: [
+      agent("Ramucirumabe", { half_life_hours: 336, emax: 0.58, ec50: 2.7, toxicity: 0.22 }),
+      agent("Paclitaxel", { half_life_hours: 6, clearance_type: "hepatic", emax: 0.68, ec50: 4.1, toxicity: 0.32, dose_formula: "mg/m2 por BSA" })
+    ],
+    responseImpact: 20,
+    toxicityImpact: 32,
+    toxicityBase: 44,
+    organsRisk: ["Vascular", "Medula", "Neurologico", "Gastrointestinal"],
+    monitor: ["pressao arterial", "proteinuria", "hemograma", "neuropatia", "sangramento"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Anti-VEGFR2 + taxano"
+  }),
+  protocol({
+    code: "tas102_gastrico_late",
+    name: "Trifluridina/Tipiracil",
+    cancers: ["gastrico"],
+    category: "chemotherapy",
+    indication: "Opcao em gastrico metastatico previamente tratado, com foco em reserva medular e performance.",
+    biomarkerLabels: ["hemograma", "ECOG", "nutricao"],
+    agents: [agent("Trifluridina/Tipiracil", { half_life_hours: 2.1, clearance_type: "mixed", emax: 0.48, ec50: 3.3, toxicity: 0.32, bioavailability: 0.57 })],
+    responseImpact: 9,
+    toxicityImpact: 28,
+    toxicityBase: 40,
+    organsRisk: ["Medula", "Gastrointestinal"],
+    monitor: ["hemograma", "fadiga", "nauseas", "diarreia"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "Fluoropirimidina oral"
+  }),
+  protocol({
+    code: "platinum_taxane_solid_base",
+    name: "Platina + Taxano",
+    cancers: ["outro"],
+    category: "chemotherapy",
+    indication: "Cenario sistemico generico para tumor solido sem protocolo especifico cadastrado; usar apenas como hipotese ate confirmar histologia e diretriz.",
+    biomarkerLabels: ["histologia", "funcao renal", "funcao hepatica", "hemograma"],
+    agents: [
+      agent("Carboplatina", { half_life_hours: 2.5, clearance_type: "renal", cmax_reference: 35, emax: 0.72, ec50: 3.6, toxicity: 0.42, dose_formula: "AUC x (CrCl + 25)" }),
+      agent("Paclitaxel", { half_life_hours: 6, clearance_type: "hepatic", cmax_reference: 8, emax: 0.68, ec50: 4.1, toxicity: 0.34, dose_formula: "mg/m2 por BSA" })
+    ],
+    responseImpact: 18,
+    toxicityImpact: 36,
+    toxicityBase: 48,
+    organsRisk: ["Medula", "Rim", "Neurologico"],
+    monitor: ["hemograma", "creatinina", "neuropatia", "ALT/AST"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Quimioterapia generica para tumor solido"
+  }),
+  protocol({
+    code: "anti_pd1_tumor_agnostic_hypothesis",
+    name: "Anti-PD-1/PD-L1",
+    cancers: ["todos"],
+    category: "immunotherapy",
+    indication: "Hipotese tumor-agnostica quando ha suspeita de elegibilidade imunologica; confirmar PD-L1, MSI/MMR, TMB e contraindicacoes antes de interpretar.",
+    biomarkerLabels: ["PD-L1", "MSI/MMR", "TMB", "doenca autoimune"],
+    warningRequires: [{ marker: "pd_l1" }, { marker: "msi" }, { marker: "tmb" }],
+    agents: [agent("Anti-PD-1/PD-L1", { half_life_hours: 540, emax: 0.58, ec50: 3.0, toxicity: 0.22 })],
+    responseImpact: 14,
+    toxicityImpact: 18,
+    toxicityBase: 24,
+    organsRisk: ["Pulmao", "Figado", "Tireoide", "Intestino"],
+    monitor: ["TSH", "ALT/AST", "sintomas respiratorios", "diarreia"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "Imunoterapia exploratoria"
+  }),
+  protocol({
+    code: "pembro_msi_tmb_solid",
+    name: "Pembrolizumabe MSI-H/dMMR ou TMB alto",
+    cancers: ["todos"],
+    category: "immunotherapy",
+    indication: "Hipotese tumor-agnostica quando MSI-H/dMMR ou TMB alto estao confirmados; interpretar dentro da indicacao e linha aprovadas.",
+    biomarkerLabels: ["MSI-H/dMMR", "TMB >= 10 mut/Mb", "doenca autoimune"],
+    requires: [{ any: [{ marker: "msi", status: "positive" }, { marker: "tmb", min: 10 }] }],
+    agents: [agent("Pembrolizumabe", { half_life_hours: 540, emax: 0.72, ec50: 2.5, toxicity: 0.26 })],
+    responseImpact: 30,
+    toxicityImpact: 20,
+    toxicityBase: 28,
+    organsRisk: ["Pulmao", "Figado", "Tireoide", "Intestino"],
+    monitor: ["TSH", "ALT/AST", "sintomas respiratorios", "diarreia"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "Anti-PD-1 tumor-agnostico biomarcador-dirigido"
+  }),
+  protocol({
+    code: "laro_entre_ntrk_solid",
+    name: "Larotrectinibe / Entrectinibe",
+    cancers: ["todos"],
+    category: "targeted",
+    indication: "Tumor solido com fusao NTRK confirmada, quando nao ha alternativa satisfatoria ou conforme indicacao local.",
+    biomarkerLabels: ["fusao NTRK", "funcao hepatica", "neurologico"],
+    requires: [{ marker: "ntrk", status: "positive" }],
+    agents: [
+      agent("Larotrectinibe", { half_life_hours: 3, clearance_type: "hepatic", emax: 0.72, ec50: 2.4, toxicity: 0.18, bioavailability: 0.34 }),
+      agent("Entrectinibe", { half_life_hours: 20, clearance_type: "hepatic", emax: 0.7, ec50: 2.6, toxicity: 0.22, bioavailability: 0.5 })
+    ],
+    responseImpact: 34,
+    toxicityImpact: 22,
+    toxicityBase: 32,
+    organsRisk: ["Neurologico", "Figado", "Cardiovascular"],
+    monitor: ["ALT/AST", "tontura", "edema", "ECG se risco"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Inibidor TRK tumor-agnostico"
+  }),
+  protocol({
+    code: "tdxd_her2_solid",
+    name: "Trastuzumabe deruxtecana HER2",
+    cancers: ["todos"],
+    category: "targeted",
+    indication: "Tumor solido HER2 positivo selecionado; requer confirmacao patologica e avaliacao de risco pulmonar.",
+    biomarkerLabels: ["HER2 positivo", "risco pneumonite", "hemograma"],
+    requires: [{ marker: "her2", status: "positive" }],
+    agents: [agent("Trastuzumabe deruxtecana", { half_life_hours: 144, clearance_type: "mixed", emax: 0.76, ec50: 2.4, toxicity: 0.3 })],
+    responseImpact: 32,
+    toxicityImpact: 30,
+    toxicityBase: 42,
+    organsRisk: ["Pulmao", "Medula", "Gastrointestinal"],
+    monitor: ["sintomas respiratorios", "hemograma", "nauseas", "imagem se dispneia"],
+    timeToEffect: "6 a 12 semanas",
+    mechanism: "ADC anti-HER2 tumor-agnostico"
+  }),
+  protocol({
+    code: "selpercatinib_ret_solid",
+    name: "Selpercatinibe",
+    cancers: ["todos"],
+    category: "targeted",
+    indication: "Tumor solido com fusao RET confirmada ou contexto molecular acionavel, conforme aprovacao e acesso local.",
+    biomarkerLabels: ["RET positivo", "pressao arterial", "QT/ECG", "funcao hepatica"],
+    requires: [{ marker: "ret", status: "positive" }],
+    agents: [agent("Selpercatinibe", { half_life_hours: 32, clearance_type: "hepatic", emax: 0.72, ec50: 2.8, toxicity: 0.22, bioavailability: 0.73 })],
+    responseImpact: 30,
+    toxicityImpact: 24,
+    toxicityBase: 34,
+    organsRisk: ["Figado", "Cardiovascular", "Vascular"],
+    monitor: ["ALT/AST", "pressao arterial", "ECG/QT", "eletrolitos"],
+    timeToEffect: "4 a 8 semanas",
+    mechanism: "Inibidor RET"
+  }),
+  protocol({
+    code: "supportive_optimization_solid",
+    name: "Otimização clínica de suporte",
+    cancers: ["todos"],
+    category: "support",
+    indication: "Cenario de suporte para reduzir risco de toxicidade antes ou durante terapia sistemica.",
+    biomarkerLabels: ["ECOG", "albumina", "hemograma", "funcao renal/hepatica"],
+    agents: [agent("Suporte clinico", { half_life_hours: 24, emax: 0.12, ec50: 2, toxicity: 0.04 })],
+    responseImpact: 3,
+    toxicityImpact: -8,
+    toxicityBase: 8,
+    organsRisk: ["Geral"],
+    monitor: ["ECOG", "nutricao", "sintomas", "laboratorio"],
+    timeToEffect: "dias a semanas",
+    mechanism: "Suporte e ajuste de risco"
+  }),
+  protocol({
     code: "ngs_review_solid",
     name: "Painel molecular amplo (NGS)",
     cancers: ["outro", "pulmao", "mama", "melanoma", "renal", "colorretal", "gastrico", "pancreas", "prostata"],
     category: "procedure",
+    simulatable: false,
     indication: "Apoio para confirmar alvos acionaveis antes de terapia alvo.",
     biomarkerLabels: ["MSI", "TMB", "NTRK", "RET", "BRAF", "HER2"],
-    agents: [agent("Painel molecular", { half_life_hours: 1, emax: 0.1, ec50: 1, toxicity: 0.02 })],
-    responseImpact: 4,
-    toxicityImpact: 2,
+    agents: [],
+    responseImpact: 0,
+    toxicityImpact: 0,
     timeToEffect: "resultado conforme laboratorio",
     mechanism: "Confirmação diagnostica molecular"
   })
@@ -866,7 +1656,9 @@ function isExcluded(profile, exclusion) {
 
 function cancerMatches(treatment, profile) {
   if (!treatment.cancers?.length) return true;
-  return treatment.cancers.includes(profile.cancerGroup) || treatment.cancers.includes("outro");
+  return treatment.cancers.includes(profile.cancerGroup)
+    || treatment.cancers.includes("todos")
+    || (profile.cancerGroup === "outro" && treatment.cancers.includes("outro"));
 }
 
 function subtypeMatches(treatment, profile) {
@@ -875,59 +1667,124 @@ function subtypeMatches(treatment, profile) {
   return treatment.subtypes.includes(profile.subtype) || treatment.subtypes.includes("cpnpc") && profile.subtype.startsWith("cpnpc");
 }
 
-export function availableTreatmentsForProfile(profile) {
-  return TREATMENT_LIBRARY
-    .filter((treatment) => cancerMatches(treatment, profile) && subtypeMatches(treatment, profile))
-    .map((treatment) => {
-      if (treatment.excludes.some((exclusion) => isExcluded(profile, exclusion))) return null;
+function treatmentEligibility(treatment, profile) {
+  const reasons = [];
+  const warnings = [...(treatment.warnings || [])];
 
-      for (const requirement of treatment.requires) {
-        const result = requirementSatisfied(profile, requirement);
-        if (!result.ok) return null;
-      }
+  for (const exclusion of treatment.excludes || []) {
+    if (isExcluded(profile, exclusion)) reasons.push(`Critério de exclusão identificado: ${exclusion.marker}.`);
+  }
+  for (const requirement of treatment.requires || []) {
+    const result = requirementSatisfied(profile, requirement);
+    if (!result.ok) {
+      reasons.push(result.missing
+        ? `Dado obrigatório ausente: ${requirement.marker}.`
+        : `Critério obrigatório não atendido: ${requirement.marker}.`);
+    }
+  }
+  for (const requirement of treatment.warningRequires || []) {
+    const result = requirementSatisfied(profile, requirement);
+    if (result.missing) warnings.push(`Exame confirmatório pendente para ${requirement.marker}.`);
+    else if (!result.ok) warnings.push(`Parâmetro ${requirement.marker} fora do critério preferencial.`);
+  }
+  if (treatment.simulatable === false) {
+    reasons.push(treatment.simulationBlockReason || "Item informativo sem parâmetros matemáticos para simulação.");
+  }
 
-      const warnings = [];
-      for (const requirement of treatment.warningRequires) {
-        const result = requirementSatisfied(profile, requirement);
-        if (result.missing) warnings.push(`Exame confirmatorio pendente para ${requirement.marker}.`);
-        else if (!result.ok) warnings.push(`Parâmetro ${requirement.marker} fora do critério preferencial.`);
-      }
-
-      return {
-        ...treatment,
-        warnings,
-        ui: {
-          id: treatment.code,
-          nome: treatment.name,
-          categoria: CATEGORY_LABEL[treatment.category] || "Tratamento",
-          descricao: treatment.mechanism,
-          indicacao: treatment.indication,
-          risco: treatment.risk,
-          icone: treatment.name.split(/\s|\+/).filter(Boolean).slice(0, 2).map((item) => item[0]).join("").toUpperCase(),
-          perfis: [profile.cancerGroup, "todos"],
-          biomarcadores: treatment.biomarkerLabels,
-          personalizacao: warnings.length
-            ? warnings.join(" ")
-            : "Disponível para o perfil clínico-molecular identificado neste paciente.",
-          impactoResposta: treatment.responseImpact,
-          impactoRisco: treatment.toxicityImpact,
-          orr: treatment.orr,
-          pfsMeses: treatment.pfsMonths,
-          osMeses: treatment.osMonths,
-          toxicidadeBase: treatment.toxicityBase,
-          orgaosRisco: treatment.organsRisk,
-          monitoramento: treatment.monitor,
-          tempoEfeito: treatment.timeToEffect,
-          warnings,
-          agents: treatment.agents
-        }
-      };
-    })
-    .filter(Boolean);
+  return {
+    eligible: reasons.length === 0 && treatment.simulatable !== false,
+    reasons: [...new Set(reasons)],
+    warnings: [...new Set(warnings)]
+  };
 }
 
-export function findTreatmentsByCodes(profile, codes = []) {
-  const available = availableTreatmentsForProfile(profile);
+function treatmentToUi(treatment, profile, eligibility) {
+  const availableForSimulation = eligibility.eligible && treatment.simulatable !== false;
+  const personalizacao = eligibility.reasons.length
+    ? eligibility.reasons.join(" ")
+    : eligibility.warnings.length
+      ? eligibility.warnings.join(" ")
+      : treatment.sourceKind === "custom"
+        ? "Protocolo personalizado disponível com as limitações registradas."
+        : "Disponível para o perfil clínico-molecular identificado neste paciente.";
+
+  return {
+    id: treatment.code,
+    nome: treatment.name,
+    categoria: CATEGORY_LABEL[treatment.category] || "Tratamento",
+    categoryCode: treatment.category,
+    descricao: treatment.mechanism,
+    indicacao: treatment.indication,
+    risco: treatment.risk,
+    icone: treatment.name.split(/\s|\+/).filter(Boolean).slice(0, 2).map((item) => item[0]).join("").toUpperCase(),
+    perfis: [profile.cancerGroup, "todos"],
+    biomarcadores: treatment.biomarkerLabels || [],
+    personalizacao,
+    impactoResposta: treatment.responseImpact,
+    impactoRisco: treatment.toxicityImpact,
+    orr: treatment.orr,
+    pfsMeses: treatment.pfsMonths,
+    osMeses: treatment.osMonths,
+    toxicidadeBase: treatment.toxicityBase,
+    orgaosRisco: treatment.organsRisk || [],
+    monitoramento: treatment.monitor || [],
+    tempoEfeito: treatment.timeToEffect,
+    warnings: eligibility.warnings,
+    agents: treatment.agents || [],
+    availability: availableForSimulation ? "eligible" : treatment.simulatable === false ? "descriptive_only" : "blocked",
+    eligible: availableForSimulation,
+    simulatable: availableForSimulation,
+    simulationBlockReason: eligibility.reasons.join(" ") || treatment.simulationBlockReason || null,
+    sourceKind: treatment.sourceKind || "curated",
+    catalogVersion: treatment.catalogVersion || null,
+    clinicalEvidenceLevel: treatment.clinicalEvidenceLevel || null,
+    modelEvidenceLevel: treatment.modelEvidenceLevel || null,
+    validationStatus: treatment.validationStatus || null,
+    reviewStatus: treatment.reviewStatus || null,
+    regulatoryStatus: treatment.regulatoryStatus || null,
+    evidenceSources: treatment.evidenceSources || [],
+    offLabel: Boolean(treatment.offLabel),
+    experimental: Boolean(treatment.experimental),
+    customProtocolId: treatment.customProtocolId || null,
+    customScope: treatment.customScope || null,
+    customVersion: treatment.customVersion || null,
+    baseTreatmentCode: treatment.baseTreatmentCode || null,
+    doseSchedule: treatment.doseSchedule || null,
+    confidencePenalty: Number(treatment.confidencePenalty || 0)
+  };
+}
+
+export function catalogTreatmentsForProfile(profile, additionalTreatments = []) {
+  return [...TREATMENT_LIBRARY, ...additionalTreatments]
+    .filter((treatment) => cancerMatches(treatment, profile) && subtypeMatches(treatment, profile))
+    .map((treatment) => {
+      const eligibility = treatmentEligibility(treatment, profile);
+      return {
+        ...treatment,
+        eligible: eligibility.eligible,
+        eligibilityReasons: eligibility.reasons,
+        warnings: eligibility.warnings,
+        ui: treatmentToUi(treatment, profile, eligibility)
+      };
+    });
+}
+
+export function availableTreatmentsForProfile(profile, additionalTreatments = []) {
+  return catalogTreatmentsForProfile(profile, additionalTreatments)
+    .filter((treatment) => treatment.eligible && treatment.simulatable !== false);
+}
+
+export function treatmentCatalogSummaryForProfile(profile, additionalTreatments = []) {
+  const catalog = catalogTreatmentsForProfile(profile, additionalTreatments);
+  return {
+    ...treatmentCatalogSummary(catalog),
+    eligible: catalog.filter((item) => item.eligible).length,
+    blocked: catalog.filter((item) => !item.eligible).length
+  };
+}
+
+export function findTreatmentsByCodes(profile, codes = [], additionalTreatments = []) {
+  const available = availableTreatmentsForProfile(profile, additionalTreatments);
   const selected = [];
   const unavailable = [];
   for (const code of codes) {

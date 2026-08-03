@@ -7,10 +7,17 @@ import { calcSTC } from "../../engine/toxicity.js";
 import { runBiomarkerEngine } from "../science/biomarkerEngine.js";
 import { computeConfidenceEngine } from "../science/confidenceEngine.js";
 import { formulasForSimulation } from "../science/evidenceRegistry.js";
-import { explainConfidence, explainPpiDecision } from "../science/explainability.js";
+import { explainConfidence } from "../science/explainability.js";
 import { generatePatientParameters } from "../science/parameterGenerator.js";
 import { buildRegulatoryMetadata } from "../science/regulatoryMetadata.js";
-import { availableTreatmentsForProfile, findTreatmentsByCodes, inferCancerGroup, inferCancerSubtype } from "./treatmentLibrary.js";
+import { listCustomTreatmentDefinitions } from "./customTreatmentProtocols.js";
+import {
+  catalogTreatmentsForProfile,
+  findTreatmentsByCodes,
+  inferCancerGroup,
+  inferCancerSubtype,
+  treatmentCatalogSummaryForProfile
+} from "./treatmentLibrary.js";
 
 const R_MEDIAN = {
   cppc: 0.078,
@@ -71,19 +78,22 @@ export async function buildDigitalTwinForPatient(doctorId, patientId, options = 
   const evidence = biomarkerEngine.normalizedEvidence;
   const evidenceText = evidence.map((item) => `${item.name} ${item.valueText || item.numeric || ""}`).join(" ");
   const clinicalProfile = buildClinicalProfile(patient, evidence, evidenceText);
+  const customTreatments = await listCustomTreatmentDefinitions(doctorId, patientId, clinicalProfile.cancerGroup);
+  const catalogTreatments = catalogTreatmentsForProfile(clinicalProfile, customTreatments);
   const demographics = asObject(patient.demographics);
   const baseParameters = buildParameters(patient, demographics, clinicalProfile, evidence, snapshots);
   const generatedParameters = generatePatientParameters({ baseParameters, profile: clinicalProfile, biomarkerEngine });
   const parameters = generatedParameters.parameters;
   const metrics = buildMetrics(clinicalProfile, evidence, snapshots, parameters);
   const selectedCodes = options.treatmentCodes || options.treatment_codes || [];
-  const { selected, unavailable } = findTreatmentsByCodes(clinicalProfile, selectedCodes);
+  const { selected, unavailable } = findTreatmentsByCodes(clinicalProfile, selectedCodes, customTreatments);
   const treatmentProjection = calculateTreatmentProjection(selected, parameters, clinicalProfile);
   const model = buildModelParameters(parameters, treatmentProjection);
-  const confidence = computeConfidenceEngine({ parameters, metrics, biomarkerEngine, documents, exams, model });
+  const confidence = applyTreatmentConfidencePenalty(
+    computeConfidenceEngine({ parameters, metrics, biomarkerEngine, documents, exams, model }),
+    selected
+  );
   const visualModel = buildVisualModel(patient, clinicalProfile, parameters, metrics, treatmentProjection);
-  const pseudoprogression = buildPseudoprogressionAssessment({ parameters, metrics, confidence, treatmentProjection, model });
-  pseudoprogression.explainability = explainPpiDecision(pseudoprogression, parameters);
   const scientificEvidence = {
     registry_version: "scientific-evidence-registry-v1.0.0",
     formulas: formulasForSimulation({ includePseudoprogression: true }),
@@ -109,7 +119,7 @@ export async function buildDigitalTwinForPatient(doctorId, patientId, options = 
     biomarkerEngine,
     metrics,
     confidence,
-    pseudoprogression,
+    pseudoprogression: null,
     scientificEvidence,
     regulatoryMetadata,
     visualModel,
@@ -127,6 +137,10 @@ export async function buildDigitalTwinForPatient(doctorId, patientId, options = 
       selected,
       unavailable
     },
+    treatmentCatalog: {
+      ...treatmentCatalogSummaryForProfile(clinicalProfile, customTreatments),
+      treatments: catalogTreatments.map((item) => item.ui)
+    },
     generated_at: new Date().toISOString()
   };
 }
@@ -137,7 +151,49 @@ export async function listAvailableSimulationTreatments(doctorId, patientId) {
   return {
     clinicalProfile: twin.clinicalProfile,
     confidence: twin.confidence,
-    treatments: availableTreatmentsForProfile(twin.clinicalProfile).map((item) => item.ui)
+    catalog: {
+      version: twin.treatmentCatalog.version,
+      total: twin.treatmentCatalog.total,
+      curated: twin.treatmentCatalog.curated,
+      custom: twin.treatmentCatalog.custom,
+      eligible: twin.treatmentCatalog.eligible,
+      blocked: twin.treatmentCatalog.blocked,
+      statement: twin.treatmentCatalog.statement
+    },
+    treatments: twin.treatmentCatalog.treatments
+  };
+}
+
+function applyTreatmentConfidencePenalty(confidence, selectedTreatments) {
+  const custom = selectedTreatments.filter((item) => item.sourceKind === "custom");
+  if (!custom.length) return confidence;
+  const penalty = Math.min(30, Math.max(...custom.map((item) => Number(item.confidencePenalty || 18))));
+  const zoneFromScore = (score) => score >= 80 ? "verde" : score >= 60 ? "amarelo" : score >= 40 ? "laranja" : "vermelho";
+  const overallScore = Math.max(0, Number(confidence.OverallConfidence?.score ?? confidence.score) - penalty);
+  const mathematicalScore = Math.max(0, Number(confidence.MathematicalConfidence?.score || 0) - penalty);
+  return {
+    ...confidence,
+    score: overallScore,
+    zone: zoneFromScore(overallScore),
+    MathematicalConfidence: {
+      ...confidence.MathematicalConfidence,
+      score: mathematicalScore,
+      zone: zoneFromScore(mathematicalScore),
+      explanation: `${confidence.MathematicalConfidence?.explanation || ""} Penalidade de ${penalty} pontos por protocolo personalizado com aproximação matemática.`.trim()
+    },
+    OverallConfidence: {
+      ...confidence.OverallConfidence,
+      score: overallScore,
+      zone: zoneFromScore(overallScore),
+      explanation: `${confidence.OverallConfidence?.explanation || ""} Protocolo personalizado reduz a confiança porque reutiliza parâmetros de uma base curada.`.trim()
+    },
+    treatmentLimitations: custom.map((item) => ({
+      code: item.code,
+      name: item.name,
+      baseTreatmentCode: item.baseTreatmentCode,
+      statement: "Dose, calendário e contexto personalizados ainda não possuem calibração PK/PD própria."
+    })),
+    version: "clinical-confidence-v1.1.0-custom-treatment"
   };
 }
 
@@ -174,7 +230,13 @@ export function buildSimulationPayloadForAi(twin, simulationRow = null) {
         ORR_literatura: item.orr ?? null,
         PFS_mediano_literatura: item.pfsMonths ?? null,
         OS_mediano_literatura: item.osMonths ?? null,
-        risco_toxicidade_base: item.toxicityBase ?? null
+        risco_toxicidade_base: item.toxicityBase ?? null,
+        origem_catalogo: item.sourceKind || "curated",
+        status_validacao: item.validationStatus || null,
+        nivel_evidencia_modelo: item.modelEvidenceLevel || null,
+        protocolo_base: item.baseTreatmentCode || null,
+        off_label: Boolean(item.offLabel),
+        experimental: Boolean(item.experimental)
       })),
       bliss: twin.treatmentProjection.bliss,
       stc: twin.treatmentProjection.stc,
@@ -221,7 +283,9 @@ function buildEvidence(documents, exams) {
         source
       });
     }
-    flattenStructured(document.structured_data).forEach((item) => addEvidence(rows, { ...item, date, source }));
+    flattenStructured(document.structured_data)
+      .filter(isStructuredEvidenceCandidate)
+      .forEach((item) => addEvidence(rows, { ...item, date, source }));
     extractTextEvidence(document.extracted_text || document.clinical_summary || "", date, source).forEach((item) => rows.push(item));
   }
 
@@ -251,6 +315,66 @@ function addEvidence(rows, input) {
     date: input.date || null,
     source: input.source
   });
+}
+
+const STRUCTURED_EVIDENCE_KEYS = new Set([
+  "ki67",
+  "pd_l1",
+  "lymphocytes",
+  "neutrophils",
+  "leukocytes",
+  "platelets",
+  "monocytes",
+  "creatinine",
+  "albumin",
+  "alt",
+  "ast",
+  "bilirubin",
+  "ldh",
+  "ctdna",
+  "egfr",
+  "alk",
+  "ros1",
+  "kras",
+  "nras",
+  "kras_g12c",
+  "braf",
+  "braf_v600",
+  "met",
+  "ret",
+  "ntrk",
+  "her2",
+  "msi",
+  "brca",
+  "palb2",
+  "tmb",
+  "psma",
+  "er_pr",
+  "tumor_dimensions",
+  "tumor_volume"
+]);
+
+function isStructuredEvidenceCandidate(item) {
+  const rawName = String(item?.name || "");
+  if (!rawName) return false;
+  const name = normalizeText(rawName);
+  if (
+    name.includes("clinical_review")
+    || name.includes("revisao_clinica")
+    || name.includes("risco_clinico")
+    || name.includes("laudo_estruturado")
+    || name.includes("pipeline")
+    || name.includes("resumo_ia")
+    || name.includes("sinais_validacao")
+    || name.includes("catalogo_exames")
+    || name.includes("metadados")
+  ) {
+    return false;
+  }
+  const key = canonicalKey(rawName);
+  if (STRUCTURED_EVIDENCE_KEYS.has(key)) return true;
+  if (Number.isFinite(numberFrom(item.value)) && STRUCTURED_EVIDENCE_KEYS.has(canonicalKey(String(item.value || "")))) return true;
+  return false;
 }
 
 function flattenStructured(value, prefix = "") {
@@ -342,6 +466,9 @@ function buildClinicalProfile(patient, evidence, evidenceText) {
     her2: ["her2"],
     msi: ["msi", "dmmr"],
     brca: ["brca"],
+    palb2: ["palb2"],
+    tmb: ["tmb", "tumor_mutational_burden", "carga_mutacional"],
+    psma: ["psma"],
     er_pr: ["er_pr"],
     bilirubin: ["bilirubin", "bilirrubina"]
   };
@@ -380,10 +507,10 @@ function markerFromEvidence(evidence, keys, markerName) {
   if (!rows.length) return { available: false, status: "unknown", numeric: null, source: null };
   const latest = rows[0];
   const rawStatus = normalizeText(latest.status);
-  let status = rawStatus && !["normal", "identificado", "identified"].includes(rawStatus)
-    ? statusFromText(`${latest.status} ${latest.name} ${latest.valueText}`)
-    : statusFromText(`${latest.name} ${latest.valueText}`);
-  if (markerName === "pd_l1" && Number.isFinite(latest.numeric)) status = latest.numeric >= 1 ? "positive" : "negative";
+  const statusText = rawStatus && !["normal", "identificado", "identified"].includes(rawStatus)
+    ? `${latest.status} ${latest.name} ${latest.valueText}`
+    : `${latest.name} ${latest.valueText}`;
+  let status = classifyMolecularMarkerStatus(markerName, statusText, latest.numeric);
   if (markerName === "kras_g12c" && /g12c/i.test(`${latest.name} ${latest.valueText}`)) status = status === "negative" ? "negative" : "positive";
   if (markerName === "braf_v600" && /v600/i.test(`${latest.name} ${latest.valueText}`)) status = status === "negative" ? "negative" : "positive";
   if (markerName === "msi" && /msi[-\s]?h|dmmr/i.test(`${latest.name} ${latest.valueText}`)) status = "positive";
@@ -610,9 +737,10 @@ export function calculateTreatmentProjection(selectedTreatments, parameters, pro
     EC50: Number(curve.agent.ec50 || 3),
     n: Number(curve.agent.hill_n || 1.1)
   }), Number(curve.agent.emax || 0.65)));
-  const combinedEffect = effects.length ? 1 - effects.reduce((product, effect) => product * (1 - effect), 1) : 0;
-  const bliss = effects.length >= 2
-    ? calcBlissIndex(effects[0], effects[1], Math.min(1, combinedEffect))
+  const antitumorEffects = effects.filter((_, index) => ["chemotherapy", "targeted", "immunotherapy", "hormone"].includes(agents[index]?.category));
+  const combinedEffect = antitumorEffects.length ? 1 - antitumorEffects.reduce((product, effect) => product * (1 - effect), 1) : 0;
+  const bliss = antitumorEffects.length >= 2
+    ? calcBlissIndex(antitumorEffects[0], antitumorEffects[1], Math.min(1, combinedEffect))
     : null;
   const stc = effects.length
     ? calcSTC(agents.map((item, index) => ({ id: item.name, toxicity: Number(item.toxicity || 0), weight: effects[index] || 0 })))
@@ -737,7 +865,10 @@ export function buildPseudoprogressionAssessment({
   treatmentProjection,
   model,
   envelope = [],
-  baselineEnvelope = []
+  baselineEnvelope = [],
+  previousPpi = null,
+  smoothingAlpha = 0.75,
+  ppiOverride = null
 }) {
   const points = asArray(envelope);
   const first = points[0] || null;
@@ -767,14 +898,27 @@ export function buildPseudoprogressionAssessment({
   const biomarkerDropScore = clampNumber((-(ctDnaDelta ?? 0)) * 0.8, 0, 20);
   const inflammatoryFraction = finalV > 0 ? finalM / finalV : 0;
   const inflammationScore = clampNumber(inflammatoryFraction * 100, 0, 35);
-  const ppi = Math.round(clampNumber(
+  const rawPpi = Number(clampNumber(
     radiologicIncreaseScore + viableTumorDropScore + biomarkerDropScore + inflammationScore + immuneActivityScore * 0.12,
     0,
     100
-  ));
+  ).toFixed(2));
+  const previousPpiNumber = numberFrom(previousPpi);
+  const alpha = clampNumber(Number(smoothingAlpha), 0.5, 1);
+  const overridePpiNumber = numberFrom(ppiOverride);
+  const ppi = Number.isFinite(overridePpiNumber)
+    ? Number(clampNumber(overridePpiNumber, 0, 100).toFixed(1))
+    : Number.isFinite(previousPpiNumber)
+      ? Number(clampNumber(rawPpi * alpha + previousPpiNumber * (1 - alpha), 0, 100).toFixed(1))
+      : rawPpi;
 
-  const scenario = classifyPseudoProgressionScenario({ deltaT, deltaM, deltaV, finalM, finalV, ppi });
-  const confidenceLabel = pseudoprogressionConfidence(confidence, parameters, points, immunotherapyActive);
+  const applicablePpi = immunotherapyActive ? ppi : null;
+  const scenario = immunotherapyActive
+    ? classifyPseudoProgressionScenario({ deltaT, deltaM, deltaV, finalM, finalV, ppi })
+    : "Não aplicável - ausência de imunoterapia ativa";
+  const confidenceLabel = immunotherapyActive
+    ? pseudoprogressionConfidence(confidence, parameters, points, immunotherapyActive)
+    : "não aplicável";
   const justification = buildPseudoProgressionJustification({
     scenario,
     deltaV,
@@ -784,7 +928,7 @@ export function buildPseudoprogressionAssessment({
     finalT,
     finalM,
     finalV,
-    ppi,
+    ppi: applicablePpi,
     confidenceLabel,
     immunotherapyActive
   });
@@ -797,7 +941,9 @@ export function buildPseudoprogressionAssessment({
       "dI/dt = sigma + rho*I*T/(eta+T) - mu*I - alpha*T*I + feedback*M/(inflammationEta+M)",
       "V(t) = T(t) + M(t)"
     ],
-    ppi,
+    applicable: immunotherapyActive,
+    ppi: applicablePpi,
+    rawPpi: immunotherapyActive ? rawPpi : null,
     classification: scenario,
     confidence: confidenceLabel,
     immunotherapyActive,
@@ -824,6 +970,11 @@ export function buildPseudoprogressionAssessment({
       viableTumorDropScore: roundNullable(viableTumorDropScore, 1),
       biomarkerDropScore: roundNullable(biomarkerDropScore, 1),
       inflammationScore: roundNullable(inflammationScore, 1)
+    },
+    temporalSmoothing: {
+      applied: Number.isFinite(previousPpiNumber),
+      alpha: Number.isFinite(previousPpiNumber) ? alpha : null,
+      previousPpi: Number.isFinite(previousPpiNumber) ? previousPpiNumber : null
     },
     justification
   };
@@ -1247,11 +1398,11 @@ function percentChange(initial, final) {
 
 function classifyPseudoProgressionScenario({ deltaT, deltaM, deltaV, finalM, finalV, ppi }) {
   const inflammatoryFraction = finalV > 0 ? finalM / finalV : 0;
-  if ((deltaT ?? 0) < -5 && (deltaM ?? 0) > 10 && (deltaV ?? 0) > 5 && ppi >= 55) return "Pseudoprogressao provavel";
-  if ((deltaT ?? 0) > 5 && inflammatoryFraction < 0.18 && (deltaV ?? 0) > 5) return "Progressão tumoral provavel";
-  if ((deltaT ?? 0) < -5 && (deltaM ?? 0) < 5 && (deltaV ?? 0) < -5) return "Resposta terapeutica provavel";
-  if (ppi >= 45 && (deltaV ?? 0) > 0) return "Pseudoprogressao possível";
-  return "Padrão indeterminado";
+  if ((deltaT ?? 0) < -5 && (deltaM ?? 0) > 10 && (deltaV ?? 0) > 5 && ppi >= 55) return "Sinal computacional compatível com pseudoprogressão";
+  if ((deltaT ?? 0) > 5 && inflammatoryFraction < 0.18 && (deltaV ?? 0) > 5) return "Sinal computacional compatível com progressão tumoral";
+  if ((deltaT ?? 0) < -5 && (deltaM ?? 0) < 5 && (deltaV ?? 0) < -5) return "Sinal computacional compatível com resposta terapêutica";
+  if (ppi >= 45 && (deltaV ?? 0) > 0) return "Sinal computacional que requer diferenciação entre pseudoprogressão e progressão";
+  return "Sinal computacional indeterminado";
 }
 
 function pseudoprogressionConfidence(confidence, parameters, points, immunotherapyActive) {
@@ -1279,15 +1430,17 @@ function buildPseudoProgressionJustification({
   confidenceLabel,
   immunotherapyActive
 }) {
+  if (!immunotherapyActive) {
+    return "PPI não aplicável: não há imunoterapia ativa selecionada. A separação matemática T(t)+M(t) permanece exploratória, mas não deve ser interpretada como pseudoprogressão imunológica.";
+  }
   const parts = [];
-  parts.push(`Classificação: ${scenario}.`);
-  parts.push(`Volume observado V=T+M projetado em ${roundNullable(finalV, 2)} cm3, com tumor viavel estimado em ${roundNullable(finalT, 2)} cm3 e massa inflamatoria estimada em ${roundNullable(finalM, 2)} cm3.`);
-  if (Number.isFinite(deltaV)) parts.push(`Variação radiologica observada: ${roundNullable(deltaV, 1)}%.`);
-  if (Number.isFinite(deltaT)) parts.push(`Variação estimada do tumor viavel: ${roundNullable(deltaT, 1)}%.`);
-  if (Number.isFinite(deltaM)) parts.push(`Variação estimada do componente inflamatorio: ${roundNullable(deltaM, 1)}%.`);
+  parts.push(`Sinal do modelo: ${scenario}.`);
+  parts.push(`Volume observado modelado V=T+M em ${roundNullable(finalV, 2)} cm3, com tumor viável estimado em ${roundNullable(finalT, 2)} cm3 e massa inflamatória estimada em ${roundNullable(finalM, 2)} cm3.`);
+  if (Number.isFinite(deltaV)) parts.push(`Variação do volume observado modelado: ${roundNullable(deltaV, 1)}%.`);
+  if (Number.isFinite(deltaT)) parts.push(`Variação estimada do tumor viável: ${roundNullable(deltaT, 1)}%.`);
+  if (Number.isFinite(deltaM)) parts.push(`Variação estimada do componente inflamatório: ${roundNullable(deltaM, 1)}%.`);
   if (Number.isFinite(ctDnaDelta)) parts.push(`Delta ctDNA: ${roundNullable(ctDnaDelta, 1)}%.`);
-  parts.push(`PPI=${ppi}/100, confianca ${confidenceLabel}.`);
-  if (!immunotherapyActive) parts.push("Sem imunoterapia ativa selecionada, a interpretação de pseudoprogressao deve ser conservadora.");
+  parts.push(`PPI=${ppi}/100, confiança ${confidenceLabel}. O PPI é heurístico e não confirma iUPD/iCPD.`);
   return parts.join(" ");
 }
 
@@ -1469,9 +1622,14 @@ function canonicalKey(name) {
   if (text.includes("nras")) return "nras";
   if (text.includes("braf") && text.includes("v600")) return "braf_v600";
   if (text.includes("braf")) return "braf";
+  if (text.includes("ret")) return "ret";
+  if (text.includes("ntrk")) return "ntrk";
   if (text.includes("her2")) return "her2";
   if (text.includes("msi") || text.includes("dmmr")) return "msi";
   if (text.includes("brca")) return "brca";
+  if (text.includes("palb2")) return "palb2";
+  if (text.includes("psma")) return "psma";
+  if (text.includes("tmb") || text.includes("tumor_mutational_burden") || text.includes("carga_mutacional")) return "tmb";
   if (text.includes("er") && text.includes("pr")) return "er_pr";
   if (text.includes("diametro") || text.includes("dimension")) return "tumor_dimensions";
   if (text.includes("volume")) return "tumor_volume";
@@ -1481,9 +1639,26 @@ function canonicalKey(name) {
 function statusFromText(text) {
   const value = normalizeText(text);
   if (value.includes("wild") || value.includes("wt")) return "wild_type";
-  if (value.includes("negativo") || value.includes("negative") || value.includes("ausente") || value.includes("nao detect")) return "negative";
+  if (/negativ|ausente|nao detect|nao mutad|sem mutacao|sem rearranjo|nao amplific|sem amplific/.test(value)) return "negative";
   if (value.includes("mutado") || value.includes("mutacao") || value.includes("positive") || value.includes("positivo") || value.includes("detectado") || value.includes("rearranjo") || value.includes("amplific")) return "positive";
   return "identified";
+}
+
+export function classifyMolecularMarkerStatus(markerName, text, numeric = null) {
+  const value = normalizeText(text);
+  if (markerName === "her2") {
+    const ihc = value.match(/(?:ihq|ihc)\s*[:=]?\s*([0-3])\s*\+?/);
+    const score = ihc ? Number(ihc[1]) : null;
+    const nonAmplified = /(?:sem|nao)\s+amplific|(?:ish|fish)[^.;,]*(?:negativ|nao amplific)/.test(value);
+    const amplified = /(?:ish|fish)[^.;,]*amplific|\bamplificad[ao]\b/.test(value) && !nonAmplified;
+    if (score === 3) return "positive";
+    if (score === 0 || score === 1) return "negative";
+    if (score === 2) return amplified ? "positive" : nonAmplified ? "negative" : "equivocal";
+    if (nonAmplified) return "negative";
+    if (amplified) return "positive";
+  }
+  if (markerName === "pd_l1" && Number.isFinite(numeric)) return Number(numeric) >= 1 ? "positive" : "negative";
+  return statusFromText(value);
 }
 
 function normalizeText(value) {

@@ -10,9 +10,8 @@ import type { Relatorio } from '../../types/relatorio';
 import type { Paciente } from '../../types/paciente';
 import { listPatients } from '../../utils/api';
 import { getUsuarioSessao } from '../../utils/session';
-import { readUserStorage, writeUserStorage } from '../../utils/userStorage';
+import { RELATORIOS_STORAGE_EVENT, readRelatoriosLocais, writeRelatoriosLocais, type RelatorioLocal } from '../../utils/reportStorage';
 
-type RelatorioLocal = Relatorio & { pacienteId?: string; paciente?: string };
 type FormularioRelatorio = {
   titulo: string;
   pacienteId: string;
@@ -33,7 +32,7 @@ const formularioVazio: FormularioRelatorio = {
 
 export function Relatorios() {
   const usuario = getUsuarioSessao();
-  const [lista, setLista] = useState<RelatorioLocal[]>(() => readUserStorage<RelatorioLocal[]>('gemeo-relatorios', []));
+  const [lista, setLista] = useState<RelatorioLocal[]>(() => readRelatoriosLocais());
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [modalAberto, setModalAberto] = useState(false);
   const [formulario, setFormulario] = useState<FormularioRelatorio>(() => ({ ...formularioVazio, autor: usuario?.name || '' }));
@@ -51,7 +50,25 @@ export function Relatorios() {
   }, []);
 
   useEffect(() => {
-    writeUserStorage('gemeo-relatorios', lista);
+    const atualizarLista = () => setLista(readRelatoriosLocais());
+    const atualizarAoVoltar = () => {
+      if (document.visibilityState === 'visible') atualizarLista();
+    };
+
+    window.addEventListener('focus', atualizarLista);
+    window.addEventListener('storage', atualizarLista);
+    window.addEventListener(RELATORIOS_STORAGE_EVENT, atualizarLista);
+    document.addEventListener('visibilitychange', atualizarAoVoltar);
+    return () => {
+      window.removeEventListener('focus', atualizarLista);
+      window.removeEventListener('storage', atualizarLista);
+      window.removeEventListener(RELATORIOS_STORAGE_EVENT, atualizarLista);
+      document.removeEventListener('visibilitychange', atualizarAoVoltar);
+    };
+  }, []);
+
+  useEffect(() => {
+    writeRelatoriosLocais(lista);
   }, [lista]);
 
   const ordenados = useMemo(() => [...lista].sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm, 'pt-BR')), [lista]);
@@ -78,6 +95,7 @@ export function Relatorios() {
       periodo: formulario.periodo.trim() || 'Sem periodo',
       autor: formulario.autor.trim() || usuario?.name || 'Profissional logado',
       status: formulario.status,
+      origem: 'manual',
       atualizadoEm: formulario.atualizadoEm.trim() || hoje,
     };
     setLista((atual) => [novo, ...atual]);
@@ -107,9 +125,9 @@ export function Relatorios() {
               data={ordenados}
               getRowKey={(relatorio) => relatorio.id}
               columns={[
-                { key: 'titulo', header: 'Titulo', render: (relatorio) => relatorio.titulo },
-                { key: 'paciente', header: 'Paciente', render: (relatorio) => relatorio.paciente || 'Nao vinculado' },
-                { key: 'periodo', header: 'Periodo', render: (relatorio) => relatorio.periodo },
+                { key: 'titulo', header: 'Título', render: (relatorio) => relatorio.titulo },
+                { key: 'paciente', header: 'Paciente', render: (relatorio) => relatorio.paciente || 'Não vinculado' },
+                { key: 'periodo', header: 'Período', render: (relatorio) => relatorio.periodo },
                 { key: 'autor', header: 'Autor', render: (relatorio) => relatorio.autor },
                 { key: 'atualizado', header: 'Atualizado em', render: (relatorio) => relatorio.atualizadoEm },
                 { key: 'status', header: 'Status', render: (relatorio) => <StatusBadge status={relatorio.status} /> },

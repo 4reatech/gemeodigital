@@ -10,7 +10,7 @@ export async function exportarRelatorioParaPDF(
   nomePaciente: string
 ) {
   const elemento = ref.current;
-  if (!elemento) return;
+  if (!elemento) return false;
 
   const canvas = await html2canvas(elemento, {
     scale: 2,
@@ -89,6 +89,11 @@ export async function exportarRelatorioParaPDF(
     const alturaRenderizada = (alturaFatia / escala);
 
     pdf.addImage(imgFatia, 'PNG', 0, 0, PDF_WIDTH_PX, alturaRenderizada);
+    pdf.setFillColor(255, 255, 255);
+    pdf.rect(0, PDF_HEIGHT_PX - 24, PDF_WIDTH_PX, 24, 'F');
+    pdf.setFontSize(9);
+    pdf.setTextColor(100, 100, 100);
+    pdf.text(`Página ${i + 1} de ${quebras.length}`, PDF_WIDTH_PX - 48, PDF_HEIGHT_PX - 9, { align: 'right' });
   }
 
   const data = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-');
@@ -99,4 +104,5 @@ export async function exportarRelatorioParaPDF(
     .toLowerCase();
 
   pdf.save(`onconexo_relatorio_${nome}_${data}.pdf`);
+  return true;
 }

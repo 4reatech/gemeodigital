@@ -32,23 +32,27 @@ export function deterministicTrajectory({ initialState, params, horizonDays = 30
 
 export function runMonteCarlo({ initialState, params, n = 1000, horizonDays = 30, stepHours = 6, sigmas = {}, seed = 12345 }) {
   if (!Number.isInteger(n) || n <= 0) throw new Error("n must be a positive integer");
-  let random = seededRandom(seed);
+  const random = seededRandom(seed);
   const trajectories = [];
+  const sampledParameters = [];
   for (let i = 0; i < n; i += 1) {
     const sampledParams = { ...params };
+    const sampled = {};
     for (const key of Object.keys(sigmas)) {
       assertFiniteNumber(sigmas[key], `sigmas.${key}`);
       sampledParams[key] = Math.max(0, params[key] + gaussian(random) * sigmas[key]);
+      sampled[key] = sampledParams[key];
     }
+    sampledParameters.push(sampled);
     trajectories.push(deterministicTrajectory({ initialState, params: sampledParams, horizonDays, stepHours }));
   }
-  return { trajectories, envelope: synthesizeEnvelope(trajectories) };
+  return { seed, trajectories, sampledParameters, envelope: synthesizeEnvelope(trajectories) };
 }
 
 export function synthesizeEnvelope(trajectories) {
   if (!Array.isArray(trajectories) || trajectories.length === 0) throw new Error("trajectories must be a non-empty array");
   const pointCount = trajectories[0].length;
-  const ps = [1, 5, 10, 50, 90, 95, 99];
+  const ps = [1, 2.5, 5, 10, 25, 50, 75, 90, 95, 97.5, 99];
   return Array.from({ length: pointCount }, (_, index) => {
     const point = { t: trajectories[0][index].t };
     addPercentiles(point, "c", trajectories, index, "C", ps);
@@ -66,11 +70,11 @@ function addPercentiles(point, prefix, trajectories, index, key, ps) {
     .filter(Number.isFinite);
   if (!values.length) return;
   ps.forEach((p) => {
-    point[`${prefix}_p${p}`] = percentile(values, p);
+    point[`${prefix}_p${String(p).replace(".", "_")}`] = percentile(values, p);
   });
 }
 
-function seededRandom(seed) {
+export function seededRandom(seed) {
   let value = seed % 2147483647;
   if (value <= 0) value += 2147483646;
   return () => {
@@ -79,8 +83,23 @@ function seededRandom(seed) {
   };
 }
 
-function gaussian(random) {
+export function gaussian(random) {
   const u1 = Math.max(1e-12, random());
   const u2 = random();
   return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+}
+
+export function summarizeSamples(values) {
+  const valid = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!valid.length) return null;
+  return {
+    expected: percentile(valid, 50),
+    ci95: { lower: percentile(valid, 2.5), upper: percentile(valid, 97.5) },
+    percentiles: {
+      p10: percentile(valid, 10),
+      p50: percentile(valid, 50),
+      p90: percentile(valid, 90)
+    },
+    sampleSize: valid.length
+  };
 }

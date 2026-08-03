@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import type { SimulationTreatment } from '../types/simulacao';
 
 const MENSAGEM_INICIAL =
-  'Arraste tratamentos para o Onconexo e simule possíveis respostas clínicas.';
+  'Arraste cenários terapêuticos para o Gêmeo Digital e execute uma simulação auditada.';
 
 type ModalClinico = 'aviso' | 'revisao' | null;
 

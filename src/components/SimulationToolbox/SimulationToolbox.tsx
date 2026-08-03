@@ -13,14 +13,49 @@ type PropsCaixaSimulacao = {
   appliedIds: string[];
   onApply: (treatment: SimulationTreatment) => void;
   perfilLabel: string;
+  disabled?: boolean;
+  onCreateCustom?: () => void;
 };
 
 /* Categorias das abas de filtro */
 const categoriasAbas = ['Todos', 'Imunoterapia', 'Alvo', 'Quimio', 'Suporte', 'Procedimentos'] as const;
 type CategoriaAba = (typeof categoriasAbas)[number];
 
+const termosImunoterapia = [
+  'pembrolizumabe', 'nivolumabe', 'atezolizumabe', 'durvalumabe',
+  'ipilimumabe', 'relatlimabe', 'anti-pd', 'anti-ctla', 'checkpoint', 'imunoterapia',
+];
+
+const termosAlvo = [
+  'egfr', 'alk', 'ros1', 'ret', 'ntrk', 'braf', 'mek', 'vegfr', 'tki',
+  'anti-egfr', 'anti-her2', 'her2', 'parp', 'psma', 'adc', 'trop-2',
+  'cdk', 'lag-3', 'mtor', 'radioligante', 'androgenico', 'hormonal',
+  'anti-vegf', 'anti-vegfr',
+];
+
+const termosQuimio = [
+  'carboplatina', 'cisplatina', 'oxaliplatina', 'pemetrexede', 'paclitaxel',
+  'docetaxel', 'cabazitaxel', 'doxorrubicina', 'ciclofosfamida',
+  'capecitabina', 'gencitabina', 'gemcitabina', 'irinotecano', 'etoposido',
+  '5-fu', 'fluoropirimidina', 'folfox', 'folfiri', 'folfirinox',
+  'folfoxiri', 'flot', 'trifluridina', 'tipiracil', 'quimioterapia', 'taxano',
+];
+
+const termosSuporte = ['cortico', 'hidrat', 'oxigeno', 'fisio', 'ajuste', 'suporte', 'nutricao'];
+const termosProcedimento = ['biopsia', 'painel', 'confirmacao', 'ngs', 'experimental'];
+
+function textoTratamento(item: SimulationTreatment) {
+  return [item.nome, item.descricao, item.indicacao, item.categoria, ...(item.biomarcadores || [])]
+    .join(' ')
+    .toLowerCase();
+}
+
+function contemTermo(texto: string, termos: string[]) {
+  return termos.some((termo) => texto.includes(termo));
+}
+
 /* Caixa de simulação — biblioteca lateral com busca e abas de categoria */
-export function SimulationToolbox({ treatments, appliedIds, onApply, perfilLabel }: PropsCaixaSimulacao) {
+export function SimulationToolbox({ treatments, appliedIds, onApply, perfilLabel, disabled = false, onCreateCustom }: PropsCaixaSimulacao) {
   const [busca, setBusca] = useState('');
   const [abaAtiva, setAbaAtiva] = useState<CategoriaAba>('Todos');
   const [modalTodosAberto, setModalTodosAberto] = useState(false);
@@ -32,9 +67,7 @@ export function SimulationToolbox({ treatments, appliedIds, onApply, perfilLabel
     /* Filtro por busca (nome e descrição) */
     const termo = busca.trim().toLowerCase();
     if (termo) {
-      filtrados = filtrados.filter((item) =>
-        item.nome.toLowerCase().includes(termo) || item.descricao.toLowerCase().includes(termo),
-      );
+      filtrados = filtrados.filter((item) => textoTratamento(item).includes(termo));
     }
 
     /* Filtro por aba */
@@ -43,57 +76,26 @@ export function SimulationToolbox({ treatments, appliedIds, onApply, perfilLabel
         /* Mantém todos */
         break;
       case 'Imunoterapia':
-        filtrados = filtrados.filter(
-          (item) =>
-            (item.categoria === 'Medicamento' &&
-              (item.nome.toLowerCase().includes('mabe') ||
-                item.nome.toLowerCase().includes('lumabe') ||
-                item.nome.toLowerCase().includes('zumabe'))) ||
-            item.descricao.toLowerCase().includes('anti-pd') ||
-            item.descricao.toLowerCase().includes('anti-ctla'),
-        );
+        filtrados = filtrados.filter((item) => contemTermo(textoTratamento(item), termosImunoterapia));
         break;
       case 'Alvo':
-        filtrados = filtrados.filter(
-          (item) =>
-            item.descricao.toLowerCase().includes('egfr') ||
-            item.descricao.toLowerCase().includes('braf') ||
-            item.descricao.toLowerCase().includes('vegfr') ||
-            item.descricao.toLowerCase().includes('tki') ||
-            item.descricao.toLowerCase().includes('anti-egfr'),
-        );
+        filtrados = filtrados.filter((item) => contemTermo(textoTratamento(item), termosAlvo));
         break;
       case 'Quimio':
         filtrados = filtrados.filter(
           (item) => {
-            const anyItem = item as any;
+            const texto = textoTratamento(item);
+            const suporteOuProcedimento = item.impactoRisco < 0
+              || item.categoria === 'Procedimento'
+              || contemTermo(texto, termosSuporte)
+              || contemTermo(texto, termosProcedimento);
+            if (contemTermo(texto, termosQuimio) && !suporteOuProcedimento) return true;
             return (
-              item.nome.toLowerCase().includes('carboplatina') ||
-              item.nome.toLowerCase().includes('pemetrexede') ||
-              item.nome.toLowerCase().includes('paclitaxel') ||
               (item.categoria === 'Tratamento' &&
                 !(
-                  (item.nome.toLowerCase().includes('mabe') ||
-                    item.nome.toLowerCase().includes('lumabe') ||
-                    item.nome.toLowerCase().includes('zumabe')) ||
-                  item.descricao.toLowerCase().includes('anti-pd') ||
-                  item.descricao.toLowerCase().includes('anti-ctla') ||
-                  item.descricao.toLowerCase().includes('egfr') ||
-                  item.descricao.toLowerCase().includes('braf') ||
-                  item.descricao.toLowerCase().includes('vegfr') ||
-                  item.descricao.toLowerCase().includes('tki') ||
-                  item.descricao.toLowerCase().includes('anti-egfr') ||
-                  (anyItem.impactoRisco < 0 ||
-                    item.nome.toLowerCase().includes('cortico') ||
-                    item.nome.toLowerCase().includes('hidrat') ||
-                    item.nome.toLowerCase().includes('oxigeno') ||
-                    item.nome.toLowerCase().includes('fisio') ||
-                    item.nome.toLowerCase().includes('ajuste') ||
-                    anyItem.categoria === 'Procedimento' ||
-                    item.nome.toLowerCase().includes('biopsia') ||
-                    item.nome.toLowerCase().includes('painel') ||
-                    item.nome.toLowerCase().includes('confirmacao') ||
-                    item.nome.toLowerCase().includes('experimental'))
+                  contemTermo(texto, termosImunoterapia) ||
+                  contemTermo(texto, termosAlvo) ||
+                  suporteOuProcedimento
                 ))
             );
           },
@@ -101,23 +103,12 @@ export function SimulationToolbox({ treatments, appliedIds, onApply, perfilLabel
         break;
       case 'Suporte':
         filtrados = filtrados.filter(
-          (item) =>
-            item.impactoRisco < 0 ||
-            item.nome.toLowerCase().includes('cortico') ||
-            item.nome.toLowerCase().includes('hidrat') ||
-            item.nome.toLowerCase().includes('oxigeno') ||
-            item.nome.toLowerCase().includes('fisio') ||
-            item.nome.toLowerCase().includes('ajuste'),
+          (item) => item.impactoRisco < 0 || contemTermo(textoTratamento(item), termosSuporte),
         );
         break;
       case 'Procedimentos':
         filtrados = filtrados.filter(
-          (item) =>
-            item.categoria === 'Procedimento' ||
-            item.nome.toLowerCase().includes('biopsia') ||
-            item.nome.toLowerCase().includes('painel') ||
-            item.nome.toLowerCase().includes('confirmacao') ||
-            item.nome.toLowerCase().includes('experimental'),
+          (item) => item.categoria === 'Procedimento' || contemTermo(textoTratamento(item), termosProcedimento),
         );
         break;
     }
@@ -127,15 +118,21 @@ export function SimulationToolbox({ treatments, appliedIds, onApply, perfilLabel
 
   const tratamentosVisiveis = tratamentosFiltrados.slice(0, LIMITE_TRATAMENTOS_VISIVEIS);
   const haMaisTratamentos = tratamentosFiltrados.length > LIMITE_TRATAMENTOS_VISIVEIS;
+  const tratamentosAlternativos = tratamentosFiltrados.length || busca.trim()
+    ? []
+    : treatments.slice(0, LIMITE_TRATAMENTOS_VISIVEIS);
+  const elegiveis = treatments.filter((item) => item.eligible !== false && item.simulatable !== false).length;
+  const personalizados = treatments.filter((item) => item.sourceKind === 'custom').length;
 
-  function renderCartoes(itens: SimulationTreatment[]) {
+  function renderCartoes(itens: SimulationTreatment[], compacto = true) {
     return itens.map((item) => (
       <TreatmentCard
         key={item.id}
         treatment={item}
         applied={appliedIds.includes(item.id)}
         onApply={onApply}
-        compacto
+        compacto={compacto}
+        disabled={disabled}
       />
     ));
   }
@@ -144,8 +141,16 @@ export function SimulationToolbox({ treatments, appliedIds, onApply, perfilLabel
     <aside className="caixa-simulacao">
       {/* Cabeçalho fixo com título, perfil e campo de busca */}
       <div className="caixa-simulacao__cabecalho">
-        <span>Tratamentos disponíveis</span>
-        <strong>Personalizado para {perfilLabel}</strong>
+        <div className="caixa-simulacao__titulo">
+          <span>Biblioteca terapêutica</span>
+          {!disabled && onCreateCustom ? (
+            <button type="button" onClick={onCreateCustom} aria-label="Adicionar protocolo personalizado" title="Adicionar protocolo personalizado">
+              <span aria-hidden="true">+</span> Protocolo
+            </button>
+          ) : null}
+        </div>
+        <strong>{perfilLabel}</strong>
+        <small>{elegiveis} habilitado(s) · {treatments.length - elegiveis} para revisão · {personalizados} personalizado(s)</small>
         <input
           type="search"
           value={busca}
@@ -184,18 +189,30 @@ export function SimulationToolbox({ treatments, appliedIds, onApply, perfilLabel
               </button>
             ) : null}
           </div>
+        ) : tratamentosAlternativos.length ? (
+          <div className="caixa-simulacao__itens">
+            <div className="caixa-simulacao__aviso-filtro">
+              <strong>Nenhum item em {abaAtiva}</strong>
+              <span>Há tratamentos disponíveis em outras categorias.</span>
+              <button type="button" onClick={() => setAbaAtiva('Todos')}>Ver todos</button>
+            </div>
+            {renderCartoes(tratamentosAlternativos)}
+          </div>
         ) : (
-          <EmptyState title="Nenhum tratamento encontrado" description="Tente ajustar os filtros ou a busca." />
+          <EmptyState title="Nenhum tratamento encontrado" description="Tente ajustar os filtros ou a busca. Se continuar vazio, revise o tipo tumoral cadastrado." />
         )}
       </div>
 
       <Modal
         title="Biblioteca terapêutica"
-        description={`${tratamentosFiltrados.length} opções para ${perfilLabel}`}
+        description={`${tratamentosFiltrados.length} opções para ${perfilLabel}. Itens bloqueados permanecem visíveis com o motivo clínico.`}
         open={modalTodosAberto}
         onClose={() => setModalTodosAberto(false)}
       >
-        <div className="caixa-simulacao__modal-lista">{renderCartoes(tratamentosFiltrados)}</div>
+        <div className="caixa-simulacao__modal-aviso">
+          Catálogo de referência para pesquisa. A inclusão de uma opção não substitui bula, diretriz, protocolo institucional nem decisão médica.
+        </div>
+        <div className="caixa-simulacao__modal-lista">{renderCartoes(tratamentosFiltrados, false)}</div>
       </Modal>
     </aside>
   );

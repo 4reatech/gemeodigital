@@ -90,7 +90,7 @@ function CardEmpty({ onCreate }: { onCreate: () => void }) {
   return (
     <div className="cartao-vazio">
       <strong>Nenhum paciente vinculado a esta conta.</strong>
-      <p className="opaco">Crie o primeiro paciente para iniciar o acompanhamento do Onconexo.</p>
+      <p className="opaco">Crie o primeiro paciente para iniciar o acompanhamento no OncoNexo.</p>
       <Button type="button" onClick={onCreate}>Cadastrar paciente</Button>
     </div>
   );

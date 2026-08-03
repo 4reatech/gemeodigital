@@ -1,32 +1,49 @@
-/* Cartão de paciente — linha com avatar e informações */
 .cartao-paciente {
   display: flex;
-  gap: 14px;
+  gap: 10px;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  border-left: 3px solid var(--color-border-strong);
+  border-radius: 8px;
   background: var(--color-surface);
-  padding: 14px;
+  padding: 10px 12px;
+  min-height: 112px;
 }
 
-/* Avatar quadrado com iniciais do paciente */
+.cartao-paciente--critico {
+  border-left-color: var(--color-critical);
+}
+
+.cartao-paciente--atencao,
+.cartao-paciente--risco-biologico {
+  border-left-color: var(--color-warning);
+}
+
+.cartao-paciente--monitoramento {
+  border-left-color: var(--color-info);
+}
+
+.cartao-paciente--estavel {
+  border-left-color: var(--color-success);
+}
+
 .cartao-paciente__avatar {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   display: grid;
   place-items: center;
-  border-radius: var(--radius-sm);
+  border-radius: 8px;
+  font-size: 0.76rem;
   font-weight: 900;
 }
 
-/* Avatar vermelho para paciente crítico */
 .cartao-paciente__avatar--critico {
   background: var(--color-icon-critical-bg);
   color: var(--color-critical);
 }
 
-/* Avatar âmbar para paciente em atenção */
-.cartao-paciente__avatar--atencao {
+.cartao-paciente__avatar--atencao,
+.cartao-paciente__avatar--risco-biologico {
   background: var(--color-icon-warning-bg);
   color: var(--color-warning);
 }
@@ -36,12 +53,6 @@
   color: #2563eb;
 }
 
-.cartao-paciente__avatar--risco-biologico {
-  background: #fff1e6;
-  color: #c2410c;
-}
-
-/* Avatar verde para paciente estável */
 .cartao-paciente__avatar--estavel {
   background: var(--color-icon-success-bg);
   color: var(--color-success);
@@ -52,52 +63,91 @@
   color: #64748b;
 }
 
-/* Corpo do cartão — ocupa o restante do espaço */
 .cartao-paciente__corpo {
   flex: 1;
   min-width: 0;
+  display: grid;
+  gap: 7px;
 }
 
-/* Topo com nome/ID e emblema de status lado a lado */
 .cartao-paciente__topo {
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
+  align-items: flex-start;
 }
 
-/* Nome do paciente */
 .cartao-paciente h3 {
-  font-size: 0.96rem;
+  color: var(--color-text);
+  font-size: 0.92rem;
+  line-height: 1.2;
 }
 
-/* ID e diagnóstico em tom suave */
 .cartao-paciente p {
   color: var(--color-muted);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
+  line-height: 1.35;
 }
 
-/* Resumo clínico com espaçamento superior */
-.cartao-paciente__resumo {
-  margin-top: 10px;
-  line-height: 1.45;
+.cartao-paciente__metas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-/* Botão de acesso ao painel do paciente */
-.cartao-paciente button {
-  margin-top: 12px;
+.cartao-paciente__metas span {
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
+  background: var(--color-surface-elevated);
+  color: var(--color-muted);
+  padding: 3px 7px;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.cartao-paciente__rodape {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.cartao-paciente__resumo {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.cartao-paciente button {
+  min-height: 32px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
   background: var(--color-surface-elevated);
   color: var(--color-text);
-  padding: 8px 12px;
-  font-size: 0.78rem;
+  padding: 0 10px;
+  font-size: 0.76rem;
   font-weight: 850;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .cartao-paciente button:hover {
-  background: var(--color-primary-soft);
-  border-color: var(--color-primary);
-  color: var(--color-primary);
+  border-color: var(--color-info);
+  color: var(--color-info);
+}
+
+@media (max-width: 620px) {
+  .cartao-paciente__topo,
+  .cartao-paciente__rodape {
+    grid-template-columns: 1fr;
+  }
+
+  .cartao-paciente__topo {
+    flex-direction: column;
+  }
+
+  .cartao-paciente button {
+    width: fit-content;
+  }
 }

@@ -39,6 +39,27 @@ function mudouValor(item: ItemRevisaoClinica, campo: keyof ItemRevisaoClinica, v
   return valor.trim() === item.valorOriginal.trim() ? item.origem : 'corrigido_manual';
 }
 
+function metadadosRevisao(item: ItemRevisaoClinica) {
+  const extended = item as ItemRevisaoClinica & {
+    confianca?: number | string;
+    confidence?: number | string;
+    ocrConfidence?: number | string;
+  };
+  const confidence = extended.confianca ?? extended.confidence ?? extended.ocrConfidence;
+  const valorConfirmado = String(item.valorConfirmado || '').trim();
+  return {
+    status: valorConfirmado ? (item.origem === 'corrigido_manual' ? 'Editado' : 'Confirmado') : 'Ignorado',
+    confianca: confidence != null && confidence !== ''
+      ? typeof confidence === 'number'
+        ? `${Math.round(confidence * (confidence <= 1 ? 100 : 1))}%`
+        : String(confidence)
+      : item.origem === 'digitado_manual'
+        ? 'Manual'
+        : 'Não informada',
+    pagina: item.pagina ? `Página ${item.pagina}` : 'Página não informada',
+  };
+}
+
 function urlDocumento(preview?: PreviewDocumento) {
   if (!preview) return '';
   if (preview.previewUrl) return preview.previewUrl;
@@ -288,6 +309,20 @@ export function ClinicalValueReview({
     setLinhas((atuais) => atuais.map((item) => item.id === id ? { ...item, origem } : item));
   }
 
+  function confirmarItem(id: string) {
+    setFeedback('');
+    setLinhas((atuais) => atuais.map((item) => item.id === id ? {
+      ...item,
+      valorConfirmado: item.valorConfirmado || item.valorOriginal,
+      origem: item.origem === 'digitado_manual' ? item.origem : 'ia_sem_alteracao',
+    } : item));
+  }
+
+  function ignorarItem(id: string) {
+    setFeedback('');
+    setLinhas((atuais) => atuais.map((item) => item.id === id ? { ...item, valorConfirmado: '' } : item));
+  }
+
   function mostrarTrecho(item: ItemRevisaoClinica) {
     setItemAtivoId(item.id);
     setFeedback('');
@@ -349,6 +384,7 @@ export function ClinicalValueReview({
           {linhas.map((item) => {
             const atencao = itemRequerAtencao(item);
             const bloqueio = itemTemBloqueioClinico(item);
+            const metadados = metadadosRevisao(item);
 
             return (
               <article key={item.id} className={`revisao-campo ${atencao ? 'revisao-campo--atencao' : ''} ${bloqueio ? 'revisao-campo--bloqueio' : ''} ${itemAtivo?.id === item.id ? 'revisao-campo--selecionado' : ''}`}>
@@ -358,6 +394,18 @@ export function ClinicalValueReview({
                     <span>{item.exame_nome || item.secao_categoria || 'Dado clínico'}</span>
                   </div>
                   {atencao ? <em>Fora da faixa esperada</em> : <small>Sem alerta de faixa</small>}
+                </div>
+
+                <div className="revisao-campo__metadados" aria-label="Status de revisão do valor">
+                  <span>Status: <strong>{metadados.status}</strong></span>
+                  <span>Confiança: <strong>{metadados.confianca}</strong></span>
+                  <span>Origem: <strong>{origemRotulo[item.origem]}</strong></span>
+                  <span>{metadados.pagina}</span>
+                  <div className="revisao-campo__atalhos">
+                    <button type="button" onClick={() => confirmarItem(item.id)}>Confirmado</button>
+                    <button type="button" onClick={() => ignorarItem(item.id)}>Ignorado</button>
+                    <button type="button" onClick={() => mostrarTrecho(item)}>Editar com trecho</button>
+                  </div>
                 </div>
 
                 <div className="revisao-campo__grid">

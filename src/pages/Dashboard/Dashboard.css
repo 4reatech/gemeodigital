@@ -99,6 +99,82 @@
   font-size: 0.74rem;
 }
 
+.fila-clinica {
+  display: grid;
+  gap: 10px;
+}
+
+.fila-clinica__item {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.05fr) minmax(220px, 1.15fr) minmax(170px, 0.8fr) minmax(190px, 0.9fr) auto;
+  gap: 12px;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-left: 5px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface-elevated);
+  padding: 12px;
+}
+
+.fila-clinica__item--critico {
+  border-left-color: var(--color-critical);
+}
+
+.fila-clinica__item--risco-biologico {
+  border-left-color: #c2410c;
+}
+
+.fila-clinica__item--monitoramento,
+.fila-clinica__item--atencao {
+  border-left-color: var(--color-warning);
+}
+
+.fila-clinica__item--estavel {
+  border-left-color: var(--color-success);
+}
+
+.fila-clinica__paciente {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fila-clinica__item span {
+  display: block;
+  color: var(--color-muted);
+  font-size: 0.68rem;
+  font-weight: 950;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.fila-clinica__item p,
+.fila-clinica__item small {
+  margin: 3px 0 0;
+  color: var(--color-muted);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.fila-clinica__item p {
+  color: var(--color-text);
+  font-weight: 780;
+}
+
+.fila-clinica__paciente strong {
+  display: block;
+  color: var(--color-text);
+}
+
+.fila-clinica__acao {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* Grade da seção de revisão clínica */
 .revisao-painel__grade {
   display: grid;
@@ -144,6 +220,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .fila-clinica__item {
+    grid-template-columns: 1fr 1fr;
+  }
+
   .revisao-painel__grade {
     grid-template-columns: 1fr;
   }
@@ -153,5 +233,13 @@
 @media (max-width: 560px) {
   .kpis-dashboard {
     grid-template-columns: 1fr;
+  }
+
+  .fila-clinica__item {
+    grid-template-columns: 1fr;
+  }
+
+  .fila-clinica__acao {
+    justify-content: flex-start;
   }
 }

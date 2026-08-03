@@ -20,18 +20,22 @@ export function SimulationNavbar() {
   return (
     <header className="barra-simulacao" role="banner">
       <div className="barra-simulacao__identidade">
-        <p className="barra-simulacao__rotulo">Ensaio in silico em andamento</p>
-        <strong className="barra-simulacao__paciente">Paciente em simulação</strong>
+        <span className="barra-simulacao__rotulo">Simulação em andamento</span>
+        <strong className="barra-simulacao__paciente">Gêmeo Digital do paciente</strong>
         <span className="barra-simulacao__meta">
-          ID #{pacienteId} - {tratamentosAplicados.length} {tratamentosAplicados.length === 1 ? 'tratamento aplicado' : 'tratamentos aplicados'}
+          ID #{pacienteId} · {tratamentosAplicados.length} {tratamentosAplicados.length === 1 ? 'tratamento aplicado' : 'tratamentos aplicados'}
         </span>
       </div>
 
       <nav className="barra-simulacao__acoes" aria-label="Sessão de simulação">
-        <NavLink to={rotaSimulacao} className={() => `barra-simulacao__link ${naTelaSimulacao ? 'esta-ativo' : ''}`.trim()} aria-current={naTelaSimulacao ? 'page' : undefined}>
-          {naTelaSimulacao ? 'Na simulação' : 'Retomar simulação'}
+        <NavLink
+          to={rotaSimulacao}
+          className={() => `barra-simulacao__link ${naTelaSimulacao ? 'esta-ativo' : ''}`.trim()}
+          aria-current={naTelaSimulacao ? 'page' : undefined}
+        >
+          {naTelaSimulacao ? 'Aberta' : 'Retomar'}
         </NavLink>
-        <button type="button" className="barra-simulacao__encerrar" onClick={handleEncerrar}>Encerrar simulação</button>
+        <button type="button" className="barra-simulacao__encerrar" onClick={handleEncerrar}>Encerrar</button>
       </nav>
     </header>
   );

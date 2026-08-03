@@ -9,12 +9,17 @@ import { SimulationResults } from '../../components/SimulationResults/Simulation
 import { SimulationToolbox } from '../../components/SimulationToolbox/SimulationToolbox';
 import { VirtualPatient } from '../../components/VirtualPatient/VirtualPatient';
 import { RelatorioPDFTemplate } from '../../components/RelatorioPDFTemplate/RelatorioPDFTemplate';
+import { DigitalTwinLifecycle } from '../../components/DigitalTwinLifecycle/DigitalTwinLifecycle';
+import { CustomTreatmentModal } from '../../components/CustomTreatmentModal/CustomTreatmentModal';
 import { exportarRelatorioParaPDF } from '../../utils/exportarRelatorioParaPDF';
+import { buildDigitalTwinLifecycle } from '../../utils/digitalTwinLifecycle';
 import { getUsuarioSessao } from '../../utils/session';
+import { upsertRelatorioLocal } from '../../utils/reportStorage';
 import {
   getPatient,
   getPatientDigitalTwin,
   listPatientDocuments,
+  listPatientSimulationHistory,
   listPatientSimulationTreatments,
   runPatientSimulation,
   type DigitalTwinApi,
@@ -22,7 +27,7 @@ import {
   type SimulationTrajectoryApi,
 } from '../../utils/api';
 import { avaliarGateSimulacao, type AvaliacaoGateSimulacao } from '../../utils/simulationGate';
-import type { CancerProfile, SimulationSummary, SimulationTreatment, TreatmentRisk } from '../../types/simulacao';
+import type { CancerProfile, SimulationSummary, SimulationTreatment } from '../../types/simulacao';
 import type { Paciente } from '../../types/paciente';
 import type { DadosRelatorio } from '../../types/relatorio';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
@@ -33,14 +38,6 @@ import './EnsaioInSilico.css';
    Estas funções são usadas exclusivamente dentro
    desta página para calcular os resultados do ensaio.
    ───────────────────────────────────────────── */
-
-/* Limita um número entre um mínimo e um máximo.
-   Exemplo: clamp(120, 0, 100) → 100
-   Usada para garantir que toxicidade e chanceResposta
-   nunca saiam da escala de 0–100. */
-function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), max);
-}
 
 function hashRelatorio(input: string) {
   let hash = 0;
@@ -58,16 +55,6 @@ function dataPorExtenso(data: Date) {
     hour: '2-digit',
     minute: '2-digit',
   });
-}
-
-/* Converte um número de toxicidade calculado em um nível de risco textual.
-   ≥ 68 → 'alto' | ≥ 38 → 'medio' | abaixo → 'baixo'
-   O resultado alimenta o campo `risco` do SimulationSummary
-   e define a cor/mensagem exibida no painel de resultados. */
-function getRiskByToxicity(toxicidade: number): TreatmentRisk {
-  if (toxicidade >= 68) return 'alto';
-  if (toxicidade >= 38) return 'medio';
-  return 'baixo';
 }
 
 /* Detecta o perfil oncológico do paciente a partir do texto
@@ -119,82 +106,11 @@ function asNumber(value: unknown) {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function asStringArray(value: unknown) {
-  return Array.isArray(value) ? value.map(String) : [];
-}
-
-function trajectoryPointAt(points: Array<Record<string, number>>, days: number) {
-  if (!points.length) return null;
-  return points.reduce((closest, point) => (
-    Math.abs(Number(point.t) - days) < Math.abs(Number(closest.t) - days) ? point : closest
-  ), points[0]);
-}
-
-function projectionColor(deltaPercent: number | null): 'verde' | 'amarelo' | 'laranja' | 'vermelho' {
-  if (deltaPercent == null) return 'laranja';
-  if (deltaPercent <= -30) return 'verde';
-  if (deltaPercent < 0) return 'amarelo';
-  if (deltaPercent === 0) return 'laranja';
-  return 'vermelho';
-}
-
-function averageNumber(values: Array<number | null | undefined>) {
-  const valid = values.filter((value): value is number => typeof value === 'number' && Number.isFinite(value));
-  if (!valid.length) return null;
-  return Math.round(valid.reduce((sum, value) => sum + value, 0) / valid.length);
-}
-
 function treatmentSearchText(treatments: SimulationTreatment[]) {
   return treatments
     .map((item) => `${item.id} ${item.nome} ${item.descricao} ${item.indicacao} ${(item.biomarcadores || []).join(' ')}`)
     .join(' ')
     .toLowerCase();
-}
-
-function markerStatus(digitalTwin: DigitalTwinApi | null, used: Record<string, unknown>, key: string) {
-  const usedMarkers = asRecord(asRecord(used.clinicalProfile).markers);
-  return String(digitalTwin?.clinicalProfile.markers?.[key]?.status || asRecord(usedMarkers[key]).status || '').toLowerCase();
-}
-
-function markerNumeric(digitalTwin: DigitalTwinApi | null, used: Record<string, unknown>, key: string) {
-  const usedMarkers = asRecord(asRecord(used.clinicalProfile).markers);
-  return asNumber(digitalTwin?.clinicalProfile.markers?.[key]?.numeric ?? asRecord(usedMarkers[key]).numeric);
-}
-
-function calculateAdjustedClinicalBenefit(
-  orrLiteratura: number | null,
-  projectedDrop: number,
-  treatments: SimulationTreatment[],
-  paciente: Paciente,
-  digitalTwin: DigitalTwinApi | null,
-  used: Record<string, unknown>,
-) {
-  const base = orrLiteratura ?? averageNumber(treatments.map((item) => item.impactoResposta)) ?? projectedDrop;
-  const text = treatmentSearchText(treatments);
-  const metrics = asRecord(used.metrics);
-  const clinicalParameters = asRecord(used.clinicalParameters);
-  let multiplier = 1;
-
-  const pdL1 = markerNumeric(digitalTwin, used, 'pd_l1');
-  const nlr = asNumber(asRecord(metrics.nlr).value);
-  const r = asNumber(asRecord(clinicalParameters.r).value);
-  const linha = `${paciente.linhaTratamento || ''} ${paciente.protocolo || ''}`.toLowerCase();
-
-  if (/anti-pd|pembro|nivol|atezo|durval|ipilimum|imunoterapia/.test(text)) {
-    if (pdL1 != null && pdL1 >= 50) multiplier *= 1.35;
-    else if (pdL1 != null && pdL1 >= 1) multiplier *= 1.1;
-  }
-  if (/egfr|osimertinibe/.test(text) && markerStatus(digitalTwin, used, 'egfr') === 'positive') multiplier *= 1.2;
-  if (/braf|mek|dabraf|trametinibe/.test(text) && markerStatus(digitalTwin, used, 'braf_v600') === 'positive') multiplier *= 1.15;
-  if (/msi|dmmr|pembro|nivol|dostarlimabe/.test(text) && markerStatus(digitalTwin, used, 'msi') === 'positive') multiplier *= 1.4;
-  if (/kras g12c|sotorasibe|adagrasibe/.test(text) && markerStatus(digitalTwin, used, 'kras_g12c') === 'positive') multiplier *= 1.1;
-
-  if (paciente.ecog >= 2) multiplier *= 0.8;
-  if (/\b3l\b|3l\+|terceira|3ª|3a/.test(linha)) multiplier *= 0.7;
-  if (r != null && r > 0.06) multiplier *= 0.85;
-  if (nlr != null && nlr > 5) multiplier *= 0.8;
-
-  return clamp(Math.round(base * multiplier), 0, 95);
 }
 
 function treatmentConflictReason(current: SimulationTreatment[], next: SimulationTreatment) {
@@ -229,326 +145,87 @@ function treatmentConflictReason(current: SimulationTreatment[], next: Simulatio
    - paciente: dados clínicos do paciente atual (score, status, métricas)
    - perfilTumoral: perfil detectado por getCancerProfile()
 
-   SAÍDA: SimulationSummary com:
-   - chanceResposta (0–94%): probabilidade simulada de resposta
-   - toxicidade (8–96): índice de toxicidade da combinação
+   SAÍDA: SimulationSummary persistido com:
+   - chanceResposta: variação volumétrica modelada, não ORR individual
+   - toxicidade: escore interno de toxicidade, não probabilidade clínica
    - risco: 'baixo' | 'medio' | 'alto'
    - interacao: texto descritivo da interação medicamentosa
    - tumor90d: array com 4 pontos de projeção tumoral em 90 dias
-   - previsao / alerta / recomendacao: textos clínicos gerados
-
-   LÓGICA DE CÁLCULO (simplificada para protótipo):
-   1. baseline de resposta varia por tipo tumoral (42–48%)
-   2. cada tratamento contribui com impactoResposta e impactoRisco
-   3. tratamentos de alto risco penalizam chanceResposta e aumentam toxicidade
-   4. imunoterapias combinadas (2+) somam penalidade de 16 por excedente
-   5. scoreRisco do paciente reduz chanceResposta proporcionalmente
+   - previsao: interpretação determinística dos resultados auditados
    ───────────────────────────────────────────── */
-function buildSummary(
-  appliedTreatments: SimulationTreatment[],
-  paciente: Paciente,
-  perfilTumoral: CancerProfile,
-  digitalTwin: DigitalTwinApi | null,
-  latestSimulation: SimulationTrajectoryApi | null,
-): SimulationSummary {
-  if (!appliedTreatments.length) {
-    return {
-      previsao: 'Nenhuma trajetoria real salva ainda. Execute a simulação para calcular o Onconexo a partir dos exames carregados.',
-      perfilTumoral,
-      risco: 'baixo',
-      chanceResposta: 0,
-      interacao: 'Baixa',
-      tempoEfeito: 'Aguardando protocolo',
-      alerta: 'Risco dentro da zona segura antes da simulação.',
-      recomendacao: 'Selecione um tratamento disponível para o perfil real do paciente e execute a simulação.',
-      toxicidade: 0,
-      beneficio: 0,
-      tumor90d: [0, 0, 0, 0],
-      tumor90dValores: ['Hoje', '30d', '60d', '90d'].map((label) => ({ label, volume: null, deltaPercent: null, color: 'laranja' })),
-      comparativo90d: {
-        semTratamento90d: null,
-        comTratamento90d: null,
-        ganhoCm3: null,
-        variacaoSemTratamento: null,
-        variacaoComTratamento: null,
-      },
-      orrLiteratura: null,
-      pfsMedianoMeses: null,
-      osMedianoMeses: null,
-      orgaosRisco: [],
-      monitoramento: [],
-    };
-  }
+const SAFE_REPORT_SUMMARY_VERSION = 'persisted-simulation-result-v1.2.2';
 
-  const used = asRecord(latestSimulation?.parameters_used);
-  const projection = asRecord(used.treatmentProjection);
-  const pseudoprogression = asRecord(used.pseudoprogression || digitalTwin?.pseudoprogression);
-  const pseudoProjected = asRecord(pseudoprogression.projected);
-  const pseudoDeltas = asRecord(pseudoprogression.deltas);
-  const sensitivity = asRecord(used.sensitivity || latestSimulation?.sensitivity_analysis);
-  const uncertainty = asRecord(used.uncertaintyPropagation || latestSimulation?.uncertainty_propagation);
-  const confidence = asRecord(used.confidence || digitalTwin?.confidence);
-  const aiNarrative = asRecord(used.aiNarrative);
-  const warnings = asStringArray(projection.warnings);
-  const bliss = asRecord(projection.bliss);
-  const stc = asNumber(projection.stc);
-  const points = latestSimulation?.trajectory_data ?? [];
-  const baselinePoints = Array.isArray(used.baselineTrajectoryData)
-    ? used.baselineTrajectoryData as Array<Record<string, number>>
-    : [];
-  const first = points[0];
-  const p30 = trajectoryPointAt(points, 30);
-  const p60 = trajectoryPointAt(points, 60);
-  const p90 = trajectoryPointAt(points, 90);
-  const baseP90 = trajectoryPointAt(baselinePoints, 90);
-  const baseVolume = asNumber(first?.c_p50);
-  const finalVolume = asNumber(p90?.c_p50 ?? points.at(-1)?.c_p50);
-  const viableTumorVolume90d = asNumber(p90?.tumor_p50 ?? pseudoProjected.viableTumorVolume);
-  const inflammatoryVolume90d = asNumber(p90?.inflam_p50 ?? pseudoProjected.inflammatoryVolume);
-  const observedVolume90d = asNumber(p90?.observed_p50 ?? p90?.c_p50 ?? pseudoProjected.observedVolume);
-  const baselineBaseVolume = asNumber((baselinePoints[0] ?? first)?.c_p50);
-  const baselineFinalVolume = asNumber(baseP90?.c_p50 ?? baselinePoints.at(-1)?.c_p50);
-  const tumor90d = [first, p30, p60, p90].map((point) => {
-    const value = asNumber(point?.c_p50);
-    if (!baseVolume || value == null) return 0;
-    return clamp(Math.round((value / baseVolume) * 100), 2, 100);
-  });
-  const tumor90dValores = [
-    { label: 'Hoje', point: first },
-    { label: '30d', point: p30 },
-    { label: '60d', point: p60 },
-    { label: '90d', point: p90 },
-  ].map(({ label, point }) => {
-    const volume = asNumber(point?.c_p50);
-    const deltaPercent = baseVolume && volume != null ? Math.round((volume / baseVolume - 1) * 100) : null;
-    return {
-      label,
-      volume: volume == null ? null : Number(volume.toFixed(2)),
-      deltaPercent,
-      color: projectionColor(deltaPercent),
-    };
-  });
-  const projectedDrop = baseVolume && finalVolume != null
-    ? clamp(Math.round((1 - finalVolume / baseVolume) * 100), 0, 94)
-    : 0;
-  const fallbackToxicity = appliedTreatments.reduce((sum, item) => sum + item.impactoRisco, 0);
-  const realToxicidade = appliedTreatments.length
-    ? clamp(Math.round((stc ?? fallbackToxicity / 100) * 100), 8, 96)
-    : 0;
-  const realRisco = getRiskByToxicity(realToxicidade);
-  const realInteracao = bliss.classification === 'synergy' || realToxicidade >= 68
-    ? 'Alta'
-    : bliss.classification === 'antagonism' || realToxicidade >= 38
-      ? 'Moderada'
-      : 'Baixa';
-  const realChanceResposta = appliedTreatments.length ? projectedDrop : 0;
-  const parametrosEstimados = asStringArray(confidence.estimatedParameters);
-  const parametrosIndividualizados = asStringArray(confidence.individualizedParameters);
-  const orrLiteratura = averageNumber(appliedTreatments.map((item) => item.orr ?? null));
-  const pfsMedianoMeses = averageNumber(appliedTreatments.map((item) => item.pfsMeses ?? null));
-  const osMedianoMeses = averageNumber(appliedTreatments.map((item) => item.osMeses ?? null));
-  const clinicalBenefit = calculateAdjustedClinicalBenefit(orrLiteratura, realChanceResposta, appliedTreatments, paciente, digitalTwin, used);
-  const orgaosRisco = Array.from(new Set(appliedTreatments.flatMap((item) => item.orgaosRisco || []))).slice(0, 6);
-  const monitoramento = Array.from(new Set(appliedTreatments.flatMap((item) => item.monitoramento || []))).slice(0, 6);
-  const variacaoSemTratamento = baselineBaseVolume && baselineFinalVolume != null
-    ? Math.round((baselineFinalVolume / baselineBaseVolume - 1) * 100)
-    : null;
-  const variacaoComTratamento = baseVolume && finalVolume != null
-    ? Math.round((finalVolume / baseVolume - 1) * 100)
-    : null;
-
-  if (Date.now() >= 0) return {
-    previsao:
-      String(aiNarrative.text || '') ||
-      (latestSimulation
-        ? `Trajetoria calculada a partir dos exames reais do paciente. O modelo projeta variação de ${realChanceResposta}% na carga tumoral em 90 dias.`
-        : 'Nenhuma trajetoria real salva ainda. Execute a simulação para calcular o Onconexo a partir dos exames carregados.'),
-    perfilTumoral,
-    risco: realRisco,
-    chanceResposta: realChanceResposta,
-    interacao: realInteracao,
-    tempoEfeito: appliedTreatments.map((item) => item.tempoEfeito)[0] ?? 'Aguardando protocolo',
-    alerta:
-      warnings.length
-        ? warnings.join(' ')
-        : realRisco === 'alto'
-          ? `Os calculos sugerem risco aumentado para ${getCancerLabel(perfilTumoral).toLowerCase()}; revisar dose, função renal/hepática e janela terapeutica.`
-          : 'Nenhuma incompatibilidade clínico-molecular foi retornada pelo backend para os tratamentos selecionados.',
-    recomendacao:
-      appliedTreatments.length
-        ? 'Considerar reavaliar exames seriados e confirmar tendência clínica antes de registrar decisão terapeutica.'
-        : 'Selecione um tratamento disponível para o perfil real do paciente e execute a simulação.',
-    toxicidade: realToxicidade,
-    beneficio: clinicalBenefit,
-    tumor90d,
-    tumor90dValores,
-    comparativo90d: {
-      semTratamento90d: baselineFinalVolume == null ? null : Number(baselineFinalVolume.toFixed(2)),
-      comTratamento90d: finalVolume == null ? null : Number(finalVolume.toFixed(2)),
-      ganhoCm3: baselineFinalVolume != null && finalVolume != null ? Number((baselineFinalVolume - finalVolume).toFixed(2)) : null,
-      variacaoSemTratamento,
-      variacaoComTratamento,
-    },
-    orrLiteratura,
-    pfsMedianoMeses,
-    osMedianoMeses,
-    orgaosRisco,
-    monitoramento,
-    narrativaIa: String(aiNarrative.text || ''),
-    confiancaModelo: String(confidence.zone || digitalTwin?.confidence.zone || ''),
-    parametrosEstimados,
-    parametrosIndividualizados,
-    pseudoProgressionIndex: asNumber(pseudoprogression.ppi ?? latestSimulation?.pseudoprogression_index),
-    pseudoProgressionClassification: String(pseudoprogression.classification || latestSimulation?.pseudoprogression_classification || 'Padrão indeterminado'),
-    pseudoProgressionConfidence: String(pseudoprogression.confidence || latestSimulation?.pseudoprogression_confidence || ''),
-    pseudoProgressionJustification: String(pseudoprogression.justification || ''),
-    viableTumorVolume90d: viableTumorVolume90d == null ? null : Number(viableTumorVolume90d.toFixed(2)),
-    inflammatoryVolume90d: inflammatoryVolume90d == null ? null : Number(inflammatoryVolume90d.toFixed(2)),
-    observedVolume90d: observedVolume90d == null ? null : Number(observedVolume90d.toFixed(2)),
-    pseudoProgressionDeltas: {
-      viableTumorPercent: asNumber(pseudoDeltas.viableTumorPercent),
-      inflammatoryPercent: asNumber(pseudoDeltas.inflammatoryPercent),
-      observedPercent: asNumber(pseudoDeltas.observedPercent),
-      ctDnaPercent: asNumber(pseudoDeltas.ctDnaPercent),
-    },
-    confidenceBreakdown: [
-      { label: 'Qualidade dos dados', data: asRecord(confidence.DataQuality) },
-      { label: 'Completude clínica', data: asRecord(confidence.ClinicalConfidence) },
-      { label: 'Estabilidade matematica', data: asRecord(confidence.MathematicalConfidence) },
-      { label: 'Variância da simulação', data: asRecord(confidence.SimulationConfidence) },
-      { label: 'Completude do modelo', data: asRecord(confidence.ModelCompleteness) },
-    ].map((item) => ({
-      label: item.label,
-      score: asNumber(item.data.score),
-      explanation: String(item.data.explanation || ''),
-    })),
-    sensitivityAnalysis: Array.isArray(sensitivity.ranked)
-      ? sensitivity.ranked.map((item) => {
-        const row = asRecord(item);
-        return {
-          parameter: String(row.parameter || ''),
-          influencePercent: asNumber(row.influencePercent) ?? 0,
-          method: String(row.method || ''),
-        };
-      }).filter((item) => item.parameter)
-      : [],
-    uncertaintySources: Array.isArray(uncertainty.propagatedSources)
-      ? uncertainty.propagatedSources.map(String)
-      : [],
-  };
-
-  /* Sem tratamentos aplicados: retorna estado inicial neutro */
-  if (!appliedTreatments.length) {
-    return {
-      previsao: 'Os resultados aparecerão após a aplicação de um ou mais tratamentos.',
-      perfilTumoral,
-      risco: 'baixo',
-      chanceResposta: 0,
-      interacao: 'Baixa',
-      tempoEfeito: 'Aguardando protocolo',
-      alerta: 'Nenhuma incompatibilidade crítica identificada.',
-      recomendacao: 'Arraste um tratamento para iniciar o ensaio in silico.',
-      toxicidade: 35,
-      beneficio: 12,
-      tumor90d: [72, 68, 61, 58], /* curva de referência sem intervenção */
-    };
-  }
-
-  /* Risco base do paciente: crítico penaliza mais, estável penaliza menos */
-  const baselineRisk = paciente.status === 'critico'
-    ? 18
-    : paciente.status === 'risco-biologico'
-      ? 14
-      : paciente.status === 'monitoramento' || paciente.status === 'atencao'
-        ? 10
-        : 4;
-
-  /* Resposta base por tipo tumoral: melanoma responde melhor à imunoterapia */
-  const baselineResponse = perfilTumoral === 'melanoma' ? 48 : perfilTumoral === 'renal' ? 44 : 42;
-
-  /* Bônus quando tratamentos coincidem com o perfil do paciente */
-  const matchedTreatments = appliedTreatments.filter(
-    (item) => item.perfis.includes(perfilTumoral) || item.perfis.includes('todos'),
-  ).length;
-  const profileBonus = matchedTreatments * 4;
-
-  /* Soma os impactos de todos os tratamentos sobre resposta e risco */
-  const responseImpact = appliedTreatments.reduce(
-    (sum, item) => sum + item.impactoResposta,
-    baselineResponse + profileBonus,
-  );
-  const riskImpact = appliedTreatments.reduce(
-    (sum, item) => sum + item.impactoRisco,
-    22 + baselineRisk,
-  );
-
-  /* Penalidades extras por combinações perigosas */
-  const highRiskCount = appliedTreatments.filter((item) => item.risco === 'alto').length;
-  const immunotherapyCount = appliedTreatments.filter((item) => item.descricao.includes('Anti-')).length;
-
-  /* Toxicidade final: soma risco base + penalidade por alto risco + sobreposição de imunoterapia */
-  const toxicidade = clamp(
-    riskImpact + highRiskCount * 12 + Math.max(immunotherapyCount - 1, 0) * 16,
-    8, 96,
-  );
-
-  /* Chance de resposta: descontando tratamentos arriscados e score de risco do paciente */
-  const chanceResposta = clamp(
-    responseImpact - highRiskCount * 4 - Math.round(paciente.scoreRisco / 2),
-    18, 94,
-  );
-
-  const risco = getRiskByToxicity(toxicidade);
-  const interacao = toxicidade >= 68 ? 'Alta' : toxicidade >= 38 ? 'Moderada' : 'Baixa';
-
-  /* Curva de benefício espelhada na chanceResposta (usada no gráfico) */
-  const benefitCurve = clamp(chanceResposta, 20, 92);
-
-  /* Queda tumoral em 90 dias: quanto maior a resposta, maior a queda */
-  const tumorDrop = clamp(Math.round(chanceResposta / 4), 8, 24);
-
-  /* Textos clínicos gerados dinamicamente conforme a chanceResposta e o risco */
+function emptySimulationSummary(perfilTumoral: CancerProfile): SimulationSummary {
   return {
-    previsao:
-      chanceResposta >= 72
-        ? `Paciente com ${getCancerLabel(perfilTumoral).toLowerCase()} apresenta tendência de resposta favorável, desde que biomarcadores e sintomas permaneçam sob monitoramento.`
-        : chanceResposta >= 50
-          ? `Tendência de melhora moderada para ${getCancerLabel(perfilTumoral).toLowerCase()}, com necessidade de revisar NLR, LDH e sinais de toxicidade antes do próximo ciclo.`
-          : 'Resposta clínica incerta. O modelo sugere cautela, atualização de exames e reavaliação antes de intensificar a conduta.',
+    resultAvailable: false,
+    previsao: 'Execute a simulação para gerar resultados preditivos e intervalos de incerteza.',
     perfilTumoral,
-    risco,
-    chanceResposta,
-    interacao,
-    /* Tempo de efeito do primeiro tratamento aplicado (apenas o primeiro, por simplicidade) */
-    tempoEfeito: appliedTreatments.map((item) => item.tempoEfeito)[0] ?? '2 a 6 horas',
-    alerta:
-      risco === 'alto'
-        ? `Combinação com risco aumentado para ${getCancerLabel(perfilTumoral).toLowerCase()}. Revisar dose, janela terapêutica e sinais vitais.`
-        : risco === 'medio'
-          ? 'Há risco moderado de interação. Recomenda-se monitoramento laboratorial e clínico nas próximas horas.'
-          : 'Nenhuma incompatibilidade crítica identificada para a combinação atual.',
-    recomendacao:
-      risco === 'alto'
-        ? 'Considerar redução de dose, escalonamento gradual ou confirmação iRECIST antes de registrar decisão clínica.'
-        : 'Monitorar sinais vitais, biomarcadores e resposta clínica após 6 horas.',
-    toxicidade,
-    beneficio: benefitCurve,
-    /* 4 pontos da curva tumoral: baseline 76%, depois cai conforme tumorDrop */
-    tumor90d: [
-      76,
-      clamp(70 - tumorDrop / 3, 38, 82),
-      clamp(62 - tumorDrop / 2, 28, 78),
-      clamp(58 - tumorDrop,    18, 74),
-    ],
+    risco: 'baixo',
+    chanceResposta: 0,
+    interacao: 'Baixa',
+    tempoEfeito: 'Não disponível',
+    alerta: 'Nenhum resultado preditivo foi calculado.',
+    recomendacao: 'Selecione os tratamentos elegíveis e execute o motor matemático.',
+    toxicidade: 0,
+    beneficio: 0,
+    tumor90d: [0, 0, 0, 0],
+    tumor90dValores: ['Hoje', '30d', '60d', '90d'].map((label) => ({
+      label,
+      volume: null,
+      deltaPercent: null,
+      color: 'laranja',
+    })),
+    comparativo90d: {
+      semTratamento90d: null,
+      comTratamento90d: null,
+      ganhoCm3: null,
+      variacaoSemTratamento: null,
+      variacaoComTratamento: null,
+    },
+    orrLiteratura: null,
+    pfsMedianoMeses: null,
+    osMedianoMeses: null,
+    orgaosRisco: [],
+    monitoramento: [],
+    parametrosEstimados: [],
+    parametrosIndividualizados: [],
+    confidenceBreakdown: [],
+    sensitivityAnalysis: [],
+    uncertaintySources: [],
   };
 }
 
-/* ─────────────────────────────────────────────
-   COMPONENTE PRINCIPAL DA PÁGINA
-   Rota: /pacientes/:id/simulacao
-   Conecta: SimulationToolbox (esquerda) + VirtualPatient (centro)
-            + SimulationResults (direita)
-   ───────────────────────────────────────────── */
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number, message: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(message)), timeoutMs);
+    promise.then(resolve, reject).finally(() => window.clearTimeout(timer));
+  });
+}
+
+function buildSummary(
+  appliedTreatments: SimulationTreatment[],
+  perfilTumoral: CancerProfile,
+  latestSimulation: SimulationTrajectoryApi | null,
+): SimulationSummary {
+  const empty = emptySimulationSummary(perfilTumoral);
+  if (
+    !appliedTreatments.length
+    || latestSimulation?.audit_status !== 'passed'
+    || latestSimulation.result_summary?.version !== SAFE_REPORT_SUMMARY_VERSION
+  ) {
+    return empty;
+  }
+
+  return {
+    ...empty,
+    ...latestSimulation.result_summary,
+    perfilTumoral: latestSimulation.result_summary.perfilTumoral || perfilTumoral,
+    resultAvailable: true,
+  };
+}
+
+/* Resultados preditivos são consumidos exclusivamente do resumo persistido e auditado no backend. */
+
 export function EnsaioInSilico() {
   const { id } = useParams();
   const location = useLocation();
@@ -565,20 +242,28 @@ export function EnsaioInSilico() {
 
   useEffect(() => {
     if (!id) {
-      setPaciente(null);
-      setCarregandoPaciente(false);
-      setErroPaciente('Paciente não informado para iniciar a simulação.');
-      return undefined;
+      const timer = window.setTimeout(() => {
+        setPaciente(null);
+        setCarregandoPaciente(false);
+        setErroPaciente('Paciente não informado para iniciar a simulação.');
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
 
     let cancelado = false;
-    setCarregandoPaciente(true);
-    setErroPaciente('');
+    const loadingTimer = window.setTimeout(() => {
+      setCarregandoPaciente(true);
+      setErroPaciente('');
+    }, 0);
 
-    Promise.all([
-      getPatient(id),
-      listPatientDocuments(id).catch(() => [] as DocumentoPacienteApi[]),
-    ])
+    withTimeout(
+      Promise.all([
+        getPatient(id),
+        listPatientDocuments(id).catch(() => [] as DocumentoPacienteApi[]),
+      ]),
+      15_000,
+      'O carregamento do Gêmeo Digital excedeu o tempo limite. Verifique a conexão com o backend e tente novamente.',
+    )
       .then(([dados, docs]) => {
         if (!cancelado) {
           setPaciente(dados);
@@ -592,11 +277,13 @@ export function EnsaioInSilico() {
         }
       })
       .finally(() => {
+        window.clearTimeout(loadingTimer);
         if (!cancelado) setCarregandoPaciente(false);
       });
 
     return () => {
       cancelado = true;
+      window.clearTimeout(loadingTimer);
     };
   }, [id]);
 
@@ -609,14 +296,14 @@ export function EnsaioInSilico() {
       <MainLayout withSidebar>
         <div className="tela-carregamento">
           {carregandoPaciente ? (
-            <p>Carregando Onconexo do paciente...</p>
+            <p>Carregando Gêmeo Digital do paciente...</p>
           ) : !paciente ? (
             <>
               <p>{erroPaciente || 'Paciente não encontrado para iniciar a simulação.'}</p>
               <Link to="/pacientes">Voltar para pacientes</Link>
             </>
           ) : (
-            <p>Preparando sessão do Onconexo...</p>
+            <p>Preparando Gêmeo Digital do paciente...</p>
           )}
         </div>
       </MainLayout>
@@ -631,7 +318,7 @@ export function EnsaioInSilico() {
     return (
       <MainLayout withSidebar>
         <div className="tela-carregamento">
-          <p>Preparando sessão do Onconexo...</p>
+          <p>Preparando Gêmeo Digital do paciente...</p>
         </div>
       </MainLayout>
     );
@@ -641,6 +328,51 @@ export function EnsaioInSilico() {
 }
 
 function TelaGateSimulacao({ paciente, gate }: { paciente: Paciente; gate: AvaliacaoGateSimulacao | null }) {
+  const [estadoTratamentos, setEstadoTratamentos] = useState<{
+    pacienteId: string;
+    tratamentos: SimulationTreatment[];
+    carregando: boolean;
+    erro: string;
+  }>(() => ({
+    pacienteId: paciente.id,
+    tratamentos: [],
+    carregando: true,
+    erro: '',
+  }));
+
+  useEffect(() => {
+    let cancelado = false;
+    listPatientSimulationTreatments(paciente.id)
+      .then((library) => {
+        if (!cancelado) {
+          setEstadoTratamentos({
+            pacienteId: paciente.id,
+            tratamentos: library.treatments || [],
+            carregando: false,
+            erro: '',
+          });
+        }
+      })
+      .catch((error) => {
+        if (!cancelado) {
+          setEstadoTratamentos({
+            pacienteId: paciente.id,
+            tratamentos: [],
+            carregando: false,
+            erro: error instanceof Error ? error.message : 'Não foi possível carregar hipóteses terapêuticas.',
+          });
+        }
+      });
+    return () => {
+      cancelado = true;
+    };
+  }, [paciente.id]);
+
+  const estadoPacienteAtual = estadoTratamentos.pacienteId === paciente.id;
+  const tratamentosPreview = estadoPacienteAtual ? estadoTratamentos.tratamentos : [];
+  const carregandoTratamentos = !estadoPacienteAtual || estadoTratamentos.carregando;
+  const erroTratamentos = estadoPacienteAtual ? estadoTratamentos.erro : '';
+
   if (!gate) {
     return (
       <MainLayout withSidebar>
@@ -669,8 +401,8 @@ function TelaGateSimulacao({ paciente, gate }: { paciente: Paciente; gate: Avali
           <h1>{gate.estado === 2 ? 'Revisão pre-simulação obrigatória' : 'Simulação bloqueada por segurança clínica'}</h1>
           <p>
             {gate.estado === 2
-              ? 'Os mínimos permitem uma simulação com confiança parcial, mas o médico precisa revisar os parâmetros estimados antes de abrir o Onconexo.'
-              : 'O Onconexo não deve exibir resultados enquanto os dados clínicos obrigatórios, exames mínimos ou bloqueios de incompatibilidade não forem resolvidos.'}
+              ? 'Os mínimos permitem uma simulação com confiança parcial, mas o médico precisa revisar os parâmetros estimados antes de abrir o Gêmeo Digital.'
+              : 'O Gêmeo Digital não deve exibir resultados enquanto os dados clínicos obrigatórios, exames mínimos ou bloqueios de incompatibilidade não forem resolvidos.'}
           </p>
           {pendencias.length ? (
             <div className="ensaio-gate-bloqueado__lista">
@@ -678,6 +410,28 @@ function TelaGateSimulacao({ paciente, gate }: { paciente: Paciente; gate: Avali
             </div>
           ) : null}
           <Link to={`/pacientes/${paciente.id}`}>Revisar perfil e pré-requisitos</Link>
+        </section>
+        <section className="ensaio-gate-bloqueado__tratamentos">
+          <div className="ensaio-gate-bloqueado__tratamentos-cabecalho">
+            <span>Biblioteca terapêutica</span>
+            <h2>Hipóteses disponíveis para o tipo tumoral</h2>
+            <p>
+              Prévia somente leitura. A aplicação no Gêmeo Digital permanece bloqueada até os pré-requisitos clínicos serem resolvidos.
+            </p>
+          </div>
+          {tratamentosPreview.length ? (
+            <SimulationToolbox
+              treatments={tratamentosPreview}
+              appliedIds={[]}
+              onApply={() => undefined}
+              perfilLabel={getCancerLabel(getCancerProfile(paciente))}
+              disabled
+            />
+          ) : (
+            <p className="ensaio-gate-bloqueado__tratamentos-vazio">
+              {carregandoTratamentos ? 'Carregando hipóteses terapêuticas...' : erroTratamentos || 'Nenhuma hipótese terapêutica disponível para este cadastro.'}
+            </p>
+          )}
         </section>
       </div>
     </MainLayout>
@@ -725,7 +479,9 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
   const gateSimulacao = useMemo(() => avaliarGateSimulacao(paciente, documentos), [paciente, documentos]);
   const [digitalTwin, setDigitalTwin] = useState<DigitalTwinApi | null>(null);
   const [latestSimulation, setLatestSimulation] = useState<SimulationTrajectoryApi | null>(null);
+  const [simulationHistory, setSimulationHistory] = useState<SimulationTrajectoryApi[]>([]);
   const [tratamentosDisponiveis, setTratamentosDisponiveis] = useState<SimulationTreatment[]>([]);
+  const [modalProtocoloPersonalizado, setModalProtocoloPersonalizado] = useState(false);
   const [erroSimulacao, setErroSimulacao] = useState('');
   const perfilTumoral = digitalTwin?.clinicalProfile.cancerGroup || getCancerProfile(paciente);
 
@@ -735,17 +491,20 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
     Promise.all([
       getPatientDigitalTwin(paciente.id),
       listPatientSimulationTreatments(paciente.id),
+      listPatientSimulationHistory(paciente.id).catch(() => [] as SimulationTrajectoryApi[]),
     ])
-      .then(([twin, library]) => {
+      .then(([twin, library, history]) => {
         if (cancelado) return;
         setDigitalTwin(twin);
-        setLatestSimulation(twin.latestSimulation || null);
+        const latest = twin.latestSimulation || history[0] || null;
+        setLatestSimulation(latest);
+        setSimulationHistory(history.length ? history : latest ? [latest] : []);
         setTratamentosDisponiveis(library.treatments);
         setAppliedTreatments((current) => current.filter((item) => library.treatments.some((available) => available.id === item.id)));
       })
       .catch((error) => {
         if (!cancelado) {
-          setErroSimulacao(error instanceof Error ? error.message : 'Não foi possível carregar o Onconexo real.');
+          setErroSimulacao(error instanceof Error ? error.message : 'Não foi possível carregar o Gêmeo Digital real.');
           setTratamentosDisponiveis([]);
         }
       });
@@ -764,11 +523,22 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
       .filter(Boolean)
       .sort();
   }, [latestSimulation]);
-  const simulacaoPendente = appliedIds.length > 0 && appliedIds.slice().sort().join('|') !== codigosSimulados.join('|');
+  const tratamentosCorrespondem = appliedIds.length > 0 && appliedIds.slice().sort().join('|') === codigosSimulados.join('|');
+  const simulacaoPendente = appliedIds.length > 0 && !tratamentosCorrespondem;
+  const temResultadoAuditado = Boolean(
+    tratamentosCorrespondem
+    && latestSimulation?.audit_status === 'passed'
+    && latestSimulation.result_summary?.version === SAFE_REPORT_SUMMARY_VERSION,
+  );
+  const relatorioPermitido = Boolean(temResultadoAuditado && latestSimulation?.report_allowed);
 
   const summary = useMemo(
-    () => buildSummary(appliedTreatments, paciente, perfilTumoral, digitalTwin, latestSimulation),
-    [appliedTreatments, paciente, perfilTumoral, digitalTwin, latestSimulation],
+    () => buildSummary(appliedTreatments, perfilTumoral, tratamentosCorrespondem ? latestSimulation : null),
+    [appliedTreatments, perfilTumoral, tratamentosCorrespondem, latestSimulation],
+  );
+  const lifecycle = useMemo(
+    () => buildDigitalTwinLifecycle({ documentos, digitalTwin, simulations: simulationHistory }),
+    [documentos, digitalTwin, simulationHistory],
   );
   const ultimaSimulacaoSalvaEm = latestSimulation?.created_at
     ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(latestSimulation.created_at))
@@ -807,37 +577,27 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
     alto: 'Alto',
   };
 
-  const dadosRelatorio: DadosRelatorio = useMemo(() => {
+  const agoraRelatorio = latestSimulation?.created_at ? new Date(latestSimulation.created_at) : new Date();
+  const dataAtualRelatorio = agoraRelatorio.toLocaleString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const usuario = getUsuarioSessao();
+  const codigoAutenticidade = latestSimulation?.result_checksum
+    ? `ONC-${latestSimulation.result_checksum.slice(0, 12).toUpperCase()}`
+    : hashRelatorio([paciente.id, dataAtualRelatorio, appliedTreatments.map((item) => item.id).join('|')].join('|'));
+
+  const dadosRelatorio: DadosRelatorio = (() => {
     const relatorio = relatorioPerfilTumoral[summary.perfilTumoral as keyof typeof relatorioPerfilTumoral] || relatorioPerfilTumoral.todos;
-    const razaoBeneficioRisco = summary.toxicidade > 0 ? Number((summary.beneficio / summary.toxicidade).toFixed(2)) : null;
-    const janelaTerapeutica = razaoBeneficioRisco == null
-      ? 'Aguardando simulação.'
-      : razaoBeneficioRisco > 1.2
-        ? `Razão ${razaoBeneficioRisco}: benefício claramente favorável.`
-        : razaoBeneficioRisco >= 0.8
-          ? `Razão ${razaoBeneficioRisco}: equilíbrio incerto, com monitoramento rigoroso necessário.`
-          : `Razão ${razaoBeneficioRisco}: risco supera benefício estimado; considerar alternativa.`;
-    const agora = new Date();
-    const dataAtual = agora.toLocaleString('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-    const usuario = getUsuarioSessao();
+    const janelaTerapeutica = summary.therapeuticWindow || 'Não disponível';
     const bsaCalculado = asNumber(digitalTwin?.parameters?.BSA?.value ?? paciente.bsa);
     const crclCalculado = asNumber(digitalTwin?.parameters?.CrCl?.value);
-    const codigoAutenticidade = hashRelatorio([
-      paciente.id,
-      dataAtual,
-      summary.beneficio,
-      summary.toxicidade,
-      appliedTreatments.map((item) => item.id).join('|'),
-    ].join('|'));
     return {
       titulo: `Ensaio In Silico - ${relatorio.nome}`,
-      dataGeracao: dataAtual,
+      dataGeracao: dataAtualRelatorio,
       paciente: {
         nome: paciente.nomeCompleto,
         id: `#${paciente.id}`,
@@ -856,20 +616,43 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
       contextoOncologico: {
         descricao: relatorio.contexto,
         objetivo: relatorio.foco,
-        resumoSimulacao: 'A simulação integra sinais clínicos, biomarcadores e o histórico recente para estimar uma resposta individualizada. O objetivo não é substituir o protocolo institucional, mas organizar hipóteses de benefício, toxicidade e necessidade de confirmação.',
-        respostaClinicaEstimada: summary.chanceResposta,
-        toxicidadeEstimada: summary.toxicidade,
+        resumoSimulacao: 'A simulação integra dados clínicos, biomarcadores e histórico recente para produzir trajetórias matemáticas com incerteza explícita. Parte dos cálculos usa fórmulas clínicas conhecidas, mas o Gêmeo Digital composto é um modelo computacional exploratório, não uma calculadora oficial validada. Não estima ORR individual nem substitui avaliação clínica ou radiológica.',
+        diferencaVolumeModelada: summary.beneficio,
+        escoreToxicidade: summary.toxicidade,
         riscoInteracao: summary.interacao,
+      },
+      resumoExecutivo: {
+        resumo: `Hipótese simulada para ${relatorio.nome}, usando ${lifecycle.evolucao.examesUsados} exame(s), ${lifecycle.evolucao.parametrosIndividualizados} parâmetro(s) individualizado(s) e ${lifecycle.evolucao.parametrosEstimados} parâmetro(s) estimado(s).`,
+        dadosUsados: [
+          `${lifecycle.evolucao.examesUsados} documento(s) clínico(s) considerados`,
+          `${lifecycle.evolucao.simulacoes} simulação(ões) persistida(s) no histórico`,
+          `Versão do modelo: ${lifecycle.evolucao.versaoModelo}`,
+          `Seed: ${latestSimulation?.simulation_seed ?? 'Não disponível'}`,
+        ],
+        incerteza: summary.confiancaModelo || lifecycle.confianca.nivel,
+        limitacoes: [
+          ...lifecycle.confianca.motivos,
+          ...(summary.uncertaintySources || []),
+        ].slice(0, 6),
+        hipoteseSimulada: appliedTreatments.map((item) => item.nome).join(', ') || 'Nenhum cenário terapêutico aplicado',
+        beneficioPotencial: summary.resultAvailable
+          ? `${summary.beneficio}% de diferença volumétrica modelada versus cenário de referência em 90 dias; não representa eficácia clínica, ORR, PFS ou OS`
+          : 'Não disponível antes da simulação auditada',
+        riscoToxicidade: summary.resultAvailable
+          ? `${summary.toxicidade}/100 no escore interno de toxicidade`
+          : 'Não disponível antes da simulação auditada',
       },
       itensAplicados: appliedTreatments.map(item => ({
         item: item.nome,
         categoria: item.categoria,
         risco: rotuloRisco[item.risco],
-        biomarcadores: item.biomarcadores.join(', '),
+        biomarcadores: item.biomarcadores.join(', ') || 'Não informado',
       })),
       racionalTratamentos: {
         tipoTerapia: appliedTreatments.some(item => item.descricao.includes('Anti-') || item.nome.includes('mabe') || item.nome.includes('lumabe') || item.nome.includes('zumabe')) ? 'Imunoterapia aplicada' : 'Tratamentos aplicados',
-        objetivo: 'Ampliar resposta imune antitumoral, com vigilância para toxicidade autoimune.',
+        objetivo: summary.pseudoProgressionApplicable
+          ? 'Explorar a dinâmica tumor-imune e a toxicidade do regime selecionado, sem inferir conduta automática.'
+          : 'Explorar a dinâmica tumoral e a toxicidade do regime selecionado, sem inferir conduta automática.',
         detalhes: appliedTreatments.map(item => ({
           nome: item.nome,
           indicacao: item.indicacao,
@@ -878,35 +661,33 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
         })),
       },
       interpretacaoMecanistica: {
-        analise: summary.chanceResposta >= 72
-          ? `Paciente com ${relatorio.nome.toLowerCase()} apresenta tendência de resposta favorável, desde que biomarcadores e sintomas permaneçam sob monitoramento.`
-          : summary.chanceResposta >= 50
-          ? `Tendência de melhora moderada para ${relatorio.nome.toLowerCase()}, com necessidade de revisar NLR, LDH e sinais de toxicidade antes do próximo ciclo.`
-          : 'Resposta clínica incerta. O modelo sugere cautela, atualização de exames e reavaliação antes de intensificar a conduta.',
-        curvaDias: 'A curva de 90 dias sugere uma tendência relativa de carga tumoral, não uma predição absoluta. Alterações em sintomas, novos exames ou variação laboratorial devem recalibrar o Onconexo antes de consolidar uma decisão.',
+        analise: summary.previsao,
+        curvaDias: summary.volumeMethodology || 'A curva representa um estado volumétrico matemático e não equivale à classificação RECIST 1.1.',
       },
       seguranca: {
         nivelInteracao: summary.interacao,
-        descricaoInteracao: summary.interacao === 'Alta'
-          ? 'Interação alta simulada. Recomenda-se revisar dose, sequenciamento e critério de suspensão.'
-          : summary.interacao === 'Moderada'
-          ? 'Interação moderada simulada. O protocolo pode ser plausível, mas exige monitoramento de laboratório e sintomas antes do próximo ciclo.'
-          : 'Interação baixa simulada. Não foram identificadas incompatibilidades críticas no modelo, mantendo necessidade de validação clínica.',
+        descricaoInteracao: summary.alerta,
         alertaMonitoramento: summary.alerta,
-        resumoToxicidade: `O risco de toxicidade foi estimado em ${summary.toxicidade}%, com interação ${summary.interacao.toLowerCase()}. Esse valor combina risco basal do paciente, número de tratamentos aplicados, terapias de maior risco e possível sobreposição imunológica.`,
+        resumoToxicidade: `${summary.toxicityScoreDefinition || 'Escore interno de toxicidade do modelo (0-100).' } Valor calculado: ${summary.toxicidade}/100; classificação interna de interação: ${summary.interacao.toLowerCase()}.`,
       },
       biomarcadores: {
-        itens: [...relatorio.monitoramento],
-        raciocinoEspecifico: `Para ${relatorio.nome}, o raciocínio combina imunoterapia, quimioterapia e terapias alvo conforme biomarcadores como PD-L1, EGFR, NLR, LDH e ctDNA.`,
-        alertaProgressao: 'Quando houver piora radiológica sem deterioração proporcional dos biomarcadores, a simulação recomenda cautela antes de classificar progressão como falha definitiva.',
-        leituraModelo: 'A leitura do modelo deve considerar sintomas respiratórios, hemograma, função hepática e sinais de pneumonite ou toxicidade sistêmica.',
+        itens: relatorio.monitoramento.filter((item) => summary.pseudoProgressionApplicable || !/irecist|pseudoprogress/i.test(item)),
+        raciocinoEspecifico: `Para ${relatorio.nome}, os biomarcadores e exames devem ser interpretados de acordo com o regime realmente selecionado, o subtipo tumoral e sua evolução temporal. Valores isolados não confirmam resposta ou progressão.`,
+        alertaProgressao: summary.pseudoProgressionApplicable
+          ? 'Em imunoterapia, eventual progressão não confirmada deve ser revisada pelo médico e pelo radiologista segundo RECIST 1.1/iRECIST; o PPI não confirma iUPD ou iCPD.'
+          : 'Sem imunoterapia ativa, o PPI não se aplica. Progressão e resposta exigem revisão radiológica e clínica.',
+        leituraModelo: summary.pseudoProgressionApplicable
+          ? 'Correlacionar a trajetória com sintomas, hemograma, função hepática, função endócrina e eventos adversos imuno-relacionados conforme o protocolo.'
+          : 'Correlacionar a trajetória com sintomas, exame físico, hemograma, função renal/hepática e toxicidades específicas do protocolo.',
       },
       recomendacao: {
         condutaImediata: summary.recomendacao,
-        notaDivergencia: 'Se houver divergência entre imagem e estabilidade clínica, o relatório recomenda considerar reavaliação seriada e confirmação de progressão antes de suspender uma terapia potencialmente eficaz, especialmente em contexto de imunoterapia.',
+        notaDivergencia: summary.pseudoProgressionApplicable
+          ? 'Se houver divergência clínico-radiológica durante imunoterapia, revisar as lesões-alvo, não-alvo e novas lesões. iRECIST prevê confirmação de iUPD em nova avaliação, usualmente em 4-8 semanas quando o paciente está clinicamente estável; o sistema não determina sozinho continuidade terapêutica.'
+          : 'A trajetória do modelo não classifica resposta ou progressão. Correlacionar com RECIST 1.1, novas lesões, sintomas, exame físico e julgamento da equipe assistencial.',
       },
       simulacaoClinica: {
-        modelo: 'EDO tumor-imune com pseudoprogressao (T, M, I; V=T+M) + Filtro de Kalman Estendido + Monte Carlo (1.000 trajetorias)',
+        modelo: 'EDO tumor-imune (T, M, I; V=T+M), módulo PPI condicional à imunoterapia, Filtro de Kalman Estendido e Monte Carlo (1.000 trajetórias)',
         confiancaModelo: summary.confiancaModelo,
         parametrosIndividualizados: summary.parametrosIndividualizados || [],
         parametrosEstimados: summary.parametrosEstimados || [],
@@ -915,7 +696,14 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
         orrLiteratura: summary.orrLiteratura,
         pfsMedianoMeses: summary.pfsMedianoMeses,
         osMedianoMeses: summary.osMedianoMeses,
+        literatureEvidenceNote: summary.literatureEvidenceNote,
         janelaTerapeutica,
+        comparacaoTerapeuticaStatus: summary.therapeuticComparisonStatus,
+        beneficioDefinicao: summary.therapeuticBenefitDefinition,
+        toxicidadeDefinicao: summary.toxicityScoreDefinition,
+        volumeMetodologia: summary.volumeMethodology,
+        contrafactualMetodo: summary.counterfactualMethod,
+        confiancaInterpretacao: summary.confidenceInterpretation,
         projecao90d: summary.tumor90dValores?.map((item) => ({
           label: item.label,
           volume: item.volume,
@@ -925,11 +713,13 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
         orgaosRisco: summary.orgaosRisco || [],
         monitoramento: summary.monitoramento || [],
         narrativaClinica: summary.narrativaIa || summary.previsao,
+        narrativaPapel: summary.narrativeRole,
         pseudoprogressao: {
+          aplicavel: summary.pseudoProgressionApplicable === true,
           indice: summary.pseudoProgressionIndex ?? null,
           classificacao: summary.pseudoProgressionClassification || 'Padrão indeterminado',
           confianca: summary.pseudoProgressionConfidence || 'não informada',
-          justificativa: summary.pseudoProgressionJustification || 'Avaliação de pseudoprogressao ainda não disponível para esta simulação.',
+          justificativa: summary.pseudoProgressionJustification || 'Avaliação de pseudoprogressão ainda não disponível para esta simulação.',
           volumeTumoralViavel: summary.viableTumorVolume90d ?? null,
           volumeInflamatorio: summary.inflammatoryVolume90d ?? null,
           volumeObservado: summary.observedVolume90d ?? null,
@@ -940,28 +730,82 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
             ctDna: summary.pseudoProgressionDeltas?.ctDnaPercent ?? null,
           },
         },
+        distribuicoes: {
+          tumorViavel: summary.predictionDistributions?.viableTumor,
+          massaInflamatoria: summary.predictionDistributions?.inflammatoryMass,
+          volumeObservado: summary.predictionDistributions?.observedVolume,
+          toxicidade: summary.predictionDistributions?.toxicity,
+          beneficioTerapeutico: summary.predictionDistributions?.therapeuticBenefit,
+          ppi: summary.predictionDistributions?.ppi,
+        },
+        auditoria: {
+          status: latestSimulation?.audit_status || 'Não disponível',
+          engineVersion: latestSimulation?.engine_version || 'Não disponível',
+          seed: String(latestSimulation?.simulation_seed ?? 'Não disponível'),
+          fingerprint: latestSimulation?.input_fingerprint || 'Não disponível',
+          checksum: latestSimulation?.result_checksum || 'Não disponível',
+        },
       },
-      limitesModelo: 'Este relatório é uma simulação computacional de apoio à decisão. Não substitui julgamento médico, revisão por equipe assistencial, protocolos institucionais, bula, diretrizes locais ou avaliação individual completa. Todas as interpretações devem ser validadas pelo oncologista responsável antes de qualquer decisão terapêutica.',
+      limitesModelo: 'Este relatório é uma simulação computacional exploratória, não validada para diagnosticar, predizer eficácia clínica individual ou prescrever tratamento. Fórmulas clínicas conhecidas podem ser usadas como entradas ou componentes, mas o modelo composto, o PPI, a decomposição tumor/inflamação e a comparação volumétrica não são calculadoras oficiais de decisão clínica. Volumes modelados não equivalem automaticamente a RECIST 1.1. O escore de toxicidade não é probabilidade nem graduação CTCAE. Sem dose, via, calendário e datas de ciclo individualizadas, análises PK/PD e de toxicidade permanecem limitadas. Todos os resultados exigem revisão do oncologista e, para imagem, do radiologista responsável.',
       paginaAtual: 1,
-      totalPaginas: 7,
+      totalPaginas: 8,
       baseConceitual: 'Motor: EDO + Filtro de Kalman Estendido + Monte Carlo. Linguagem de apoio à decisão, sem substituir avaliação clínica.',
       assinatura: {
         medicoNome: usuario?.name || 'Médico responsavel',
         crm: usuario?.crm || 'CRM não informado',
         especialidade: usuario?.specialty || 'Oncologia clínica',
         instituicao: usuario?.institution || '',
-        dataHoraExtenso: dataPorExtenso(agora),
+        dataHoraExtenso: dataPorExtenso(agoraRelatorio),
         codigoAutenticidade,
       },
     };
-  }, [paciente, summary, appliedTreatments, digitalTwin]);
+  })();
 
   const tituloModal = modalClinico === 'aviso' ? 'Aviso de Segurança Clínica' : 'Revisão Clínica';
   const [relatorioVisivel, setRelatorioVisivel] = useState(false);
   const temTratamentos = appliedTreatments.length > 0;
 
-  function handleExportarPDF() {
-    exportarRelatorioParaPDF(refPDF, paciente.nomeCompleto);
+  function registrarRelatorioLocal(status: 'rascunho' | 'finalizado') {
+    const simulationId = latestSimulation?.id != null ? String(latestSimulation.id) : `local-${codigoAutenticidade}`;
+    return upsertRelatorioLocal({
+      id: `sim-${simulationId}`,
+      titulo: dadosRelatorio.titulo,
+      pacienteId: paciente.id,
+      paciente: paciente.nomeCompleto,
+      periodo: dadosRelatorio.dataGeracao,
+      autor: usuario?.name || 'Profissional logado',
+      status,
+      atualizadoEm: new Date().toLocaleDateString('pt-BR'),
+      origem: 'simulacao',
+      simulationId,
+      checksum: latestSimulation?.result_checksum || codigoAutenticidade,
+    });
+  }
+
+  function handleAlternarRelatorio() {
+    if (!relatorioPermitido) return;
+    if (!relatorioVisivel) {
+      const relatorios = registrarRelatorioLocal('rascunho');
+      setMessage(`Relatório gerado e registrado como rascunho em Relatórios (${relatorios.length} registro(s) local(is)).`);
+    }
+    setRelatorioVisivel((atual) => !atual);
+  }
+
+  async function handleExportarPDF() {
+    if (!relatorioPermitido) {
+      const auditErrors = latestSimulation?.audit_result?.errors || [];
+      setErroSimulacao(auditErrors.length
+        ? `Relatório bloqueado pela auditoria: ${auditErrors.join(' ')}`
+        : 'Execute e valide a simulação atual antes de gerar o relatório.');
+      return;
+    }
+    const exportado = await exportarRelatorioParaPDF(refPDF, paciente.nomeCompleto);
+    if (!exportado) {
+      setErroSimulacao('Não foi possível montar o relatório para exportação. Abra o relatório detalhado e tente novamente.');
+      return;
+    }
+    const relatorios = registrarRelatorioLocal('finalizado');
+    setMessage(`Relatório exportado em PDF e salvo em Relatórios (${relatorios.length} registro(s) local(is)).`);
   }
 
   async function executarSimulacaoReal(tratamentos: SimulationTreatment[], mensagemSucesso: string) {
@@ -977,9 +821,11 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
       setLatestSimulation(row);
       const twin = await getPatientDigitalTwin(paciente.id);
       setDigitalTwin(twin);
+      const history = await listPatientSimulationHistory(paciente.id).catch(() => [row]);
+      setSimulationHistory(history.length ? history : [row]);
       setMessage(mensagemSucesso);
     } catch (error) {
-      const messageText = error instanceof Error ? error.message : 'Não foi possível recalcular o Onconexo.';
+      const messageText = error instanceof Error ? error.message : 'Não foi possível recalcular o Gêmeo Digital.';
       setErroSimulacao(messageText);
       setMessage(messageText);
     } finally {
@@ -988,6 +834,12 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
   }
 
   function applyTreatment(treatment: SimulationTreatment) {
+    if (treatment.simulatable === false || treatment.eligible === false) {
+      const reason = treatment.simulationBlockReason || 'Este protocolo exige revisão clínica antes de alimentar a simulação.';
+      setErroSimulacao(reason);
+      setMessage(reason);
+      return;
+    }
     if (appliedTreatments.some((item) => item.id === treatment.id)) {
       setMessage(`${treatment.nome} já está aplicado nesta simulação.`);
       return;
@@ -1038,6 +890,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
     <MainLayout withSidebar>
       <div className="pagina-ensaio">
         <IndicadorConfiancaSimulacao gate={gateSimulacao} />
+        <DigitalTwinLifecycle lifecycle={lifecycle} />
         {erroSimulacao ? (
           <div className="ensaio-alerta-backend" role="alert">{erroSimulacao}</div>
         ) : null}
@@ -1050,15 +903,17 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
               appliedIds={appliedIds}
               onApply={applyTreatment}
               perfilLabel={getCancerLabel(perfilTumoral)}
+              onCreateCustom={() => setModalProtocoloPersonalizado(true)}
             />
             <SimulationActions
               temTratamentos={temTratamentos}
               recalculando={recalculating}
               relatorioVisivel={relatorioVisivel}
               simulacaoPendente={simulacaoPendente}
+              relatorioPermitido={relatorioPermitido}
               ultimaSimulacaoSalvaEm={ultimaSimulacaoSalvaEm}
               onRecalculate={handleRecalculate}
-              onAlternarRelatorio={() => setRelatorioVisivel((atual) => !atual)}
+              onAlternarRelatorio={handleAlternarRelatorio}
               onExportarPdf={handleExportarPDF}
             />
           </div>
@@ -1080,7 +935,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
             onRemove={removeTreatment}
             onClear={() => {
               setAppliedTreatments([]);
-              setMessage('Simulacao limpa. Arraste novos tratamentos para recomecar.');
+              setMessage('Simulação limpa. Arraste novos cenários terapêuticos para recomeçar.');
             }}
           />
 
@@ -1093,10 +948,36 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
             onExportarPDF={handleExportarPDF}
             modalClinico={modalClinico}
             setModalClinico={setModalClinico}
-            processing={recalculating}
-            simulationPending={simulacaoPendente}
+              processing={recalculating}
+              simulationPending={simulacaoPendente}
+              hasSimulationResult={temResultadoAuditado}
+              preSimulation={{
+                dataQuality: digitalTwin?.confidence.DataQuality?.score ?? digitalTwin?.confidence.score ?? null,
+                modelCompleteness: digitalTwin?.confidence.ModelCompleteness?.score ?? null,
+                biomarkers: Object.entries(digitalTwin?.clinicalProfile.markers || {})
+                  .filter(([, marker]) => marker.available)
+                  .map(([key]) => key),
+                estimatedParameters: digitalTwin?.confidence.estimatedParameters || [],
+                limitations: digitalTwin?.biomarkerEngine && Array.isArray(digitalTwin.biomarkerEngine.missing)
+                  ? digitalTwin.biomarkerEngine.missing.map(String)
+                  : [],
+              }}
           />
         </section>
+
+        <CustomTreatmentModal
+          open={modalProtocoloPersonalizado}
+          patientId={paciente.id}
+          profile={perfilTumoral}
+          treatments={tratamentosDisponiveis}
+          onClose={() => setModalProtocoloPersonalizado(false)}
+          onCreated={(created) => {
+            setTratamentosDisponiveis((current) => [created, ...current.filter((item) => item.id !== created.id)]);
+            setMessage(created.simulatable
+              ? `${created.nome} cadastrado como protocolo personalizado com aproximação matemática explícita.`
+              : `${created.nome} cadastrado para revisão clínica; ainda não foi liberado para simulação.`);
+          }}
+        />
 
         {/* Modal de informações clínicas — aparece ao clicar nos botões da barra */}
         {modalClinico && (
@@ -1130,7 +1011,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
           </div>
         )}
       </div>
-      <RelatorioPDFTemplate ref={refPDF} dados={dadosRelatorio} />
+      {relatorioPermitido ? <RelatorioPDFTemplate ref={refPDF} dados={dadosRelatorio} /> : null}
     </MainLayout>
   );
 }

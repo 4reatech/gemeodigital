@@ -192,9 +192,15 @@ function descricaoDeItem(item) {
 
 function biomarcadorAlterado(item) {
   if (!item || typeof item !== "object") return false;
-  const status = String(item.status || "").toUpperCase();
   const criticidade = criticidadeDeItem(item);
-  return status === "ABAIXO" || status === "ACIMA" || criticidade === "critico" || criticidade === "atencao";
+  if (criticidade === "critico" || criticidade === "atencao") return true;
+  const revisadoPorHumano = Boolean(item.origem_valor || item.source_origin || item.tipo_valor || item.trecho_original);
+  if (criticidade === "estavel" && revisadoPorHumano) return false;
+  if (typeof item.critico === "boolean" || typeof item.critical === "boolean") {
+    return item.critico === true || item.critical === true;
+  }
+  const status = String(item.status || "").toUpperCase();
+  return status === "ABAIXO" || status === "ACIMA";
 }
 
 function calcularRiscoDocumento(input) {
