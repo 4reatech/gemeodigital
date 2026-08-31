@@ -19,8 +19,6 @@ export function Pacientes() {
 
   useEffect(() => {
     let cancelado = false;
-    setCarregando(true);
-    setErro('');
 
     listPatients()
       .then((dados) => Promise.all(dados.map(enriquecerPacienteComSaude)))

@@ -1,18 +1,8 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { menuClinicoEstaAtivo } from '../../utils/menuClinicoAtivo';
 import { getUsuarioSessao, limparSessao } from '../../utils/session';
+import { itensMenuClinico } from './sidebarItems';
 import './Sidebar.css';
-
-export const itensMenuClinico = [
-  { to: '/dashboard', label: 'Dashboard' },
-  { to: '/pacientes', label: 'Pacientes' },
-  { to: '/alertas', label: 'Alertas' },
-  { to: '/consultas', label: 'Consultas' },
-  { to: '/relatorios', label: 'Relatórios' },
-  { to: '/exames', label: 'Exames' },
-  { to: '/profissionais', label: 'Profissionais' },
-  { to: '/configuracoes', label: 'Configurações' },
-];
 
 type PropsBarraLateral = {
   onNavigate?: () => void;

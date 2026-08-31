@@ -11,6 +11,7 @@ const LIMITE_TRATAMENTOS_VISIVEIS = 3;
 type PropsCaixaSimulacao = {
   treatments: SimulationTreatment[];
   appliedIds: string[];
+  blockedReasons?: Record<string, string>;
   onApply: (treatment: SimulationTreatment) => void;
   perfilLabel: string;
   disabled?: boolean;
@@ -55,7 +56,7 @@ function contemTermo(texto: string, termos: string[]) {
 }
 
 /* Caixa de simulação — biblioteca lateral com busca e abas de categoria */
-export function SimulationToolbox({ treatments, appliedIds, onApply, perfilLabel, disabled = false, onCreateCustom }: PropsCaixaSimulacao) {
+export function SimulationToolbox({ treatments, appliedIds, blockedReasons = {}, onApply, perfilLabel, disabled = false, onCreateCustom }: PropsCaixaSimulacao) {
   const [busca, setBusca] = useState('');
   const [abaAtiva, setAbaAtiva] = useState<CategoriaAba>('Todos');
   const [modalTodosAberto, setModalTodosAberto] = useState(false);
@@ -130,6 +131,7 @@ export function SimulationToolbox({ treatments, appliedIds, onApply, perfilLabel
         key={item.id}
         treatment={item}
         applied={appliedIds.includes(item.id)}
+        conflictReason={blockedReasons[item.id]}
         onApply={onApply}
         compacto={compacto}
         disabled={disabled}

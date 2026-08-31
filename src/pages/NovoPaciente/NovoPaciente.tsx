@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
@@ -60,14 +60,15 @@ export function NovoPaciente() {
   const bsaCalculada = useMemo(() => calcularBsaDubois(pesoKg, alturaCm), [pesoKg, alturaCm]);
   const exigeHistoricoLinha = LINHAS_COM_HISTORICO_OBRIGATORIO.includes(linhaTratamento);
 
-  useEffect(() => {
-    if (!perfil) return;
+  function alterarTipoCancer(valor: string) {
+    const proximoPerfil = valor ? perfilPorTipoCancer(valor) : null;
+    setTipoCancer(valor);
     setSubtipo('');
     setBiomarcadoresSelecionados([]);
-    if (perfil.estagiosSugeridos.length === 1) setEstagio(perfil.estagiosSugeridos[0]);
-    if (perfil.intencoesSugeridas.length === 1) setIntencao(perfil.intencoesSugeridas[0]);
-    if (perfil.modalidadesSugeridas.length === 1) setModalidade(perfil.modalidadesSugeridas[0]);
-  }, [perfil?.id]);
+    setEstagio(proximoPerfil?.estagiosSugeridos.length === 1 ? proximoPerfil.estagiosSugeridos[0] : '');
+    setIntencao(proximoPerfil?.intencoesSugeridas.length === 1 ? proximoPerfil.intencoesSugeridas[0] : '');
+    setModalidade(proximoPerfil?.modalidadesSugeridas.length === 1 ? proximoPerfil.modalidadesSugeridas[0] : '');
+  }
 
   function alternarBiomarcador(nome: string) {
     setBiomarcadoresSelecionados((atuais) =>
@@ -181,7 +182,7 @@ export function NovoPaciente() {
                 <option value="masculino">Masculino</option>
               </Select>
 
-              <Select label="Tipo de câncer" value={tipoCancer} onChange={(event) => setTipoCancer(event.target.value)} required>
+              <Select label="Tipo de câncer" value={tipoCancer} onChange={(event) => alterarTipoCancer(event.target.value)} required>
                 <option value="" disabled>Selecione</option>
                 {CATALOGO_TIPOS_CANCER.filter((p) => p.id !== 'default').map((perfilItem) => (
                   <option key={perfilItem.id} value={perfilItem.label}>{perfilItem.label}</option>

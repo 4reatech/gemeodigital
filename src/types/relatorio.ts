@@ -1,4 +1,5 @@
 import type { SimulationDistribution } from './simulacao';
+import type { InterpretacaoPacienteSimulacao } from '../utils/simulationClinicalReport';
 
 export interface Relatorio {
   id: string;
@@ -105,6 +106,7 @@ export interface DadosRelatorio {
     beneficioPotencial: string;
     riscoToxicidade: string;
   };
+  interpretacaoPaciente?: InterpretacaoPacienteSimulacao;
   limitesModelo: string;
   paginaAtual: number;
   totalPaginas: number;

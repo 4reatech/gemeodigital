@@ -7,15 +7,17 @@ import './TreatmentCard.css';
 type PropsCartaoTratamento = {
   treatment: SimulationTreatment;
   applied: boolean;
+  conflictReason?: string;
   onApply: (treatment: SimulationTreatment) => void;
   compacto?: boolean;
   disabled?: boolean;
 };
 
 /* Cartão de tratamento — arrastável para aplicar no Onconexo */
-export function TreatmentCard({ treatment, applied, onApply, compacto = false, disabled = false }: PropsCartaoTratamento) {
+export function TreatmentCard({ treatment, applied, conflictReason = '', onApply, compacto = false, disabled = false }: PropsCartaoTratamento) {
   const bloqueadoPeloCatalogo = treatment.simulatable === false || treatment.eligible === false;
-  const efetivamenteDesabilitado = disabled || bloqueadoPeloCatalogo;
+  const bloqueadoPorConflito = Boolean(conflictReason);
+  const efetivamenteDesabilitado = disabled || bloqueadoPeloCatalogo || bloqueadoPorConflito;
 
   /* Registra o ID do tratamento nos dados de arrasto */
   function handleDragStart(event: DragEvent<HTMLElement>) {
@@ -34,7 +36,7 @@ export function TreatmentCard({ treatment, applied, onApply, compacto = false, d
 
   return (
     <article
-      className={`cartao-tratamento ${applied ? 'esta-aplicado' : ''} ${compacto ? 'cartao-tratamento--compacto' : ''} ${efetivamenteDesabilitado ? 'esta-desabilitado' : ''}`}
+      className={`cartao-tratamento ${applied ? 'esta-aplicado' : ''} ${compacto ? 'cartao-tratamento--compacto' : ''} ${efetivamenteDesabilitado ? 'esta-desabilitado' : ''} ${bloqueadoPorConflito ? 'tem-conflito' : ''}`}
       draggable={!applied && !efetivamenteDesabilitado}
       onDragStart={handleDragStart}
       onClick={handleApply}
@@ -49,6 +51,8 @@ export function TreatmentCard({ treatment, applied, onApply, compacto = false, d
       aria-disabled={applied || efetivamenteDesabilitado}
       title={disabled
         ? 'Resolva os pré-requisitos clínicos antes de simular'
+        : bloqueadoPorConflito
+          ? conflictReason
         : bloqueadoPeloCatalogo
           ? treatment.simulationBlockReason || 'Tratamento indisponível para simulação neste perfil'
           : applied
@@ -64,6 +68,7 @@ export function TreatmentCard({ treatment, applied, onApply, compacto = false, d
             <strong>{treatment.nome}</strong>
             <div className="cartao-tratamento__origem">
               {treatment.sourceKind === 'custom' ? <small>Personalizado</small> : <small>Catálogo curado</small>}
+              {bloqueadoPorConflito ? <small className="cartao-tratamento__origem--conflito">Incompatível com a seleção</small> : null}
               {bloqueadoPeloCatalogo ? <small className="cartao-tratamento__origem--bloqueado">Requer revisão</small> : null}
             </div>
           </div>
@@ -89,7 +94,7 @@ export function TreatmentCard({ treatment, applied, onApply, compacto = false, d
           </>
         ) : (
           <span className="cartao-tratamento__resumo">
-            {bloqueadoPeloCatalogo ? treatment.simulationBlockReason || treatment.personalizacao : treatment.descricao}
+            {bloqueadoPorConflito ? conflictReason : bloqueadoPeloCatalogo ? treatment.simulationBlockReason || treatment.personalizacao : treatment.descricao}
           </span>
         )}
       </div>

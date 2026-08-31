@@ -42,6 +42,7 @@ export function TemaVisualProvider({ children }: { children: ReactNode }) {
   return <TemaVisualContext.Provider value={valor}>{children}</TemaVisualContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hook público do mesmo contexto
 export function useTemaVisual() {
   const ctx = useContext(TemaVisualContext);
   if (!ctx) throw new Error('useTemaVisual deve ser usado dentro de TemaVisualProvider');

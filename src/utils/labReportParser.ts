@@ -28,7 +28,7 @@ const INTERVALO_REGEX = new RegExp(`(?:^|[\\s(:;])(${NUMERO_TOKEN})\\s*(?:a|ate|
 
 export function normalizarTextoLaudo(texto: string) {
   return texto
-    .replace(/\u0000/g, '\n')
+    .split('\u0000').join('\n')
     .replace(/\r\n/g, '\n')
     .replace(/\f/g, '\n')
     .replace(/[|¦]{2,}/g, ' ')
@@ -249,10 +249,10 @@ function tentarTotalLeucocitosOcr(leuco: string) {
   return null;
 }
 
-function extrairLeucocitosTotal(leuco: string, _linfocitosAbs: number | null, _linfocitosPct: number | null) {
+function extrairLeucocitosTotal(leuco: string) {
   const linha = linhaComContexto(leuco, /Leucócitos|Leucocitos|WBC/i);
   const medida = extrairMedidasLinha(linha).find((m) => m.unidade !== '%' || m.valor > 100);
-  let total = medida ? ajustarEscalaHemograma(medida.valor, medida.unidade, 'leucocitos') : tentarTotalLeucocitosOcr(leuco);
+  const total = medida ? ajustarEscalaHemograma(medida.valor, medida.unidade, 'leucocitos') : tentarTotalLeucocitosOcr(leuco);
 
   if (total === null) return null;
 
@@ -346,11 +346,7 @@ function extrairHemogramaEstruturado(texto: string): ValorLaboratorial[] {
   const hb = extrairHemoglobina(eritro);
   if (hb) resultados.push(hb);
 
-  const linfos = extrairLinfocitos(leuco, null);
-  const linfAbs = linfos.find((l) => l.nome.includes('abs.'))?.valorNumerico ?? null;
-  const linfPct = linfos.find((l) => l.unidade === '%')?.valorNumerico ?? null;
-
-  const leuc = extrairLeucocitosTotal(leuco, linfAbs, linfPct);
+  const leuc = extrairLeucocitosTotal(leuco);
   if (leuc) resultados.push(leuc);
 
   const neutros = extrairNeutrofilos(leuco, leuc?.valorNumerico ?? null);
@@ -380,8 +376,13 @@ export function extrairValorProximoAlias(
     item.nome.toLowerCase().includes(alvo.replace(/[().]/g, '').slice(0, 5)),
   );
   if (encontrado) {
-    const { nome: _n, ...rest } = encontrado;
-    return rest;
+    return {
+      valor: encontrado.valor,
+      valorNumerico: encontrado.valorNumerico,
+      unidade: encontrado.unidade,
+      referencia: encontrado.referencia,
+      status: encontrado.status,
+    };
   }
 
   const normalizado = normalizarTextoLaudo(texto);
@@ -424,11 +425,11 @@ export function extrairMetadadosLaudo(texto: string): MetadadosLaudo {
   const limpo = normalizarTextoLaudo(texto);
   return {
     paciente: limpo.match(/Paciente\s*:\s*([A-ZÀ-ÿ][A-Za-zÀ-ÿ\s.'-]{2,60})/i)?.[1]?.trim(),
-    laboratorio: limpo.match(/(?:Unidade|Laboratório)\s*:\s*([A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 .\-]{2,40})/i)?.[1]?.trim()
+    laboratorio: limpo.match(/(?:Unidade|Laboratório)\s*:\s*([A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 .-]{2,40})/i)?.[1]?.trim()
       || (limpo.match(/ramunimed|unimed/i)?.[0] ?? undefined),
-    medico: limpo.match(/(?:Dra?\)|Médico)\s*[:\)]\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s.'-]{2,50})/i)?.[1]?.trim(),
+    medico: limpo.match(/(?:Dra?\)|Médico)\s*[:)]\s*([A-Za-zÀ-ÿ][A-Za-zÀ-ÿ\s.'-]{2,50})/i)?.[1]?.trim(),
     crm: limpo.match(/CRM[^\d]*(\d{4,6})/i)?.[1],
-    convenio: limpo.match(/Convênio:\s*([A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 .\-]{2,50})/i)?.[1]?.trim(),
+    convenio: limpo.match(/Convênio:\s*([A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 .-]{2,50})/i)?.[1]?.trim(),
     dataColeta: limpo.match(/Solicitação:\s*(\d{2}\/\d{2}\/\d{4})/i)?.[1],
     dataResultado: limpo.match(/Data do Laudo:\s*(\d{2}\/\d{2}\/\d{4})/i)?.[1],
     tipoExame: limpo.match(/HEMOGRAMA COMPLETO/i) ? 'Hemograma completo' : undefined,

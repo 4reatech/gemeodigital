@@ -656,6 +656,13 @@
   padding-left: 18px;
 }
 
+.relatorio-simulacao__explicacao-percentual {
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #eff6ff;
+  padding: 10px 12px;
+}
+
 /* Grade de métricas resumidas */
 .relatorio-simulacao__grade {
   display: grid;
@@ -709,6 +716,51 @@
   color: var(--color-muted);
   font-size: 0.66rem;
   font-weight: 850;
+}
+
+.relatorio-simulacao__grade small {
+  display: block;
+  margin-top: 6px;
+  color: var(--color-muted);
+  font-size: 0.62rem;
+}
+
+.relatorio-simulacao__assinatura {
+  margin-top: 18px;
+  border-top: 1px solid var(--color-border-divider);
+  padding-top: 14px;
+}
+
+.relatorio-simulacao__assinatura h3 {
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.relatorio-simulacao__linha-assinatura {
+  height: 68px;
+  border-bottom: 1px solid var(--color-text);
+}
+
+.relatorio-simulacao__assinatura > span {
+  display: block;
+  margin-top: 6px;
+  color: var(--color-muted);
+  font-size: 0.68rem;
+  text-align: center;
+}
+
+.relatorio-simulacao__campos-assinatura {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.relatorio-simulacao__campos-assinatura div {
+  border-bottom: 1px solid var(--color-text);
+  padding-bottom: 5px;
+  color: var(--color-muted);
+  font-size: 0.68rem;
 }
 
 /* Aviso de limitação do modelo */

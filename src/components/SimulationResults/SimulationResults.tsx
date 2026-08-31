@@ -1,6 +1,7 @@
 ﻿import { useEffect, useMemo, useState } from 'react';
 import type { Paciente } from '../../types/paciente';
 import type { SimulationDistribution, SimulationSummary, SimulationTreatment, TreatmentRisk } from '../../types/simulacao';
+import { buildPatientSpecificSimulationInterpretation } from '../../utils/simulationClinicalReport';
 import { RiskBadge } from '../RiskBadge/RiskBadge';
 import { Modal } from '../Modal/Modal';
 import './SimulationResults.css';
@@ -149,6 +150,10 @@ export function SimulationResults({
   const [progress, setProgress] = useState(0);
   const relatorio = relatorioPerfilTumoral[summary.perfilTumoral as keyof typeof relatorioPerfilTumoral] || relatorioPerfilTumoral.todos;
   const racional = useMemo(() => gerarRacionalTratamentos(appliedTreatments), [appliedTreatments]);
+  const leituraPaciente = useMemo(
+    () => buildPatientSpecificSimulationInterpretation({ paciente, tratamentos: appliedTreatments, summary }),
+    [appliedTreatments, paciente, summary],
+  );
   const notasEvidencia = obterNotasEvidencia(summary.perfilTumoral);
   const janelaTexto = summary.therapeuticWindow || 'Não disponível';
 
@@ -273,7 +278,7 @@ export function SimulationResults({
           <p>
             Sem tratamento: {summary.comparativo90d.semTratamento90d ?? '--'} cm3 ({summary.comparativo90d.variacaoSemTratamento != null ? `${summary.comparativo90d.variacaoSemTratamento > 0 ? '+' : ''}${summary.comparativo90d.variacaoSemTratamento}%` : '--'}).
             {' '}Com tratamento: {summary.comparativo90d.comTratamento90d ?? '--'} cm3 ({summary.comparativo90d.variacaoComTratamento != null ? `${summary.comparativo90d.variacaoComTratamento > 0 ? '+' : ''}${summary.comparativo90d.variacaoComTratamento}%` : '--'}).
-            {' '}Diferença absoluta modelada entre os cenários: {summary.comparativo90d.ganhoCm3 ?? '--'} cm3 em 90 dias.
+            {' '}Diferença de volume modelada (sem tratamento menos com tratamento): {summary.comparativo90d.ganhoCm3 ?? '--'} cm3 em 90 dias.
           </p>
         ) : null}
       </section>
@@ -420,17 +425,17 @@ export function SimulationResults({
             </div>
 
             <div className="relatorio-simulacao__bloco">
-              <h3>2. Contexto oncológico considerado</h3>
-              <p>{relatorio.contexto}</p>
-              <p>{relatorio.foco}</p>
-              <p>
-                A simulação integra sinais clínicos, biomarcadores e histórico recente para produzir trajetórias matemáticas com incerteza explícita.
-                Não estima ORR individual e não substitui revisão clínica ou radiológica.
-              </p>
+              <h3>2. Leitura clínica específica deste paciente</h3>
+              <p><strong>{leituraPaciente.sinteseClinica}</strong></p>
+              <p>{leituraPaciente.leituraComparativa}</p>
+              <p className="relatorio-simulacao__explicacao-percentual"><strong>Como interpretar o percentual:</strong> {leituraPaciente.explicacaoPercentual}</p>
+              {leituraPaciente.alertasInterpretacao.length ? (
+                <ul>{leituraPaciente.alertasInterpretacao.map((item) => <li key={item}>{item}</li>)}</ul>
+              ) : null}
             </div>
 
             <div className="relatorio-simulacao__grade">
-              <div><strong>{summary.beneficio}%</strong><span>Diferença volumétrica modelada vs. cenário de referência</span></div>
+              <div><strong>{summary.comparativo90d?.ganhoCm3 ?? '--'} cm³</strong><span>Diferença de volume (sem − com) em 90 dias</span><small>Contraste normalizado: {summary.beneficio}%</small></div>
               <div><strong>{summary.toxicidade}/100</strong><span>Escore interno de toxicidade</span></div>
               <div><strong>{summary.interacao}</strong><span>Classificação interna de interação</span></div>
             </div>
@@ -481,7 +486,8 @@ export function SimulationResults({
 
             <div className="relatorio-simulacao__bloco">
               <h3>5. Interpretação mecanística</h3>
-              <p>{summary.previsao}</p>
+              <p>{leituraPaciente.leituraComparativa}</p>
+              <p>{leituraPaciente.explicacaoPercentual}</p>
               <p>{summary.volumeMethodology || 'A curva de 90 dias é uma trajetória matemática, não uma classificação RECIST 1.1.'}</p>
             </div>
 
@@ -514,7 +520,9 @@ export function SimulationResults({
 
             <div className="relatorio-simulacao__bloco">
               <h3>8. Pontos para revisão clínica</h3>
-              <p>{summary.recomendacao}</p>
+              <ul>
+                {leituraPaciente.pontosParaRevisao.map((item) => <li key={item}>{item}</li>)}
+              </ul>
               <p>
                 A trajetória volumétrica não substitui RECIST 1.1. Em imunoterapia, iRECIST prevê confirmação de progressão não confirmada
                 em nova avaliação, usualmente em 4-8 semanas quando há estabilidade clínica; o sistema não confirma iCPD nem define continuidade terapêutica.
@@ -527,6 +535,16 @@ export function SimulationResults({
                 Este relatório é uma simulação computacional exploratória. Não foi validado para predizer eficácia clínica individual, diagnosticar resposta/progressão
                 ou prescrever tratamento. O escore de toxicidade não é probabilidade nem graduação CTCAE. A equipe assistencial deve revisar os dados de entrada e a imagem.
               </p>
+            </div>
+
+            <div className="relatorio-simulacao__assinatura">
+              <h3>10. Validação e assinatura presencial</h3>
+              <div className="relatorio-simulacao__linha-assinatura" />
+              <span>Assinatura e carimbo do médico responsável</span>
+              <div className="relatorio-simulacao__campos-assinatura">
+                <div>Local</div>
+                <div>Data</div>
+              </div>
             </div>
 
             <footer>

@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { listaPacientes } from '../data/paciente';
 import type { Paciente } from '../data/paciente';
@@ -7,15 +7,10 @@ import '../css/dadospaciente.css';
 const DadosPaciente: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [paciente, setPaciente] = useState<Paciente | null>(null);
+  const paciente: Paciente | null = listaPacientes.find((item) => item.id === id) || null;
   
   const [abaAtiva, setAbaAtiva] = useState<'dados' | 'historico' | 'sintomas' | 'upload'>('dados');
   const [isModalExamesOpen, setIsModalExamesOpen] = useState(false);
-
-  useEffect(() => {
-    const encontrado = listaPacientes.find(p => p.id === id);
-    setPaciente(encontrado || null);
-  }, [id]);
 
   if (!paciente) return <div className="loading">Carregando prontuário...</div>;
 
