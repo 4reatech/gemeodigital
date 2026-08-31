@@ -405,15 +405,18 @@ export function Exames() {
   }, []);
 
   useEffect(() => {
-    if (!pacienteSelecionadoId) {
-      setDocumentosPaciente([]);
-      return;
-    }
+    if (!pacienteSelecionadoId) return;
 
     listPatientDocuments(pacienteSelecionadoId)
       .then(setDocumentosPaciente)
       .catch(() => setDocumentosPaciente([]));
   }, [pacienteSelecionadoId]);
+
+  function selecionarPaciente(pacienteId: string) {
+    setPacienteSelecionadoId(pacienteId);
+    setDocumentosPaciente([]);
+    setDocumentoSalvoId('');
+  }
 
   useEffect(() => {
     return () => {
@@ -692,7 +695,7 @@ export function Exames() {
                   <h2>Upload inteligente</h2>
                   <p>{ROTULO_FORMATOS_EXAME} com processamento em fila e status clínico.</p>
                 </div>
-                <Select label="Paciente de destino" value={pacienteSelecionadoId} onChange={(event) => setPacienteSelecionadoId(event.target.value)} required>
+                <Select label="Paciente de destino" value={pacienteSelecionadoId} onChange={(event) => selecionarPaciente(event.target.value)} required>
                   <option value="" disabled>Selecione o paciente</option>
                   {pacientes.map((paciente) => <option key={paciente.id} value={paciente.id}>{paciente.nome} - {paciente.diagnostico}</option>)}
                 </Select>

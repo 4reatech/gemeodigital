@@ -27,6 +27,7 @@ import {
   type SimulationTrajectoryApi,
 } from '../../utils/api';
 import { avaliarGateSimulacao, type AvaliacaoGateSimulacao } from '../../utils/simulationGate';
+import { buildPatientSpecificSimulationInterpretation } from '../../utils/simulationClinicalReport';
 import type { CancerProfile, SimulationSummary, SimulationTreatment } from '../../types/simulacao';
 import type { Paciente } from '../../types/paciente';
 import type { DadosRelatorio } from '../../types/relatorio';
@@ -115,6 +116,7 @@ function treatmentSearchText(treatments: SimulationTreatment[]) {
 
 function treatmentConflictReason(current: SimulationTreatment[], next: SimulationTreatment) {
   const groupOf = (item: SimulationTreatment) => {
+    if (item.conflictGroup) return item.conflictGroup;
     const text = treatmentSearchText([item]);
     if (/sotorasibe|adagrasibe|kras g12c/.test(text)) return 'kras_g12c';
     if (/pembro|nivolumabe|atezolizumabe|durvalumabe|anti-pd-1|anti-pd-l1/.test(text) && !/ipilimumabe|ctla/.test(text)) return 'pd1_pdl1';
@@ -513,7 +515,19 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
     };
   }, [paciente.id, setAppliedTreatments]);
 
-  const appliedIds = appliedTreatments.map((item) => item.id);
+  const appliedIds = useMemo(
+    () => appliedTreatments.map((item) => item.id),
+    [appliedTreatments],
+  );
+  const treatmentConflictReasons = useMemo(
+    () => Object.fromEntries(
+      tratamentosDisponiveis
+        .filter((item) => !appliedIds.includes(item.id))
+        .map((item) => [item.id, treatmentConflictReason(appliedTreatments, item)] as const)
+        .filter(([, reason]) => Boolean(reason)),
+    ),
+    [appliedIds, appliedTreatments, tratamentosDisponiveis],
+  );
   const codigosSimulados = useMemo(() => {
     const used = asRecord(latestSimulation?.parameters_used);
     const projection = asRecord(used.treatmentProjection);
@@ -539,6 +553,10 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
   const lifecycle = useMemo(
     () => buildDigitalTwinLifecycle({ documentos, digitalTwin, simulations: simulationHistory }),
     [documentos, digitalTwin, simulationHistory],
+  );
+  const interpretacaoPaciente = useMemo(
+    () => buildPatientSpecificSimulationInterpretation({ paciente, tratamentos: appliedTreatments, summary }),
+    [appliedTreatments, paciente, summary],
   );
   const ultimaSimulacaoSalvaEm = latestSimulation?.created_at
     ? new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(latestSimulation.created_at))
@@ -622,7 +640,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
         riscoInteracao: summary.interacao,
       },
       resumoExecutivo: {
-        resumo: `Hipótese simulada para ${relatorio.nome}, usando ${lifecycle.evolucao.examesUsados} exame(s), ${lifecycle.evolucao.parametrosIndividualizados} parâmetro(s) individualizado(s) e ${lifecycle.evolucao.parametrosEstimados} parâmetro(s) estimado(s).`,
+        resumo: interpretacaoPaciente.sinteseClinica,
         dadosUsados: [
           `${lifecycle.evolucao.examesUsados} documento(s) clínico(s) considerados`,
           `${lifecycle.evolucao.simulacoes} simulação(ões) persistida(s) no histórico`,
@@ -636,7 +654,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
         ].slice(0, 6),
         hipoteseSimulada: appliedTreatments.map((item) => item.nome).join(', ') || 'Nenhum cenário terapêutico aplicado',
         beneficioPotencial: summary.resultAvailable
-          ? `${summary.beneficio}% de diferença volumétrica modelada versus cenário de referência em 90 dias; não representa eficácia clínica, ORR, PFS ou OS`
+          ? `${summary.comparativo90d?.ganhoCm3 ?? 'Não disponível'} cm³ de diferença entre os cenários (sem − com) em 90 dias; contraste normalizado de ${summary.beneficio}% (${interpretacaoPaciente.statusComparacao})`
           : 'Não disponível antes da simulação auditada',
         riscoToxicidade: summary.resultAvailable
           ? `${summary.toxicidade}/100 no escore interno de toxicidade`
@@ -661,7 +679,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
         })),
       },
       interpretacaoMecanistica: {
-        analise: summary.previsao,
+        analise: interpretacaoPaciente.leituraComparativa,
         curvaDias: summary.volumeMethodology || 'A curva representa um estado volumétrico matemático e não equivale à classificação RECIST 1.1.',
       },
       seguranca: {
@@ -681,11 +699,12 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
           : 'Correlacionar a trajetória com sintomas, exame físico, hemograma, função renal/hepática e toxicidades específicas do protocolo.',
       },
       recomendacao: {
-        condutaImediata: summary.recomendacao,
+        condutaImediata: interpretacaoPaciente.pontosParaRevisao[0] || summary.recomendacao,
         notaDivergencia: summary.pseudoProgressionApplicable
           ? 'Se houver divergência clínico-radiológica durante imunoterapia, revisar as lesões-alvo, não-alvo e novas lesões. iRECIST prevê confirmação de iUPD em nova avaliação, usualmente em 4-8 semanas quando o paciente está clinicamente estável; o sistema não determina sozinho continuidade terapêutica.'
           : 'A trajetória do modelo não classifica resposta ou progressão. Correlacionar com RECIST 1.1, novas lesões, sintomas, exame físico e julgamento da equipe assistencial.',
       },
+      interpretacaoPaciente,
       simulacaoClinica: {
         modelo: 'EDO tumor-imune (T, M, I; V=T+M), módulo PPI condicional à imunoterapia, Filtro de Kalman Estendido e Monte Carlo (1.000 trajetórias)',
         confiancaModelo: summary.confiancaModelo,
@@ -901,6 +920,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
             <SimulationToolbox
               treatments={tratamentosDisponiveis}
               appliedIds={appliedIds}
+              blockedReasons={treatmentConflictReasons}
               onApply={applyTreatment}
               perfilLabel={getCancerLabel(perfilTumoral)}
               onCreateCustom={() => setModalProtocoloPersonalizado(true)}

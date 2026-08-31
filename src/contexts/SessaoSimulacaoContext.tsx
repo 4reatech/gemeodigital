@@ -99,6 +99,7 @@ export function SessaoSimulacaoProvider({ children }: { children: ReactNode }) {
   return <SessaoSimulacaoContext.Provider value={valor}>{children}</SessaoSimulacaoContext.Provider>;
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- hook público do mesmo contexto
 export function useSessaoSimulacao() {
   const ctx = useContext(SessaoSimulacaoContext);
   if (!ctx) {

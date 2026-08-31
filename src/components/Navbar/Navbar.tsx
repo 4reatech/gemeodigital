@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Sidebar, itensMenuClinico } from '../Sidebar/Sidebar';
+import { Sidebar } from '../Sidebar/Sidebar';
+import { itensMenuClinico } from '../Sidebar/sidebarItems';
 import './Navbar.css';
 
 type ItemNavPrincipal = {
@@ -33,17 +34,14 @@ export function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const pathname = location.pathname;
-  const [menuAberto, setMenuAberto] = useState(false);
-
-  useEffect(() => {
-    setMenuAberto(false);
-  }, [pathname]);
+  const [menuAbertoEm, setMenuAbertoEm] = useState<string | null>(null);
+  const menuAberto = menuAbertoEm === pathname;
 
   useEffect(() => {
     if (!menuAberto) return undefined;
 
     function fecharComEsc(event: KeyboardEvent) {
-      if (event.key === 'Escape') setMenuAberto(false);
+      if (event.key === 'Escape') setMenuAbertoEm(null);
     }
 
     window.addEventListener('keydown', fecharComEsc);
@@ -56,7 +54,7 @@ export function Navbar() {
         <button
           className="barra-navegacao__marca"
           type="button"
-          onClick={() => navigate('/dashboard')}
+          onClick={() => { setMenuAbertoEm(null); navigate('/dashboard'); }}
           aria-label="Ir para o painel principal"
         >
           <svg className="barra-navegacao__marca-icone" viewBox="0 0 64 64" aria-hidden="true">
@@ -92,7 +90,7 @@ export function Navbar() {
           <button
             className="barra-navegacao__menu"
             type="button"
-            onClick={() => setMenuAberto((estadoAtual) => !estadoAtual)}
+            onClick={() => setMenuAbertoEm((rotaAtual) => rotaAtual === pathname ? null : pathname)}
             aria-label="Abrir menu de navegação"
             aria-expanded={menuAberto}
             aria-controls="menu-mobile-global"
@@ -105,7 +103,7 @@ export function Navbar() {
           <button
             className="barra-navegacao__avatar"
             type="button"
-            onClick={() => navigate('/configuracoes')}
+            onClick={() => { setMenuAbertoEm(null); navigate('/configuracoes'); }}
             aria-label="Abrir configurações do usuário"
           >
             Dr. C
@@ -116,7 +114,7 @@ export function Navbar() {
       <div
         className={`barra-navegacao__overlay ${menuAberto ? 'esta-visivel' : ''}`}
         aria-hidden={!menuAberto}
-        onClick={() => setMenuAberto(false)}
+        onClick={() => setMenuAbertoEm(null)}
       />
 
       <aside
@@ -126,7 +124,7 @@ export function Navbar() {
       >
         <div className="barra-navegacao__mobile-cabecalho">
           <strong>Navegação</strong>
-          <button type="button" onClick={() => setMenuAberto(false)} aria-label="Fechar menu">
+          <button type="button" onClick={() => setMenuAbertoEm(null)} aria-label="Fechar menu">
             Fechar
           </button>
         </div>
@@ -139,16 +137,17 @@ export function Navbar() {
                 `barra-navegacao__mobile-link ${linkPrincipalEstaAtivo(link, pathname) ? 'esta-ativo' : ''}`.trim()
               }
               aria-current={linkPrincipalEstaAtivo(link, pathname) ? 'page' : undefined}
+              onClick={() => setMenuAbertoEm(null)}
             >
               {link.label}
             </NavLink>
           ))}
         </nav>
         <div className="barra-navegacao__separador" />
-        <Sidebar className="barra-navegacao__sidebar-mobile" onNavigate={() => setMenuAberto(false)} />
+        <Sidebar className="barra-navegacao__sidebar-mobile" onNavigate={() => setMenuAbertoEm(null)} />
         <nav className="barra-navegacao__mobile-links barra-navegacao__mobile-links--resumo" aria-label="Atalhos do menu clínico">
           {itensMenuClinico.slice(0, 4).map((item) => (
-            <NavLink key={item.to} to={item.to} className="barra-navegacao__mobile-chip">
+            <NavLink key={item.to} to={item.to} className="barra-navegacao__mobile-chip" onClick={() => setMenuAbertoEm(null)}>
               {item.label}
             </NavLink>
           ))}

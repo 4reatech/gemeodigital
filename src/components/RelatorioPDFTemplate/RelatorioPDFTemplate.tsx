@@ -232,6 +232,22 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
           </div>
         </div>
 
+        {dados.interpretacaoPaciente ? (
+          <div data-pdf-section="interpretacao-paciente" style={{ ...estiloSecao, backgroundColor: '#f7fbff', borderLeft: '4px solid #0a3d62', paddingLeft: '44px' }}>
+            <h2 style={estiloTituloSecao}>Leitura Clínica Específica deste Paciente</h2>
+            <p style={{ ...estiloParagrafo, fontSize: '13px', fontWeight: 'bold' }}>{dados.interpretacaoPaciente.sinteseClinica}</p>
+            <p style={estiloParagrafo}>{dados.interpretacaoPaciente.leituraComparativa}</p>
+            <div style={{ marginTop: '12px', padding: '12px', border: '1px solid #bfdbfe', borderRadius: '6px', backgroundColor: '#eff6ff' }}>
+              <p style={{ ...estiloParagrafo, marginBottom: 0 }}><strong>Como interpretar o percentual:</strong> {dados.interpretacaoPaciente.explicacaoPercentual}</p>
+            </div>
+            {dados.interpretacaoPaciente.alertasInterpretacao.length ? (
+              <ul style={{ margin: '12px 0 0', paddingLeft: '18px' }}>
+                {dados.interpretacaoPaciente.alertasInterpretacao.map((item) => <li key={item} style={estiloItemLista}>{item}</li>)}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
+
         {/* SEÇÃO 2 — Contexto Oncológico Considerado */}
         <div data-pdf-section="contexto" style={estiloSecao}>
           <h2 style={estiloTituloSecao}>Contexto Oncológico Considerado</h2>
@@ -247,10 +263,11 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
               borderRadius: '8px', 
               textAlign: 'center' 
             }}>
-              <p style={{ fontSize: '11px', color: '#555', margin: '0 0 8px 0' }}>Diferença volumétrica modelada em 90 dias</p>
+              <p style={{ fontSize: '11px', color: '#555', margin: '0 0 8px 0' }}>Diferença de volume (sem − com) em 90 dias</p>
               <p style={{ fontSize: '28px', fontWeight: 'bold', color: '#0a3d62', margin: '0' }}>
-                {formatarNumero(dados.contextoOncologico.diferencaVolumeModelada)}%
+                {formatarNumero(dados.simulacaoClinica?.comparativo90d?.ganhoCm3)} cm³
               </p>
+              <p style={{ fontSize: '10px', color: '#555', margin: '6px 0 0' }}>Contraste normalizado: {formatarNumero(dados.contextoOncologico.diferencaVolumeModelada)}%</p>
             </div>
             <div style={{ 
               padding: '20px', 
@@ -394,8 +411,9 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
                 <h2 style={estiloTituloSecao}>Análise do Tratamento Simulado</h2>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px', marginBottom: '14px' }}>
                 <div style={{ padding: '14px', backgroundColor: '#f0f4f8', border: '1px solid #d0d7e2', borderRadius: '6px' }}>
-                  <p style={estiloLabel}>Diferença volumétrica modelada vs. referência</p>
-                  <p style={{ ...estiloValor, color: '#1f8f4d', fontSize: '22px' }}>{formatarNumero(dados.simulacaoClinica.beneficio)}%</p>
+                  <p style={estiloLabel}>Diferença de volume (sem − com)</p>
+                  <p style={{ ...estiloValor, color: '#0a3d62', fontSize: '22px' }}>{formatarNumero(dados.simulacaoClinica.comparativo90d?.ganhoCm3)} cm³</p>
+                  <p style={{ ...estiloLabel, marginBottom: 0 }}>Contraste normalizado: {formatarNumero(dados.simulacaoClinica.beneficio)}%</p>
                 </div>
                 <div style={{ padding: '14px', backgroundColor: '#f0f4f8', border: '1px solid #d0d7e2', borderRadius: '6px' }}>
                   <p style={estiloLabel}>Escore interno de toxicidade</p>
@@ -518,7 +536,7 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
                   {dados.simulacaoClinica.comparativo90d.variacaoSemTratamento != null ? ` (${dados.simulacaoClinica.comparativo90d.variacaoSemTratamento > 0 ? '+' : ''}${formatarNumero(dados.simulacaoClinica.comparativo90d.variacaoSemTratamento)}%)` : ''};
                   {' '}com tratamento {formatarNumero(dados.simulacaoClinica.comparativo90d.comTratamento90d)} cm³
                   {dados.simulacaoClinica.comparativo90d.variacaoComTratamento != null ? ` (${dados.simulacaoClinica.comparativo90d.variacaoComTratamento > 0 ? '+' : ''}${formatarNumero(dados.simulacaoClinica.comparativo90d.variacaoComTratamento)}%)` : ''}.
-                  {' '}Diferença absoluta modelada entre cenários: {formatarNumero(dados.simulacaoClinica.comparativo90d.ganhoCm3)} cm³.
+                  {' '}Diferença de volume modelada (sem tratamento menos com tratamento): {formatarNumero(dados.simulacaoClinica.comparativo90d.ganhoCm3)} cm³.
                 </p>
               )}
             </div>
@@ -538,13 +556,15 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
               </p>
             </div>
 
-            <div data-pdf-section="narrativa-ia" style={estiloSecao}>
-              <h2 style={estiloTituloSecao}>Comentário Complementar Gerado por IA</h2>
-              <p style={estiloParagrafo}>{dados.simulacaoClinica.narrativaClinica || 'Narrativa clínica ainda não disponível.'}</p>
-              <p style={{ ...estiloParagrafo, fontSize: '11px', color: '#666', fontStyle: 'italic' }}>
-                {dados.simulacaoClinica.narrativaPapel || 'Texto gerado por IA não auditado como conclusão clínica.'} Pode conter erros de linguagem ou interpretação e deve ser conferido contra os valores persistidos acima.
-              </p>
-            </div>
+            {dados.interpretacaoPaciente ? (
+              <div data-pdf-section="revisao-individual" style={estiloSecao}>
+                <h2 style={estiloTituloSecao}>Checklist para Discussão Clínica</h2>
+                <p style={estiloParagrafo}>Os itens abaixo foram montados a partir dos dados e resultados deste paciente:</p>
+                <ul style={{ margin: '8px 0 0', paddingLeft: '18px' }}>
+                  {dados.interpretacaoPaciente.pontosParaRevisao.map((item) => <li key={item} style={estiloItemLista}>{item}</li>)}
+                </ul>
+              </div>
+            ) : null}
           </>
         )}
 
@@ -558,7 +578,11 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
           padding: '24px' 
         }}>
           <h2 style={estiloTituloSecao}>Pontos para Revisão Clínica</h2>
-          <p style={{ ...estiloParagrafo, fontWeight: 'bold' }}>{dados.recomendacao.condutaImediata || 'Não disponível'}</p>
+          {dados.interpretacaoPaciente?.pontosParaRevisao.length ? (
+            <ul style={{ margin: '0', paddingLeft: '18px' }}>
+              {dados.interpretacaoPaciente.pontosParaRevisao.map((item) => <li key={item} style={estiloItemLista}>{item}</li>)}
+            </ul>
+          ) : <p style={{ ...estiloParagrafo, fontWeight: 'bold' }}>{dados.recomendacao.condutaImediata || 'Não disponível'}</p>}
           <p style={estiloParagrafo}>{dados.recomendacao.notaDivergencia || 'Não disponível'}</p>
         </div>
 
@@ -597,7 +621,8 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
 
         <div data-pdf-section="assinatura" style={estiloSecao}>
           <h2 style={estiloTituloSecao}>Assinatura do Médico Responsável</h2>
-          <div style={{ height: '58px', borderBottom: '1px solid #1a1a2e', margin: '18px 0 10px' }} />
+          <div style={{ height: '72px', borderBottom: '1px solid #1a1a2e', margin: '18px 0 10px' }} />
+          <p style={{ ...estiloParagrafo, fontSize: '10px', textAlign: 'center', marginBottom: '18px' }}>Assinatura presencial e carimbo</p>
           <p style={{ ...estiloParagrafo, fontWeight: 'bold', marginBottom: '2px' }}>
             {assinatura?.medicoNome || 'Médico responsável'}
           </p>
@@ -608,6 +633,10 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
           <p style={estiloParagrafo}>
             Gerado em {assinatura?.dataHoraExtenso || dados.dataGeracao}.
           </p>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '28px', margin: '28px 0 18px' }}>
+            <div style={{ borderBottom: '1px solid #1a1a2e', paddingBottom: '5px', fontSize: '10px', color: '#666' }}>Local</div>
+            <div style={{ borderBottom: '1px solid #1a1a2e', paddingBottom: '5px', fontSize: '10px', color: '#666' }}>Data</div>
+          </div>
           <p style={{ ...estiloParagrafo, fontSize: '10px', color: '#666' }}>
             Este relatório foi gerado pela plataforma OncoNexo como ferramenta computacional de suporte à decisão clínica oncológica. Os resultados apresentados são baseados em modelos matemáticos e não substituem a avaliação clínica presencial, o julgamento médico individualizado, nem as diretrizes de prática clínica vigentes. O médico signatário é o responsável pelas decisões terapêuticas tomadas com base neste documento.
           </p>

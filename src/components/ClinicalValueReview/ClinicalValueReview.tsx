@@ -194,7 +194,7 @@ function PdfPaginaMarcada({ url, item, originalText }: { url: string; item?: Ite
 
     renderizar();
     return () => { cancelado = true; };
-  }, [url, item?.id, item?.pagina, item?.trechoOriginal, originalText]);
+  }, [url, item, originalText]);
 
   return (
     <div className="revisao-clinica__pdf-marcado">
