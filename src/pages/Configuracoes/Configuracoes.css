@@ -51,3 +51,31 @@
   gap: 0;
   margin-top: 8px;
 }
+
+.configuracoes__desktop-status {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.configuracoes__desktop-status > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 14px 12px;
+  border-right: 1px solid var(--color-border);
+}
+
+.configuracoes__desktop-status > div:last-child { border-right: 0; }
+.configuracoes__desktop-status span { color: var(--color-text-muted); font-size: 0.76rem; }
+.configuracoes__desktop-status strong { overflow-wrap: anywhere; font-size: 0.86rem; }
+.configuracoes__desktop-nota { margin: 14px 0 0; }
+.configuracoes__desktop-acoes { flex-wrap: wrap; }
+
+@media (max-width: 760px) {
+  .configuracoes__desktop-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .configuracoes__desktop-status > div:nth-child(2) { border-right: 0; }
+  .configuracoes__desktop-status > div:nth-child(-n + 2) { border-bottom: 1px solid var(--color-border); }
+}

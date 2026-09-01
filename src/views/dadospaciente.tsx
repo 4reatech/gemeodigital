@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { listaPacientes } from '../data/paciente';
 import type { Paciente } from '../data/paciente';
@@ -11,6 +11,12 @@ const DadosPaciente: React.FC = () => {
   
   const [abaAtiva, setAbaAtiva] = useState<'dados' | 'historico' | 'sintomas' | 'upload'>('dados');
   const [isModalExamesOpen, setIsModalExamesOpen] = useState(false);
+
+  useEffect(() => {
+    const tituloAnterior = document.title;
+    if (paciente) document.title = `${paciente.nome} | OncoNexo`;
+    return () => { document.title = tituloAnterior; };
+  }, [paciente]);
 
   if (!paciente) return <div className="loading">Carregando prontuário...</div>;
 

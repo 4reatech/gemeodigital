@@ -376,13 +376,9 @@ export function extrairValorProximoAlias(
     item.nome.toLowerCase().includes(alvo.replace(/[().]/g, '').slice(0, 5)),
   );
   if (encontrado) {
-    return {
-      valor: encontrado.valor,
-      valorNumerico: encontrado.valorNumerico,
-      unidade: encontrado.unidade,
-      referencia: encontrado.referencia,
-      status: encontrado.status,
-    };
+    const { nome, ...rest } = encontrado;
+    void nome;
+    return rest;
   }
 
   const normalizado = normalizarTextoLaudo(texto);

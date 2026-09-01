@@ -107,6 +107,25 @@ Migrations recentes relevantes:
 
 ## Como rodar
 
+### Aplicativo Windows offline
+
+O projeto inclui um shell Electron e um instalador NSIS. A versao instalada inicia PostgreSQL portatil, migrations, backend e frontend sem terminal. A IA local e opcional e pode ser configurada de forma guiada; sua ausencia nao bloqueia os dados nem o motor matematico.
+
+```bash
+npm run desktop:dist
+```
+
+O instalador e gerado em `release/OncoNexo-Setup-1.0.0.exe`.
+
+Consulte:
+
+- `docs/INSTALACAO_WINDOWS.md`
+- `docs/ARQUITETURA_DESKTOP_OFFLINE.md`
+- `docs/VALIDACAO_MEDICA_RESPONSAVEL.md`
+- `docs/RELATORIO_VALIDACAO_TECNICA.md`
+
+### Ambiente de desenvolvimento
+
 Instale dependencias do frontend:
 
 ```bash

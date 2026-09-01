@@ -379,7 +379,10 @@ function statusParaTexto(arquivo: ArquivoProcessado) {
 export function Exames() {
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [exames, setExames] = useState<ExameApi[]>([]);
-  const [documentosPaciente, setDocumentosPaciente] = useState<DocumentoPacienteApi[]>([]);
+  const [documentosPacienteState, setDocumentosPacienteState] = useState<{
+    patientId: string;
+    documents: DocumentoPacienteApi[];
+  }>({ patientId: '', documents: [] });
   const [pacienteSelecionadoId, setPacienteSelecionadoId] = useState('');
   const [erro, setErro] = useState('');
   const [mensagem, setMensagem] = useState('');
@@ -408,15 +411,14 @@ export function Exames() {
     if (!pacienteSelecionadoId) return;
 
     listPatientDocuments(pacienteSelecionadoId)
-      .then(setDocumentosPaciente)
-      .catch(() => setDocumentosPaciente([]));
+      .then((documents) => setDocumentosPacienteState({ patientId: pacienteSelecionadoId, documents }))
+      .catch(() => setDocumentosPacienteState({ patientId: pacienteSelecionadoId, documents: [] }));
   }, [pacienteSelecionadoId]);
 
-  function selecionarPaciente(pacienteId: string) {
-    setPacienteSelecionadoId(pacienteId);
-    setDocumentosPaciente([]);
-    setDocumentoSalvoId('');
-  }
+  const documentosPaciente = useMemo(
+    () => (documentosPacienteState.patientId === pacienteSelecionadoId ? documentosPacienteState.documents : []),
+    [documentosPacienteState, pacienteSelecionadoId],
+  );
 
   useEffect(() => {
     return () => {
@@ -538,7 +540,13 @@ export function Exames() {
       ocrVersion: processamentoRevisado.ocrVersion,
     });
 
-    setDocumentosPaciente((atuais) => [{ ...documento, content_base64: base64 }, ...atuais]);
+    setDocumentosPacienteState((atual) => ({
+      patientId: pacienteSelecionadoId,
+      documents: [
+        { ...documento, content_base64: base64 },
+        ...(atual.patientId === pacienteSelecionadoId ? atual.documents : []),
+      ],
+    }));
     setDocumentoSalvoId(documento.id);
     setArquivos((atuais) => atuais.map((item) => item.id === arquivo.id ? {
       ...item,
@@ -695,7 +703,7 @@ export function Exames() {
                   <h2>Upload inteligente</h2>
                   <p>{ROTULO_FORMATOS_EXAME} com processamento em fila e status clínico.</p>
                 </div>
-                <Select label="Paciente de destino" value={pacienteSelecionadoId} onChange={(event) => selecionarPaciente(event.target.value)} required>
+                <Select label="Paciente de destino" value={pacienteSelecionadoId} onChange={(event) => setPacienteSelecionadoId(event.target.value)} required>
                   <option value="" disabled>Selecione o paciente</option>
                   {pacientes.map((paciente) => <option key={paciente.id} value={paciente.id}>{paciente.nome} - {paciente.diagnostico}</option>)}
                 </Select>

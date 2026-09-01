@@ -1,6 +1,6 @@
 import { describe, expect, test } from "@jest/globals";
 import { runMonteCarlo } from "../../src/engine/montecarlo.js";
-import { buildPseudoprogressionAssessment } from "../../src/modules/simulation/digitalTwin.js";
+import { buildPseudoprogressionAssessment, chooseVolume } from "../../src/modules/simulation/digitalTwin.js";
 import { buildPersistedResultSummary } from "../../src/modules/simulation/resultSummary.js";
 import { seedFromFingerprint, simulationFingerprint } from "../../src/modules/simulation/reproducibility.js";
 import { auditSimulation } from "../../src/modules/simulation/simulationAudit.js";
@@ -73,6 +73,12 @@ function twin(timestamp = "2026-01-01T00:00:00.000Z") {
 }
 
 describe("RFC-003 simulation consistency", () => {
+  test("uses the most recent clinically dated tumor volume", () => {
+    const baseline = { value: 17.2, date: "2026-01-01", source: "baseline", estimated: false };
+    const current = { value: 12.8, date: "2026-02-01", source: "current", estimated: false };
+    expect(chooseVolume([current, baseline])).toEqual({ ...current, note: "" });
+  });
+
   test("fingerprint ignores volatile timestamps and derives the same seed", () => {
     const input = { patientId: "patient-1", n: 100, horizonDays: 90, stepHours: 12, parameterSigmas: { r: 0.001 } };
     const first = simulationFingerprint({ ...input, twin: twin("2026-01-01T00:00:00.000Z") });

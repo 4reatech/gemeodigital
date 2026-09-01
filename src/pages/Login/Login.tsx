@@ -12,6 +12,7 @@ export function Login() {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [carregando, setCarregando] = useState(false);
+  const ssoHabilitado = import.meta.env.VITE_ENABLE_SSO === 'true';
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -73,7 +74,7 @@ export function Login() {
             <Link className="pagina__rotulo-superior" to="/recuperar-senha">Esqueci a senha</Link>
           </div>
           <Button type="submit" disabled={carregando}>{carregando ? 'Entrando...' : 'Acessar plataforma'}</Button>
-          <Button type="button" variant="fantasma" disabled={carregando} onClick={handleSso}>Conta hospitalar (SSO)</Button>
+          {ssoHabilitado ? <Button type="button" variant="fantasma" disabled={carregando} onClick={handleSso}>Conta hospitalar (SSO)</Button> : null}
         </form>
       </section>
     </AuthLayout>

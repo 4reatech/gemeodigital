@@ -71,7 +71,7 @@ function buildProvenance(item, engineVersion) {
     page: item.page ?? source.page ?? null,
     line: item.line ?? source.line ?? null,
     extracted_by: item.extracted_by || "OncoNexo extraction pipeline",
-    reviewed_status: item.reviewed_status || item.review_status || "not_reviewed",
+    reviewed_status: item.reviewed_status || item.review_status || source.reviewed_status || "not_reviewed",
     timestamp: item.date || null,
     engine_version: engineVersion
   };

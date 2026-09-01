@@ -271,8 +271,19 @@ function trajectoryPointAt(points, days) {
 function buildEvidence(documents, exams) {
   const rows = [];
   for (const document of documents) {
-    const date = document.processed_at || document.uploaded_at || document.created_at;
-    const source = { type: "document", id: document.id, file_name: document.file_name, document_type: document.document_type };
+    const structuredData = asObject(document.structured_data);
+    const clinicalReview = asObject(structuredData.clinical_review || structuredData.revisao_clinica);
+    const traceability = asObject(document.value_traceability);
+    const reviewed = document.review_status === "confirmed" || clinicalReview.confirmed === true || traceability.confirmed === true;
+    if (!reviewed) continue;
+    const date = documentClinicalDate(document, structuredData);
+    const source = {
+      type: "document",
+      id: document.id,
+      file_name: document.file_name,
+      document_type: document.document_type,
+      reviewed_status: "confirmed"
+    };
     for (const biomarker of asArray(document.extracted_biomarkers)) {
       addEvidence(rows, {
         name: biomarker.nome || biomarker.name || biomarker.biomarker || biomarker.marcador || biomarker.label,
@@ -280,13 +291,16 @@ function buildEvidence(documents, exams) {
         unit: biomarker.unidade || biomarker.unit || biomarker.units,
         status: biomarker.status || biomarker.interpretacao || biomarker.result_status,
         date: biomarker.data || biomarker.date || date,
-        source
+        source,
+        page: biomarker.source_page || biomarker.page,
+        source_excerpt: biomarker.source_excerpt || biomarker.trecho_original,
+        reviewed_status: "confirmed"
       });
     }
     flattenStructured(document.structured_data)
       .filter(isStructuredEvidenceCandidate)
-      .forEach((item) => addEvidence(rows, { ...item, date, source }));
-    extractTextEvidence(document.extracted_text || document.clinical_summary || "", date, source).forEach((item) => rows.push(item));
+      .forEach((item) => addEvidence(rows, { ...item, date, source, reviewed_status: "confirmed" }));
+    extractTextEvidence(document.extracted_text || document.clinical_summary || "", date, source, "confirmed").forEach((item) => rows.push(item));
   }
 
   for (const exam of exams) {
@@ -313,8 +327,25 @@ function addEvidence(rows, input) {
     unit: input.unit || "",
     status: input.status || statusFromText(`${name} ${valueText}`),
     date: input.date || null,
-    source: input.source
+    source: input.source,
+    page: input.page ?? null,
+    line: input.line ?? null,
+    source_excerpt: input.source_excerpt || null,
+    reviewed_status: input.reviewed_status || input.source?.reviewed_status || "not_reviewed"
   });
+}
+
+function documentClinicalDate(document, structuredData = asObject(document.structured_data)) {
+  return structuredData.data_coleta
+    || structuredData.dataColeta
+    || structuredData.data_exame
+    || structuredData.dataExame
+    || structuredData.data_resultado
+    || structuredData.dataResultado
+    || structuredData.exam_date
+    || document.processed_at
+    || document.uploaded_at
+    || document.created_at;
 }
 
 const STRUCTURED_EVIDENCE_KEYS = new Set([
@@ -397,7 +428,7 @@ function flattenStructured(value, prefix = "") {
   return output;
 }
 
-function extractTextEvidence(text, date, source) {
+function extractTextEvidence(text, date, source, reviewedStatus = "not_reviewed") {
   const output = [];
   const raw = String(text || "");
   if (!raw.trim()) return output;
@@ -417,7 +448,7 @@ function extractTextEvidence(text, date, source) {
 
   for (const pattern of patterns) {
     for (const match of raw.matchAll(pattern.regex)) {
-      addEvidence(output, { name: pattern.name, value: match[1], unit: pattern.unit, date, source });
+      addEvidence(output, { name: pattern.name, value: match[1], unit: pattern.unit, date, source, reviewed_status: reviewedStatus });
     }
   }
 
@@ -437,7 +468,8 @@ function extractTextEvidence(text, date, source) {
         unit,
         status: "identified",
         date,
-        source
+        source,
+        reviewed_status: reviewedStatus
       });
     }
   }
@@ -1251,9 +1283,12 @@ function tumorVolumes(evidence) {
   return [...explicit, ...dimensions];
 }
 
-function chooseVolume(volumes) {
+export function chooseVolume(volumes) {
   const valid = volumes.filter((item) => item.value).sort((a, b) => dateMs(a.date) - dateMs(b.date));
-  if (valid.length) return { ...valid[0], note: valid[0].estimated ? "d3 estimado por média de d1 e d2." : "" };
+  if (valid.length) {
+    const latest = valid[valid.length - 1];
+    return { ...latest, note: latest.estimated ? "d3 estimado por média de d1 e d2." : "" };
+  }
   return { value: 100, source: "fallback_sem_imagem_quantificavel", estimated: true, note: "Volume inicial estimado porque não foi identificado RECIST mensurável." };
 }
 

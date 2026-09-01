@@ -14,3 +14,7 @@ vite-dev*.log
 /launcher/
 /logs/
 /tmp/
+/vendor-runtime/
+/release/
+/.release-final/
+/.desktop-runtime/

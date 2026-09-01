@@ -1,4 +1,4 @@
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 
 const ROLES = [{ name: "doctor" }, { name: "admin" }, { name: "nurse" }];
 
@@ -44,11 +44,13 @@ export async function seed(knex) {
     });
   }
 
-  const doctor = await ensureDemoDoctor(knex);
-  const patient = await ensureDemoPatient(knex, doctor.id);
+  if (process.env.SEED_DEMO_DATA === "true") {
+    const doctor = await ensureDemoDoctor(knex);
+    const patient = await ensureDemoPatient(knex, doctor.id);
 
-  await ensureDemoPatientState(knex, patient.id);
-  await ensureDemoExams(knex, patient.id);
+    await ensureDemoPatientState(knex, patient.id);
+    await ensureDemoExams(knex, patient.id);
+  }
 }
 
 async function ensureDemoDoctor(knex) {

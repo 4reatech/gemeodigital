@@ -1,15 +1,12 @@
 import type { Relatorio } from '../types/relatorio';
+import { saveClinicalReport, type ClinicalReportInput } from './api';
 import { readUserStorage, writeUserStorage } from './userStorage';
 
 const RELATORIOS_STORAGE_KEY = 'gemeo-relatorios';
 export const RELATORIOS_STORAGE_EVENT = 'onconexo:relatorios-atualizados';
 
 export type RelatorioLocal = Relatorio & {
-  pacienteId?: string;
-  paciente?: string;
-  origem?: 'manual' | 'simulacao';
-  simulationId?: string;
-  checksum?: string;
+  auditSnapshot?: Record<string, unknown>;
 };
 
 function readStorageKey(key: string) {
@@ -60,4 +57,22 @@ export function upsertRelatorioLocal(relatorio: RelatorioLocal) {
   writeRelatoriosLocais(atualizados);
   notifyRelatoriosAtualizados(atualizados.length);
   return atualizados;
+}
+
+export async function persistirRelatorio(relatorio: RelatorioLocal) {
+  const input: ClinicalReportInput = {
+    patient_id: relatorio.pacienteId || null,
+    simulation_id: relatorio.simulationId || null,
+    title: relatorio.titulo,
+    period: relatorio.periodo,
+    status: relatorio.status,
+    origin: relatorio.origem || 'manual',
+    model_version: relatorio.modelVersion || null,
+    result_checksum: relatorio.checksum || null,
+    audit_snapshot: relatorio.auditSnapshot || {},
+    generated_at: relatorio.generatedAt,
+  };
+  const persisted = await saveClinicalReport(input);
+  upsertRelatorioLocal(persisted);
+  return persisted;
 }

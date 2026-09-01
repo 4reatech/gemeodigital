@@ -1,4 +1,4 @@
-import bcrypt from "bcrypt";
+import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import db from "../../config/db.js";
@@ -33,6 +33,9 @@ export async function registerUser(input) {
 }
 
 export async function loginWithHospitalSso() {
+  if (!env.ENABLE_DEMO_SSO) {
+    throw new ApiError(503, "SSO_NOT_CONFIGURED", "A conta hospitalar exige integração institucional configurada.");
+  }
   let user = await db("users").where({ email: "medico@gemeodigital.local", is_active: true }).first();
   if (!user) {
     [user] = await db("users")

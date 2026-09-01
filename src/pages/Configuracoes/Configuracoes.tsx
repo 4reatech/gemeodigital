@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '../../components/Button/Button';
 import { CampoInterruptor } from '../../components/CampoInterruptor/CampoInterruptor';
 import { Card } from '../../components/Card/Card';
@@ -79,8 +79,43 @@ export function Configuracoes() {
   const [perfil, setPerfil] = useState<PerfilPersistido>(() => lerPerfilSalvo());
   const [rascunho, setRascunho] = useState<PerfilPersistido>(() => lerPerfilSalvo());
   const [mensagem, setMensagem] = useState<string | null>(null);
+  const [desktopStatus, setDesktopStatus] = useState<OncoNexoDesktopStatus | null>(null);
+  const [operacaoDesktop, setOperacaoDesktop] = useState('');
 
   const temaOpcoes = useMemo(() => (['claro', 'escuro', 'alto-contraste'] as const).map((k) => ({ id: k, label: rotulosTema[k] })), []);
+
+  useEffect(() => {
+    const desktop = window.onconexoDesktop;
+    if (!desktop) return undefined;
+    desktop.getStatus().then(setDesktopStatus).catch(() => {});
+    return desktop.onStatus(setDesktopStatus);
+  }, []);
+
+  async function executarOperacaoDesktop(tipo: 'backup' | 'restore' | 'ai' | 'folder') {
+    const desktop = window.onconexoDesktop;
+    if (!desktop) return;
+    setOperacaoDesktop(tipo);
+    setMensagem(null);
+    try {
+      if (tipo === 'backup') {
+        const result = await desktop.createBackup();
+        if (!result.canceled) setMensagem('Backup criptografado criado com sucesso.');
+      } else if (tipo === 'restore') {
+        const result = await desktop.restoreBackup();
+        if (!result.canceled) setMensagem('Backup restaurado e banco local verificado.');
+      } else if (tipo === 'ai') {
+        const result = await desktop.setupAi();
+        if (!result.canceled) setMensagem('IA local instalada e modelo verificado.');
+      } else {
+        await desktop.openDataFolder();
+      }
+      setDesktopStatus(await desktop.getStatus());
+    } catch (error) {
+      setMensagem(error instanceof Error ? error.message : 'Não foi possível concluir a operação local.');
+    } finally {
+      setOperacaoDesktop('');
+    }
+  }
 
   function salvarPerfil() {
     localStorage.setItem(chavePerfilUsuario(), JSON.stringify(rascunho));
@@ -126,6 +161,26 @@ export function Configuracoes() {
         </header>
 
         {mensagem ? <div className="feedback-sucesso" role="status">{mensagem}</div> : null}
+
+        {desktopStatus ? (
+          <Card title="Aplicativo local e proteção de dados">
+            <div className="configuracoes__desktop-status">
+              <div><span>Banco local</span><strong>{desktopStatus.database === 'ready' ? 'Disponível' : 'Verificar'}</strong></div>
+              <div><span>IA local</span><strong>{desktopStatus.ai === 'ready' ? 'Disponível' : 'Modo degradado'}</strong></div>
+              <div><span>Processamento</span><strong>{desktopStatus.externalDataTransfer === false ? 'Somente neste computador' : 'Verificar configuração'}</strong></div>
+              <div><span>Modelo</span><strong>{desktopStatus.model || 'Não configurado'}</strong></div>
+            </div>
+            <p className="opaco configuracoes__desktop-nota">
+              O prontuário, as simulações e os relatórios permanecem acessíveis sem IA. Backups criados aqui são criptografados e restauráveis pelo mesmo usuário do Windows.
+            </p>
+            <div className="acoes-formulario configuracoes__desktop-acoes">
+              <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('folder')}>Abrir pasta de dados</Button>
+              <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('restore')}>Restaurar backup</Button>
+              <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('backup')}>Criar backup</Button>
+              {desktopStatus.ai !== 'ready' ? <Button type="button" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('ai')}>{operacaoDesktop === 'ai' ? 'Configurando IA...' : 'Configurar IA local'}</Button> : null}
+            </div>
+          </Card>
+        ) : null}
 
         <Card title="Aparencia e acessibilidade">
           <p className="opaco" style={{ marginBottom: 12 }}>

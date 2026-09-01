@@ -3,6 +3,12 @@ import { z } from "zod";
 
 dotenv.config();
 
+const booleanFromEnv = z.preprocess((value) => {
+  if (typeof value === "boolean") return value;
+  if (typeof value !== "string") return value;
+  return ["1", "true", "yes", "on"].includes(value.trim().toLowerCase());
+}, z.boolean());
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(3000),
@@ -19,10 +25,30 @@ const schema = z.object({
   OLLAMA_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
   ANTHROPIC_API_KEY: z.string().default(""),
   ANTHROPIC_MODEL: z.string().default("claude-3-5-sonnet-latest"),
+  ALLOW_EXTERNAL_AI: booleanFromEnv.default(false),
+  ENABLE_DEMO_SSO: booleanFromEnv.default(false),
+  SEED_DEMO_DATA: booleanFromEnv.default(false),
+  FRONTEND_DIST_PATH: z.string().default(""),
+  LOG_FILE: z.string().default(""),
   AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(900000),
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30),
   API_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60000),
   API_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(600)
+}).superRefine((value, context) => {
+  if (value.NODE_ENV !== "production") return;
+  const insecure = new Set(["dev-access-secret", "dev-refresh-secret", "change-me", "secret"]);
+  if (value.JWT_SECRET.length < 32 || insecure.has(value.JWT_SECRET)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["JWT_SECRET"], message: "JWT_SECRET deve ter ao menos 32 caracteres aleatórios em produção." });
+  }
+  if (value.JWT_REFRESH_SECRET.length < 32 || insecure.has(value.JWT_REFRESH_SECRET)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["JWT_REFRESH_SECRET"], message: "JWT_REFRESH_SECRET deve ter ao menos 32 caracteres aleatórios em produção." });
+  }
+  if (value.JWT_SECRET === value.JWT_REFRESH_SECRET) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["JWT_REFRESH_SECRET"], message: "Os segredos de acesso e renovação devem ser diferentes." });
+  }
+  if (value.ANTHROPIC_API_KEY && !value.ALLOW_EXTERNAL_AI) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["ALLOW_EXTERNAL_AI"], message: "Defina ALLOW_EXTERNAL_AI=true de forma explícita antes de habilitar um provedor externo." });
+  }
 });
 
 export const env = schema.parse(process.env);

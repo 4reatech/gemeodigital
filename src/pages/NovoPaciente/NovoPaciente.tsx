@@ -60,14 +60,14 @@ export function NovoPaciente() {
   const bsaCalculada = useMemo(() => calcularBsaDubois(pesoKg, alturaCm), [pesoKg, alturaCm]);
   const exigeHistoricoLinha = LINHAS_COM_HISTORICO_OBRIGATORIO.includes(linhaTratamento);
 
-  function alterarTipoCancer(valor: string) {
-    const proximoPerfil = valor ? perfilPorTipoCancer(valor) : null;
-    setTipoCancer(valor);
+  function alterarTipoCancer(novoTipo: string) {
+    setTipoCancer(novoTipo);
     setSubtipo('');
     setBiomarcadoresSelecionados([]);
-    setEstagio(proximoPerfil?.estagiosSugeridos.length === 1 ? proximoPerfil.estagiosSugeridos[0] : '');
-    setIntencao(proximoPerfil?.intencoesSugeridas.length === 1 ? proximoPerfil.intencoesSugeridas[0] : '');
-    setModalidade(proximoPerfil?.modalidadesSugeridas.length === 1 ? proximoPerfil.modalidadesSugeridas[0] : '');
+    const novoPerfil = novoTipo ? perfilPorTipoCancer(novoTipo) : null;
+    setEstagio(novoPerfil?.estagiosSugeridos.length === 1 ? novoPerfil.estagiosSugeridos[0] : '');
+    setIntencao(novoPerfil?.intencoesSugeridas.length === 1 ? novoPerfil.intencoesSugeridas[0] : '');
+    setModalidade(novoPerfil?.modalidadesSugeridas.length === 1 ? novoPerfil.modalidadesSugeridas[0] : '');
   }
 
   function alternarBiomarcador(nome: string) {

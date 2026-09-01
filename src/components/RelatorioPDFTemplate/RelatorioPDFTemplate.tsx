@@ -619,6 +619,21 @@ export const RelatorioPDFTemplate = forwardRef<HTMLDivElement, PropsRelatorioPDF
           </p>
         </div>
 
+        <div data-pdf-section="validacao-medica" style={estiloSecao}>
+          <h2 style={estiloTituloSecao}>Checklist de Revisão Médica Presencial</h2>
+          <p style={estiloParagrafo}>
+            A auditoria técnica não equivale à validação clínica. O profissional responsável deve marcar cada item após conferir diretamente prontuário, exames e contexto assistencial.
+          </p>
+          {(dados.checklistValidacaoMedica || []).map((item) => (
+            <div key={item} style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', margin: '9px 0', fontSize: '11px', lineHeight: '1.45' }}>
+              <span aria-hidden="true" style={{ width: '14px', height: '14px', border: '1px solid #1a1a2e', flex: '0 0 14px', marginTop: '1px' }} />
+              <span>{item}</span>
+            </div>
+          ))}
+          <p style={{ ...estiloParagrafo, marginTop: '18px' }}><strong>Decisão final do profissional:</strong> ( ) Aceitar como apoio &nbsp; ( ) Rejeitar &nbsp; ( ) Solicitar novos dados</p>
+          <p style={estiloParagrafo}><strong>Observações:</strong> ____________________________________________________________________</p>
+        </div>
+
         <div data-pdf-section="assinatura" style={estiloSecao}>
           <h2 style={estiloTituloSecao}>Assinatura do Médico Responsável</h2>
           <div style={{ height: '72px', borderBottom: '1px solid #1a1a2e', margin: '18px 0 10px' }} />
