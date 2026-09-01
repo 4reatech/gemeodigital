@@ -19,7 +19,7 @@ Esta rodada verificou compilacao, lint, testes do motor, inicializacao offline, 
 - Relatorio: persistido e relido no banco local.
 - Backup: criado com criptografia autenticada.
 - Restauracao: removeu alteracao posterior e preservou registros anteriores.
-- IA indisponivel: aplicativo permaneceu funcional em modo degradado.
+- Gate de IA: a versao desktop bloqueia a abertura normal quando Ollama ou o modelo obrigatorio nao estao disponiveis. O autoteste usa bypass exclusivo para dados sinteticos e nao representa o fluxo de uso.
 - Transferencia externa de dados no desktop: desabilitada por configuracao.
 - Normalizacao numerica clinica: creatinina `0.9 mg/dL` preservada sem conversao incorreta para `9`.
 - Imagem tumoral seriada: o volume atual passou a usar o exame clinicamente mais recente, e nao a ordem de upload.
@@ -27,6 +27,7 @@ Esta rodada verificou compilacao, lint, testes do motor, inicializacao offline, 
 - Executavel empacotado: autoteste aprovado fora da arvore de codigo-fonte.
 - Instalacao limpa e silenciosa em pasta isolada: aprovada, seguida de novo autoteste completo.
 - Instalador `OncoNexo-Setup-1.0.0.exe`: SHA-256 `5433252A5429032FB845C12B4493BDF0DC8F78F6583E33F7A243F954D6B286AF`.
+- Instalador `OncoNexo-Setup-1.0.1.exe`: SHA-256 `7AA3AB1D4E8350D1EC43888B5A21BB1CC9468DDCD207B86787653801CF75FED9`.
 
 ## Correcoes realizadas
 
@@ -40,7 +41,7 @@ Esta rodada verificou compilacao, lint, testes do motor, inicializacao offline, 
 - Checklist de revisao medica e espaco de assinatura adicionados ao PDF.
 - PostgreSQL externo substituido, no desktop, por runtime portatil gerenciado pelo aplicativo.
 - Backup e restauracao adicionados; a dependencia de `pgcrypto` foi movida para `public` para permitir restauracao atomica do schema clinico.
-- IA local tornou-se opcional e configuravel no primeiro uso, sem impedir acesso aos dados.
+- IA local passou a ser obrigatoria na primeira abertura: o runtime Ollama e o modelo sao baixados e verificados antes da tela de login.
 - Erros de lint relativos a estado obsoleto, dependencias de hooks e navegacao foram corrigidos.
 
 ## Itens ainda nao validados
@@ -55,6 +56,7 @@ Esta rodada verificou compilacao, lint, testes do motor, inicializacao offline, 
 - Desempenho e estabilidade com bases grandes e uso concorrente prolongado.
 - Avaliacao de acessibilidade e usabilidade por amostra representativa de oncologistas.
 - Validacao visual completa de todos os PDFs e impressoras suportadas.
+- Download completo do runtime Ollama e do modelo em uma maquina limpa; nao foi executado nesta rodada para evitar transferencia de varios GB durante o teste automatizado.
 - Assinatura e notarizacao para macOS; esta versao foi empacotada e validada apenas em Windows x64.
 
 ## Riscos residuais

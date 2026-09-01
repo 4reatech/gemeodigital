@@ -8,7 +8,7 @@ Plataforma academica/prototipo de apoio a decisão clínica oncológica baseada 
 
 - Frontend React + TypeScript + Vite.
 - Backend Node/Express com Knex/PostgreSQL.
-- IA local via Ollama com fallback deterministico.
+- IA local obrigatoria via Ollama, instalada automaticamente na primeira abertura do desktop.
 - OCR e classificação de documentos/exames.
 - Digital Twin com estado `T(t)`, `M(t)`, `I(t)` e volume observado `V(t)=T(t)+M(t)`.
 - Monte Carlo com envelope percentilico.
@@ -109,13 +109,13 @@ Migrations recentes relevantes:
 
 ### Aplicativo Windows offline
 
-O projeto inclui um shell Electron e um instalador NSIS. A versao instalada inicia PostgreSQL portatil, migrations, backend e frontend sem terminal. A IA local e opcional e pode ser configurada de forma guiada; sua ausencia nao bloqueia os dados nem o motor matematico.
+O projeto inclui um shell Electron e um instalador NSIS. A versao instalada inicia PostgreSQL portatil, migrations, IA local, backend e frontend sem terminal. A primeira abertura baixa automaticamente o runtime Ollama e o modelo configurado; a tela de login so e liberada depois da verificacao da IA.
 
 ```bash
 npm run desktop:dist
 ```
 
-O instalador e gerado em `release/OncoNexo-Setup-1.0.0.exe`.
+O instalador e gerado em `release/OncoNexo-Setup-1.0.1.exe`.
 
 Consulte:
 

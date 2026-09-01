@@ -9,6 +9,7 @@
   },
   "ai": {
     "provider": "ollama-local",
+    "required": true,
     "baseUrl": "http://127.0.0.1:11434",
     "model": "mistral:latest",
     "windowsStandaloneUrl": "https://ollama.com/download/ollama-windows-amd64.zip",

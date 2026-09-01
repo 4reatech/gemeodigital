@@ -71,7 +71,7 @@ app.get("/health/live", (_req, res) => res.json({ data: { ok: true } }));
 app.get("/health", async (_req, res) => {
   try {
     await db.raw("select 1 as ready");
-    res.json({ data: { ok: true, database: "ready", ai: "optional" } });
+    res.json({ data: { ok: true, database: "ready", ai: env.AI_REQUIRED ? "required" : "optional" } });
   } catch {
     res.status(503).json({ error: true, code: "DATABASE_UNAVAILABLE", message: "Banco local indisponível", status: 503 });
   }
