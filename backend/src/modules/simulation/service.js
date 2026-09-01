@@ -8,6 +8,7 @@ import { generateDigitalTwinNarrative } from "./aiNarrative.js";
 import { buildPersistedResultSummary } from "./resultSummary.js";
 import { checksum, seedFromFingerprint, SIMULATION_ENGINE_VERSION, simulationFingerprint } from "./reproducibility.js";
 import { auditSimulation } from "./simulationAudit.js";
+import { findTreatmentConflict } from "./treatmentConflicts.js";
 import { archiveCustomTreatmentProtocol, createCustomTreatmentProtocol } from "./customTreatmentProtocols.js";
 import {
   buildDigitalTwinForPatient,
@@ -320,35 +321,6 @@ function buildUncertaintyPropagation(twin, params, overrideSigmas) {
     extractionNoise: Number(extractionNoise.toFixed(4)),
     explanation: "Incerteza paramétrica expandida por qualidade de OCR/extração, biomarcadores ausentes e classificação molecular parcial."
   };
-}
-
-function findTreatmentConflict(selected) {
-  const groups = new Map();
-  for (const treatment of selected) {
-    const group = treatmentConflictGroup(treatment);
-    if (!group) continue;
-    if (groups.has(group)) {
-      const previous = groups.get(group);
-      if (group === "pd1_pdl1") {
-        return `${treatment.name} e ${previous.name} sao alternativas de checkpoint PD-1/PD-L1; escolha apenas uma ou use um protocolo combinado cadastrado.`;
-      }
-      if (group === "kras_g12c") {
-        return `${treatment.name} e ${previous.name} sao alternativas KRAS G12C; simule uma por vez.`;
-      }
-      return `${treatment.name} e ${previous.name} pertencem ao mesmo grupo terapêutico; simule uma alternativa por vez.`;
-    }
-    groups.set(group, treatment);
-  }
-  return "";
-}
-
-function treatmentConflictGroup(treatment) {
-  const text = `${treatment.code || ""} ${treatment.name || ""} ${treatment.mechanism || ""} ${treatment.indication || ""}`.toLowerCase();
-  if (/sotorasibe|adagrasibe|kras g12c/.test(text)) return "kras_g12c";
-  if (/pembro|nivolumabe|atezolizumabe|durvalumabe|anti-pd-1|anti-pd-l1/.test(text) && !/ipilimumabe|ctla/.test(text)) return "pd1_pdl1";
-  if (/osimertinibe|erlotinibe|gefitinibe|afatinibe|egfr/.test(text)) return "egfr_tki";
-  if (/alectinibe|lorlatinibe|brigatinibe|crizotinibe|alk/.test(text)) return "alk_tki";
-  return "";
 }
 
 export async function persistSimulation(patientId, state, options = {}) {

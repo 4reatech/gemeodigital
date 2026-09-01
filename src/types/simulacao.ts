@@ -42,6 +42,7 @@ export type SimulationTreatment = {
   eligible?: boolean;
   simulatable?: boolean;
   simulationBlockReason?: string | null;
+  conflictGroup?: 'kras_g12c' | 'pd1_pdl1' | 'egfr_tki' | 'alk_tki' | string | null;
   sourceKind?: 'curated' | 'custom';
   catalogVersion?: string | null;
   clinicalEvidenceLevel?: string | null;

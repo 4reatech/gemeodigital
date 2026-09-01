@@ -12,7 +12,8 @@ type PropsLayoutPrincipal = {
 
 export function MainLayout({ children, withSidebar = false }: PropsLayoutPrincipal) {
   const { simulacaoAtiva } = useSessaoSimulacao();
-  const [menuLateralAberto, setMenuLateralAberto] = useState(false);
+  const [menuAbertoNoModo, setMenuAbertoNoModo] = useState<boolean | null>(null);
+  const menuLateralAberto = menuAbertoNoModo === simulacaoAtiva;
 
   return (
     <div className={`layout-principal ${simulacaoAtiva ? 'layout-principal--com-simulacao' : 'layout-principal--sem-cabecalho'}`.trim()}>
@@ -26,18 +27,18 @@ export function MainLayout({ children, withSidebar = false }: PropsLayoutPrincip
               className="layout-principal__menu-lateral"
               aria-label="Abrir menu clínico"
               aria-expanded={menuLateralAberto}
-              onClick={() => setMenuLateralAberto(true)}
+              onClick={() => setMenuAbertoNoModo(simulacaoAtiva)}
             >
               Menu
             </button>
             <div
               className={`layout-principal__overlay-lateral ${menuLateralAberto ? 'esta-visivel' : ''}`}
               aria-hidden={!menuLateralAberto}
-              onClick={() => setMenuLateralAberto(false)}
+              onClick={() => setMenuAbertoNoModo(null)}
             />
             <Sidebar
               className={menuLateralAberto ? 'layout-principal__sidebar--aberta' : undefined}
-              onNavigate={() => setMenuLateralAberto(false)}
+              onNavigate={() => setMenuAbertoNoModo(null)}
             />
           </>
         ) : null}

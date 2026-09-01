@@ -45,6 +45,12 @@
   transform: none;
 }
 
+.cartao-tratamento.tem-conflito {
+  border-color: rgba(185, 28, 28, 0.28);
+  background: var(--color-critical-soft);
+  opacity: 0.86;
+}
+
 /* Ícone do tratamento em bloco quadrado colorido */
 .cartao-tratamento__icone {
   width: 36px;
@@ -109,6 +115,16 @@
   border-color: rgba(180, 83, 9, 0.25);
   background: var(--color-icon-warning-bg);
   color: var(--color-warning);
+}
+
+.cartao-tratamento__origem .cartao-tratamento__origem--conflito {
+  border-color: rgba(185, 28, 28, 0.28);
+  background: var(--color-critical-soft);
+  color: var(--color-critical);
+}
+
+.cartao-tratamento.tem-conflito .cartao-tratamento__resumo {
+  color: var(--color-critical);
 }
 
 /* Nome do tratamento em destaque */

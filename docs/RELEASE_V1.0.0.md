@@ -18,7 +18,7 @@ Primeira distribuicao instalavel para Windows x64 do Gemeo Digital Oncologico On
 
 Baixe `OncoNexo-Setup-1.0.0.exe`, execute o instalador e use o assistente inicial. O primeiro inicio prepara o banco local automaticamente. A IA e opcional e pode ser configurada depois.
 
-SHA-256: `0120D21113748FD4169A5DF7BA215528EDAB18C67560DEE67FE3684469BEF5AB`.
+SHA-256: `5433252A5429032FB845C12B4493BDF0DC8F78F6583E33F7A243F954D6B286AF`.
 
 ## Avisos importantes
 

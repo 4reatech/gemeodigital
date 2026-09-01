@@ -7,4 +7,4 @@ export const itensMenuClinico = [
   { to: '/exames', label: 'Exames' },
   { to: '/profissionais', label: 'Profissionais' },
   { to: '/configuracoes', label: 'Configurações' },
-];
+] as const;

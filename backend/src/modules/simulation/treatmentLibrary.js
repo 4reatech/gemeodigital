@@ -1,4 +1,5 @@
 import { treatmentCatalogSummary, treatmentEvidenceFor } from "./treatmentEvidence.js";
+import { treatmentConflictGroup } from "./treatmentConflicts.js";
 
 const RISK_BY_CATEGORY = {
   immunotherapy: "medio",
@@ -1735,6 +1736,7 @@ function treatmentToUi(treatment, profile, eligibility) {
     eligible: availableForSimulation,
     simulatable: availableForSimulation,
     simulationBlockReason: eligibility.reasons.join(" ") || treatment.simulationBlockReason || null,
+    conflictGroup: treatmentConflictGroup(treatment) || null,
     sourceKind: treatment.sourceKind || "curated",
     catalogVersion: treatment.catalogVersion || null,
     clinicalEvidenceLevel: treatment.clinicalEvidenceLevel || null,

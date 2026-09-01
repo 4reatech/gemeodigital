@@ -10,7 +10,7 @@ Esta rodada verificou compilacao, lint, testes do motor, inicializacao offline, 
 
 - ESLint: aprovado, sem erros.
 - TypeScript e build Vite: aprovados.
-- Backend Jest: 13 suites aprovadas, 51 testes aprovados.
+- Backend Jest: 14 suites aprovadas, 54 testes aprovados.
 - 2 suites e 7 testes de integracao permanecem marcados como `skipped` no conjunto padrao.
 - Autoteste desktop com PostgreSQL gerenciado: aprovado.
 - Migrations `001` a `019`: aplicadas.
@@ -26,7 +26,7 @@ Esta rodada verificou compilacao, lint, testes do motor, inicializacao offline, 
 - Evidencias do modelo: apenas valores revisados/confirmados alimentaram o autoteste de simulacao.
 - Executavel empacotado: autoteste aprovado fora da arvore de codigo-fonte.
 - Instalacao limpa e silenciosa em pasta isolada: aprovada, seguida de novo autoteste completo.
-- Instalador `OncoNexo-Setup-1.0.0.exe`: SHA-256 `0120D21113748FD4169A5DF7BA215528EDAB18C67560DEE67FE3684469BEF5AB`.
+- Instalador `OncoNexo-Setup-1.0.0.exe`: SHA-256 `5433252A5429032FB845C12B4493BDF0DC8F78F6583E33F7A243F954D6B286AF`.
 
 ## Correcoes realizadas
 

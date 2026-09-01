@@ -1,7 +1,7 @@
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { itensMenuClinico } from '../../data/clinicalNavigation';
 import { menuClinicoEstaAtivo } from '../../utils/menuClinicoAtivo';
 import { getUsuarioSessao, limparSessao } from '../../utils/session';
+import { itensMenuClinico } from './sidebarItems';
 import './Sidebar.css';
 
 type PropsBarraLateral = {
