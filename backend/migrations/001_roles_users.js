@@ -1,5 +1,5 @@
 export async function up(knex) {
-  await knex.raw('create extension if not exists "pgcrypto"');
+  await knex.raw('create extension if not exists "pgcrypto" with schema public');
 
   await knex.schema.createTable("roles", (table) => {
     table.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));

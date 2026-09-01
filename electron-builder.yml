@@ -1,0 +1,55 @@
+appId: br.com.onconexo.desktop
+productName: OncoNexo
+copyright: Copyright 2026 OncoNexo
+asar: true
+npmRebuild: false
+directories:
+  output: release
+files:
+  - desktop/**/*
+  - package.json
+  - node_modules/extract-zip/**/*
+  - node_modules/debug/**/*
+  - node_modules/get-stream/**/*
+  - node_modules/yauzl/**/*
+  - node_modules/fd-slicer/**/*
+  - node_modules/pend/**/*
+extraResources:
+  - from: dist
+    to: frontend
+  - from: .desktop-runtime/backend
+    to: backend
+    filter:
+      - "**/*"
+      - "!node_modules/**/*"
+      - "!tests/**"
+      - "!coverage/**"
+      - "!.env"
+      - "!.env.*"
+  - from: .desktop-runtime/backend/node_modules
+    to: backend/node_modules
+    filter:
+      - "**/*"
+  - from: vendor-runtime/pgsql
+    to: postgres
+  - from: docs
+    to: docs
+    filter:
+      - "**/*.md"
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: OncoNexo-Setup-${version}.${ext}
+  requestedExecutionLevel: asInvoker
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: OncoNexo
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true

@@ -14,7 +14,7 @@ import { CustomTreatmentModal } from '../../components/CustomTreatmentModal/Cust
 import { exportarRelatorioParaPDF } from '../../utils/exportarRelatorioParaPDF';
 import { buildDigitalTwinLifecycle } from '../../utils/digitalTwinLifecycle';
 import { getUsuarioSessao } from '../../utils/session';
-import { upsertRelatorioLocal } from '../../utils/reportStorage';
+import { persistirRelatorio } from '../../utils/reportStorage';
 import {
   getPatient,
   getPatientDigitalTwin,
@@ -747,6 +747,16 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
         },
       },
       limitesModelo: 'Este relatório é uma simulação computacional exploratória, não validada para diagnosticar, predizer eficácia clínica individual ou prescrever tratamento. Fórmulas clínicas conhecidas podem ser usadas como entradas ou componentes, mas o modelo composto, o PPI, a decomposição tumor/inflamação e a comparação volumétrica não são calculadoras oficiais de decisão clínica. Volumes modelados não equivalem automaticamente a RECIST 1.1. O escore de toxicidade não é probabilidade nem graduação CTCAE. Sem dose, via, calendário e datas de ciclo individualizadas, análises PK/PD e de toxicidade permanecem limitadas. Todos os resultados exigem revisão do oncologista e, para imagem, do radiologista responsável.',
+      checklistValidacaoMedica: [
+        'Conferi identificação, diagnóstico, estadiamento, ECOG, intenção e linha terapêutica.',
+        'Conferi valores, unidades, datas e trechos dos exames de origem usados pelo modelo.',
+        'Avaliei plausibilidade clínica dos parâmetros individualizados e das estimativas populacionais.',
+        'Revisei intervalos de incerteza, completude dos dados e limitações declaradas.',
+        'Revisei toxicidades, função orgânica, contraindicações e interações relevantes ao cenário.',
+        'Confirmei que a trajetória de imagem não foi interpretada automaticamente como RECIST/iRECIST.',
+        'Comparei o resultado com diretrizes institucionais e evidências aplicáveis ao caso.',
+        'Registrei minha decisão clínica independente; a simulação foi usada apenas como apoio.',
+      ],
       paginaAtual: 1,
       totalPaginas: 8,
       baseConceitual: 'Motor: EDO + Filtro de Kalman Estendido + Monte Carlo. Linguagem de apoio à decisão, sem substituir avaliação clínica.',
@@ -765,9 +775,9 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
   const [relatorioVisivel, setRelatorioVisivel] = useState(false);
   const temTratamentos = appliedTreatments.length > 0;
 
-  function registrarRelatorioLocal(status: 'rascunho' | 'finalizado') {
+  async function registrarRelatorio(status: 'rascunho' | 'finalizado') {
     const simulationId = latestSimulation?.id != null ? String(latestSimulation.id) : `local-${codigoAutenticidade}`;
-    return upsertRelatorioLocal({
+    return persistirRelatorio({
       id: `sim-${simulationId}`,
       titulo: dadosRelatorio.titulo,
       pacienteId: paciente.id,
@@ -779,14 +789,22 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
       origem: 'simulacao',
       simulationId,
       checksum: latestSimulation?.result_checksum || codigoAutenticidade,
+      modelVersion: latestSimulation?.engine_version || 'Não disponível',
+      generatedAt: latestSimulation?.created_at || new Date().toISOString(),
+      auditSnapshot: latestSimulation?.audit_result || {},
     });
   }
 
-  function handleAlternarRelatorio() {
+  async function handleAlternarRelatorio() {
     if (!relatorioPermitido) return;
     if (!relatorioVisivel) {
-      const relatorios = registrarRelatorioLocal('rascunho');
-      setMessage(`Relatório gerado e registrado como rascunho em Relatórios (${relatorios.length} registro(s) local(is)).`);
+      try {
+        await registrarRelatorio('rascunho');
+        setMessage('Relatório gerado e persistido como rascunho no banco local.');
+      } catch (error) {
+        setErroSimulacao(error instanceof Error ? error.message : 'Não foi possível persistir o relatório.');
+        return;
+      }
     }
     setRelatorioVisivel((atual) => !atual);
   }
@@ -804,8 +822,12 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
       setErroSimulacao('Não foi possível montar o relatório para exportação. Abra o relatório detalhado e tente novamente.');
       return;
     }
-    const relatorios = registrarRelatorioLocal('finalizado');
-    setMessage(`Relatório exportado em PDF e salvo em Relatórios (${relatorios.length} registro(s) local(is)).`);
+    try {
+      await registrarRelatorio('finalizado');
+      setMessage('PDF exportado e relatório finalizado persistido no banco local.');
+    } catch (error) {
+      setErroSimulacao(error instanceof Error ? error.message : 'O PDF foi exportado, mas não foi possível persistir o registro do relatório.');
+    }
   }
 
   async function executarSimulacaoReal(tratamentos: SimulationTreatment[], mensagemSucesso: string) {

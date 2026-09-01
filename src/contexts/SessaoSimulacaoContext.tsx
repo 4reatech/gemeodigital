@@ -2,6 +2,8 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import type { SimulationTreatment } from '../types/simulacao';
 
+/* eslint-disable react-refresh/only-export-components -- provider e hook compartilham o mesmo contrato. */
+
 const MENSAGEM_INICIAL =
   'Arraste cenários terapêuticos para o Gêmeo Digital e execute uma simulação auditada.';
 

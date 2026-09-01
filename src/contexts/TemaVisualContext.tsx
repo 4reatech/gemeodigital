@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
+/* eslint-disable react-refresh/only-export-components -- provider, tipo e hook formam uma API única. */
+
 export type TemaVisual = 'claro' | 'escuro' | 'alto-contraste';
 
 const CHAVE_ARMAZENAMENTO = 'gemeo-tema-visual';

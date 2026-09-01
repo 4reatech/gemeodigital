@@ -7,6 +7,14 @@ export interface Relatorio {
   autor: string;
   status: 'rascunho' | 'finalizado';
   atualizadoEm: string;
+  pacienteId?: string;
+  paciente?: string;
+  origem?: 'manual' | 'simulacao';
+  simulationId?: string;
+  checksum?: string;
+  modelVersion?: string;
+  generatedAt?: string;
+  reviewStatus?: 'pendente' | 'revisado' | 'rejeitado';
 }
 
 export interface DadosRelatorio {
@@ -106,6 +114,7 @@ export interface DadosRelatorio {
     riscoToxicidade: string;
   };
   limitesModelo: string;
+  checklistValidacaoMedica?: string[];
   paginaAtual: number;
   totalPaginas: number;
   baseConceitual: string;

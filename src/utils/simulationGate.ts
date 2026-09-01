@@ -63,10 +63,20 @@ function textoLivre(valor: unknown) {
 }
 
 function numero(valor: unknown) {
-  const texto = String(valor ?? '').replace(/\./g, '').replace(',', '.');
-  const match = texto.match(/-?\d+(\.\d+)?/);
+  const bruto = String(valor ?? '').trim();
+  const match = bruto.match(/-?\d[\d.,]*/);
   if (!match) return null;
-  const parsed = Number(match[0]);
+  let texto = match[0];
+  if (texto.includes(',') && texto.includes('.')) {
+    texto = texto.lastIndexOf(',') > texto.lastIndexOf('.')
+      ? texto.replace(/\./g, '').replace(',', '.')
+      : texto.replace(/,/g, '');
+  } else if (texto.includes(',')) {
+    texto = texto.replace(',', '.');
+  } else if (/^-?\d{1,3}(?:\.\d{3})+$/.test(texto)) {
+    texto = texto.replace(/\./g, '');
+  }
+  const parsed = Number(texto);
   return Number.isFinite(parsed) ? parsed : null;
 }
 

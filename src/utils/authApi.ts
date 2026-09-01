@@ -16,9 +16,13 @@ function resolveApiBaseUrl() {
     }
   }
 
+  const frontendServidoPelaApi = ['http:', 'https:'].includes(window.location.protocol)
+    && !['5173', '4173'].includes(window.location.port);
+
   return (
     localStorage.getItem(API_STORAGE_KEY)
     || import.meta.env.VITE_API_URL
+    || (frontendServidoPelaApi ? window.location.origin : '')
     || 'http://localhost:3000'
   ).replace(/\/$/, '');
 }

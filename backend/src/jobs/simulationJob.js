@@ -7,7 +7,7 @@ import { rk4Step } from "../engine/rk4.js";
 import { persistSimulation, stateParams } from "../modules/simulation/service.js";
 
 export function startSimulationJob() {
-  cron.schedule("0 */6 * * *", () => runSyntheticPropagation().catch((error) => logger.error("simulation job failed", { error: error.message })));
+  return cron.schedule("0 */6 * * *", () => runSyntheticPropagation().catch((error) => logger.error("simulation job failed", { error: error.message })));
 }
 
 export async function runSyntheticPropagation() {

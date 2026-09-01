@@ -1,17 +1,26 @@
 {
   "name": "onconexo",
+  "description": "Gêmeo digital oncológico local para apoio à decisão e pesquisa translacional.",
+  "author": "OncoNexo",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
+  "main": "desktop/main.mjs",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "fix:encoding": "node scripts/repair-text-encoding.mjs --write",
     "fix:portuguese": "npm run fix:encoding && node scripts/normalize-portuguese-text.mjs",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "desktop:dev": "npm run build && electron .",
+    "desktop:prepare": "node scripts/prepare-desktop-runtime.mjs",
+    "desktop:pack": "npm run desktop:prepare && npm run build && electron-builder --dir",
+    "desktop:dist": "npm run desktop:prepare && npm run build && electron-builder --win nsis",
+    "desktop:self-test": "electron . --self-test"
   },
   "dependencies": {
+    "extract-zip": "2.0.1",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "pdfjs-dist": "^5.7.284",
@@ -30,6 +39,8 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.1",
     "babel-plugin-react-compiler": "^1.0.0",
+    "electron": "44.1.0",
+    "electron-builder": "26.15.3",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",

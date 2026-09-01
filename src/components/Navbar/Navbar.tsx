@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Sidebar, itensMenuClinico } from '../Sidebar/Sidebar';
+import { itensMenuClinico } from '../../data/clinicalNavigation';
+import { Sidebar } from '../Sidebar/Sidebar';
 import './Navbar.css';
 
 type ItemNavPrincipal = {
@@ -34,10 +35,6 @@ export function Navbar() {
   const location = useLocation();
   const pathname = location.pathname;
   const [menuAberto, setMenuAberto] = useState(false);
-
-  useEffect(() => {
-    setMenuAberto(false);
-  }, [pathname]);
 
   useEffect(() => {
     if (!menuAberto) return undefined;
@@ -82,6 +79,7 @@ export function Navbar() {
                 `barra-navegacao__link ${linkPrincipalEstaAtivo(link, pathname) ? 'esta-ativo' : ''}`.trim()
               }
               aria-current={linkPrincipalEstaAtivo(link, pathname) ? 'page' : undefined}
+              onClick={() => setMenuAberto(false)}
             >
               {link.label}
             </NavLink>
@@ -148,7 +146,7 @@ export function Navbar() {
         <Sidebar className="barra-navegacao__sidebar-mobile" onNavigate={() => setMenuAberto(false)} />
         <nav className="barra-navegacao__mobile-links barra-navegacao__mobile-links--resumo" aria-label="Atalhos do menu clínico">
           {itensMenuClinico.slice(0, 4).map((item) => (
-            <NavLink key={item.to} to={item.to} className="barra-navegacao__mobile-chip">
+            <NavLink key={item.to} to={item.to} className="barra-navegacao__mobile-chip" onClick={() => setMenuAberto(false)}>
               {item.label}
             </NavLink>
           ))}

@@ -209,7 +209,7 @@ function normalizarTexto(valor: string) {
 
 function limparTextoExtraido(texto: string) {
   return texto
-    .replace(/\u0000/g, ' ')
+    .split('\u0000').join(' ')
     .replace(/\\r|\\n/g, ' ')
     .replace(/[^\S\r\n]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
@@ -735,8 +735,8 @@ function extrairBiomarcadores(texto: string, classificacao: ClassificacaoExame, 
 
 function extrairDataRotulada(texto: string) {
   const datas = [
-    /(?:data\s*(?:do|da)?\s*)?(?:coleta|colheita|exame|resultado|laudo|solicita(?:ç|c)[aã]o)\s*[:\-]?\s*(\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2})/i,
-    /(?:coletado|realizado|emitido|liberado)\s*(?:em|no dia)?\s*[:\-]?\s*(\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2})/i,
+    /(?:data\s*(?:do|da)?\s*)?(?:coleta|colheita|exame|resultado|laudo|solicita(?:ç|c)[aã]o)\s*[:-]?\s*(\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2})/i,
+    /(?:coletado|realizado|emitido|liberado)\s*(?:em|no dia)?\s*[:-]?\s*(\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}-\d{2}-\d{2})/i,
   ];
 
   for (const regex of datas) {
@@ -754,7 +754,7 @@ function extrairData(texto: string) {
 
 function extrairLaboratorio(texto: string) {
   const meta = extrairMetadadosLaudo(texto);
-  return meta.laboratorio || texto.match(/(?:laborat[óo]rio|hospital|cl[ií]nica)\s*[:\-]?\s*([A-ZÀ-ÿ0-9 .&-]{3,80})/i)?.[1]?.trim() || null;
+  return meta.laboratorio || texto.match(/(?:laborat[óo]rio|hospital|cl[ií]nica)\s*[:-]?\s*([A-ZÀ-ÿ0-9 .&-]{3,80})/i)?.[1]?.trim() || null;
 }
 
 function gerarAchadosCriticos(biomarcadores: BiomarcadorClinico[], classificacao: ClassificacaoExame): AchadoClinico[] {

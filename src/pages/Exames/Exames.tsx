@@ -379,7 +379,10 @@ function statusParaTexto(arquivo: ArquivoProcessado) {
 export function Exames() {
   const [pacientes, setPacientes] = useState<Paciente[]>([]);
   const [exames, setExames] = useState<ExameApi[]>([]);
-  const [documentosPaciente, setDocumentosPaciente] = useState<DocumentoPacienteApi[]>([]);
+  const [documentosPacienteState, setDocumentosPacienteState] = useState<{
+    patientId: string;
+    documents: DocumentoPacienteApi[];
+  }>({ patientId: '', documents: [] });
   const [pacienteSelecionadoId, setPacienteSelecionadoId] = useState('');
   const [erro, setErro] = useState('');
   const [mensagem, setMensagem] = useState('');
@@ -405,15 +408,17 @@ export function Exames() {
   }, []);
 
   useEffect(() => {
-    if (!pacienteSelecionadoId) {
-      setDocumentosPaciente([]);
-      return;
-    }
+    if (!pacienteSelecionadoId) return;
 
     listPatientDocuments(pacienteSelecionadoId)
-      .then(setDocumentosPaciente)
-      .catch(() => setDocumentosPaciente([]));
+      .then((documents) => setDocumentosPacienteState({ patientId: pacienteSelecionadoId, documents }))
+      .catch(() => setDocumentosPacienteState({ patientId: pacienteSelecionadoId, documents: [] }));
   }, [pacienteSelecionadoId]);
+
+  const documentosPaciente = useMemo(
+    () => (documentosPacienteState.patientId === pacienteSelecionadoId ? documentosPacienteState.documents : []),
+    [documentosPacienteState, pacienteSelecionadoId],
+  );
 
   useEffect(() => {
     return () => {
@@ -535,7 +540,13 @@ export function Exames() {
       ocrVersion: processamentoRevisado.ocrVersion,
     });
 
-    setDocumentosPaciente((atuais) => [{ ...documento, content_base64: base64 }, ...atuais]);
+    setDocumentosPacienteState((atual) => ({
+      patientId: pacienteSelecionadoId,
+      documents: [
+        { ...documento, content_base64: base64 },
+        ...(atual.patientId === pacienteSelecionadoId ? atual.documents : []),
+      ],
+    }));
     setDocumentoSalvoId(documento.id);
     setArquivos((atuais) => atuais.map((item) => item.id === arquivo.id ? {
       ...item,

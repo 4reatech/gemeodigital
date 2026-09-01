@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { SimulationNavbar } from '../../components/SimulationNavbar/SimulationNavbar';
 import { Sidebar } from '../../components/Sidebar/Sidebar';
 import { useSessaoSimulacao } from '../../contexts/SessaoSimulacaoContext';
@@ -13,10 +13,6 @@ type PropsLayoutPrincipal = {
 export function MainLayout({ children, withSidebar = false }: PropsLayoutPrincipal) {
   const { simulacaoAtiva } = useSessaoSimulacao();
   const [menuLateralAberto, setMenuLateralAberto] = useState(false);
-
-  useEffect(() => {
-    setMenuLateralAberto(false);
-  }, [simulacaoAtiva]);
 
   return (
     <div className={`layout-principal ${simulacaoAtiva ? 'layout-principal--com-simulacao' : 'layout-principal--sem-cabecalho'}`.trim()}>

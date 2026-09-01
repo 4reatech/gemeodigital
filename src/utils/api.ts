@@ -17,6 +17,7 @@ import type {
 } from '../types/profissional';
 import { getAccessToken, getRefreshToken, limparSessao, setAuthTokens } from './session';
 import type { CancerProfile, SimulationSummary, SimulationTreatment } from '../types/simulacao';
+import type { Relatorio } from '../types/relatorio';
 
 type BackendPatient = {
   id: string;
@@ -364,6 +365,37 @@ export type CustomSimulationTreatmentInput = {
   acknowledged: true;
 };
 
+type BackendClinicalReport = {
+  id: string;
+  patient_id?: string | null;
+  patient_name?: string | null;
+  simulation_id?: string | null;
+  title: string;
+  period: string;
+  status: 'rascunho' | 'finalizado';
+  origin: 'manual' | 'simulacao';
+  model_version?: string | null;
+  result_checksum?: string | null;
+  medical_review_status?: 'pendente' | 'revisado' | 'rejeitado';
+  author_name?: string | null;
+  generated_at?: string;
+  updated_at?: string;
+};
+
+export type ClinicalReportInput = {
+  patient_id?: string | null;
+  simulation_id?: string | null;
+  title: string;
+  period?: string;
+  status: 'rascunho' | 'finalizado';
+  origin: 'manual' | 'simulacao';
+  model_version?: string | null;
+  result_checksum?: string | null;
+  document_checksum?: string | null;
+  audit_snapshot?: Record<string, unknown>;
+  generated_at?: string;
+};
+
 type CreatePatientInput = {
   name: string;
   birth_date?: string;
@@ -637,6 +669,53 @@ export async function getPatientDigitalTwin(patientId: string) {
 export async function listPatientSimulationTreatments(patientId: string) {
   const payload = await cachedApiRequest<{ data: SimulationTreatmentsApi }>(`/api/patients/${patientId}/simulation/treatments`, 5_000);
   return payload.data;
+}
+
+function mapClinicalReport(report: BackendClinicalReport): Relatorio {
+  const updated = report.updated_at || report.generated_at || new Date().toISOString();
+  return {
+    id: report.id,
+    titulo: report.title,
+    pacienteId: report.patient_id || undefined,
+    paciente: report.patient_name || undefined,
+    periodo: report.period,
+    autor: report.author_name || 'Profissional responsável',
+    status: report.status,
+    origem: report.origin,
+    simulationId: report.simulation_id || undefined,
+    checksum: report.result_checksum || undefined,
+    modelVersion: report.model_version || undefined,
+    generatedAt: report.generated_at,
+    reviewStatus: report.medical_review_status || 'pendente',
+    atualizadoEm: new Date(updated).toLocaleString('pt-BR'),
+  };
+}
+
+export async function listClinicalReports() {
+  const payload = await apiRequest<{ data: BackendClinicalReport[] }>('/api/reports');
+  return payload.data.map(mapClinicalReport);
+}
+
+export async function saveClinicalReport(input: ClinicalReportInput) {
+  const payload = await apiRequest<{ data: BackendClinicalReport }>('/api/reports', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
+  invalidateApiReadCache();
+  return mapClinicalReport(payload.data);
+}
+
+export async function reviewClinicalReport(reportId: string, input: {
+  decision: 'revisado' | 'rejeitado';
+  checklist: Record<string, boolean>;
+  comments?: string;
+}) {
+  const payload = await apiRequest<{ data: BackendClinicalReport }>(`/api/reports/${reportId}/review`, {
+    method: 'PATCH',
+    body: JSON.stringify(input),
+  });
+  invalidateApiReadCache();
+  return mapClinicalReport(payload.data);
 }
 
 export async function createCustomSimulationTreatment(patientId: string, input: CustomSimulationTreatmentInput) {
