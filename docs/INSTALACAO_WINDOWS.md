@@ -4,33 +4,28 @@
 
 - Windows 10 ou 11, 64 bits.
 - Aproximadamente 1 GB livre para o aplicativo e o banco inicial.
-- Aproximadamente 6 GB adicionais caso a IA local seja configurada.
+- Aproximadamente 6 GB adicionais para a IA local obrigatória.
 - Uma conta individual do Windows. Os dados e as credenciais locais ficam associados a essa conta.
 
 O instalador nao exige Node.js, PostgreSQL, pgAdmin, Ollama ou terminal. O PostgreSQL 16.15 e o backend sao iniciados e encerrados pelo proprio aplicativo.
 
 ## Instalacao
 
-1. Execute `OncoNexo-Setup-1.0.0.exe`.
+1. Execute `OncoNexo-Setup-1.0.1.exe`.
 2. Escolha a pasta de instalacao e conclua o assistente.
 3. Abra o OncoNexo pelo menu Iniciar ou pelo atalho da area de trabalho.
-4. No primeiro uso, aguarde a criacao do banco e a aplicacao automatica das migrations.
+4. Na primeira abertura, aguarde a criacao do banco, as migrations e o download automatico da IA local.
 5. Cadastre uma conta profissional. Os dados demonstrativos nao sao criados automaticamente.
 
 O Windows SmartScreen pode exibir um aviso enquanto o instalador nao possuir uma assinatura Authenticode emitida por certificado comercial. Confirme a origem do arquivo e seu hash antes de instalar.
 
-## IA local
+## IA local obrigatoria
 
-O sistema abre e funciona sem a IA. Prontuarios, exames, simulacoes matematicas, relatorios e backups continuam disponiveis no modo degradado.
+O OncoNexo nao abre a tela de login ate que o runtime Ollama e o modelo `mistral:latest` estejam prontos. Esta etapa acontece automaticamente na primeira abertura e requer internet apenas para o download inicial.
 
-Para habilitar a narrativa local:
+Se a configuracao for interrompida, a tela de preparacao explica a falha e permite tentar novamente. Em `Configuracoes`, `Reparar IA local` reinstala ou completa o modelo quando necessario.
 
-1. Acesse `Configuracoes`.
-2. Selecione `Configurar IA local`.
-3. Confirme o espaco de armazenamento informado.
-4. Aguarde o download do runtime Ollama e do modelo `mistral:latest`.
-
-O download ocorre somente apos confirmacao. O runtime e o modelo ficam no perfil local do usuario. O aplicativo desktop define explicitamente que nenhum provedor externo de IA deve ser usado.
+O runtime e o modelo ficam no perfil local do usuario. O aplicativo desktop define explicitamente que nenhum provedor externo de IA deve ser usado.
 
 ## Backup e restauracao
 
@@ -52,6 +47,6 @@ A desinstalacao remove o aplicativo, mas preserva os dados locais para evitar pe
 
 ## Problemas de inicializacao
 
-O aplicativo mostra qual etapa falhou: banco, migrations, backend, frontend ou IA opcional. Os logs tecnicos ficam em `logs/desktop.log`, `logs/backend.log` e `logs/postgres.log` dentro da pasta de dados.
+O aplicativo mostra qual etapa falhou: banco, migrations, IA obrigatoria, backend ou frontend. Os logs tecnicos ficam em `logs/desktop.log`, `logs/backend.log` e `logs/postgres.log` dentro da pasta de dados.
 
 Nunca envie logs com dados clinicos por canais nao autorizados. Embora o logger oculte senhas e tokens conhecidos, uma revisao humana ainda e obrigatoria antes de compartilhar arquivos de diagnostico.

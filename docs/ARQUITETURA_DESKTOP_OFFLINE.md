@@ -15,7 +15,7 @@ Electron
       -> PostgreSQL portatil 16.15
       -> migrations Knex
       -> backend Express
-      -> Ollama local opcional
+      -> Ollama local obrigatorio
 ```
 
 O frontend e servido pelo proprio backend em uma porta dinamica de loopback. PostgreSQL e backend nao escutam em interfaces externas.
@@ -26,9 +26,9 @@ O frontend e servido pelo proprio backend em uma porta dinamica de loopback. Pos
 2. Inicializa o cluster PostgreSQL dentro do perfil do usuario.
 3. Escolhe uma porta livre em `127.0.0.1`.
 4. Cria o banco e aplica migrations de forma idempotente.
-5. Detecta a IA local; sua ausencia nao interrompe a inicializacao.
+5. Inicia ou baixa automaticamente a IA local obrigatoria e o modelo configurado.
 6. Inicia o backend com segredos, banco e CORS definidos em memoria.
-7. Abre o frontend apenas depois do endpoint de saude responder.
+7. Abre o frontend apenas depois de a IA e o endpoint de saude responderem.
 
 No encerramento, o aplicativo fecha apenas os processos que iniciou. O banco recebe parada rapida e controlada.
 
@@ -61,11 +61,11 @@ Isso nao significa que sincronizacao esteja implementada. Uma versao online exig
 
 Sem esses itens, alternar uma URL de banco nao e uma solucao segura de sincronizacao.
 
-## IA local e modo degradado
+## IA local obrigatoria
 
-O instalador principal nao inclui o modelo, devido ao tamanho e ao ciclo de licenciamento/atualizacao. O primeiro uso guiado baixa o pacote standalone oficial do Ollama e o modelo configurado. O modelo fica associado ao perfil local.
+O instalador principal nao inclui o modelo, devido ao tamanho e ao ciclo de licenciamento/atualizacao. Na primeira abertura, o aplicativo baixa automaticamente o pacote standalone oficial do Ollama e o modelo configurado. O modelo fica associado ao perfil local.
 
-Quando a IA falha, o backend mantem o motor matematico, regras deterministicas, documentos, relatorios e banco. Narrativas geradas por modelo local ficam indisponiveis ou usam o fallback deterministico identificado no resultado. Nenhum dado clinico e enviado para um servico externo.
+Quando a IA falha ou a maquina nao possui espaco/internet suficientes, o aplicativo permanece na tela de preparacao e nao libera o uso clinico. Nenhum dado clinico e enviado para um servico externo.
 
 ## Atualizacoes de esquema
 

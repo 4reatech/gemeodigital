@@ -8,6 +8,7 @@ import { runProcess, spawnManaged, waitForHttp } from "./process.mjs";
 
 export class ManagedOllama {
   constructor({ userDataPath, config, notify, log }) {
+    this.userDataPath = userDataPath;
     this.runtimeDir = path.join(userDataPath, "runtime", "ollama");
     this.modelsDir = path.join(userDataPath, "ai", "models");
     this.tempDir = path.join(userDataPath, "temp");
@@ -61,6 +62,42 @@ export class ManagedOllama {
   }
 
   async install(progress) {
+    return this.ensureReady(progress);
+  }
+
+  async ensureReady(progress) {
+    const active = await this.startIfInstalled();
+    if (active.model) return active;
+
+    await this.ensureStorageCapacity();
+    if (active.runtime) {
+      await this.pullModelThroughApi(progress);
+    } else {
+      await this.installRuntime(progress);
+      await this.startRuntime();
+      await this.pullModelWithRuntime(progress);
+    }
+
+    const finalStatus = await this.status();
+    if (!finalStatus.model) throw new Error(`O modelo ${this.model} não ficou disponível após a configuração.`);
+    return finalStatus;
+  }
+
+  async ensureStorageCapacity() {
+    try {
+      const stats = await fs.statfs(this.userDataPath);
+      const availableBytes = Number(stats.bavail) * Number(stats.bsize);
+      const requiredBytes = this.estimatedStorageGb * 1024 ** 3;
+      if (availableBytes < requiredBytes) {
+        throw new Error(`Espaço insuficiente para a IA local. Libere ao menos ${this.estimatedStorageGb} GB e tente novamente.`);
+      }
+    } catch (error) {
+      if (error.message?.includes("Espaço insuficiente")) throw error;
+      await this.log("ollama", `Não foi possível verificar espaço livre: ${error.message}`);
+    }
+  }
+
+  async installRuntime(progress) {
     await Promise.all([
       fs.mkdir(this.runtimeDir, { recursive: true }),
       fs.mkdir(this.modelsDir, { recursive: true }),
@@ -68,7 +105,7 @@ export class ManagedOllama {
     ]);
     const archivePath = path.join(this.tempDir, "ollama-windows-amd64.zip");
     this.notify("ai", "Baixando o runtime local de IA...");
-    const response = await fetch(this.downloadUrl, { redirect: "follow" });
+    const response = await fetch(this.downloadUrl, { redirect: "follow", signal: AbortSignal.timeout(900_000) });
     if (!response.ok || !response.body) throw new Error(`Falha ao baixar o runtime local de IA (HTTP ${response.status}).`);
     const total = Number(response.headers.get("content-length") || 0);
     let received = 0;
@@ -83,7 +120,9 @@ export class ManagedOllama {
     await fs.rm(archivePath, { force: true });
     await fs.access(this.exePath).catch(() => { throw new Error("O pacote de IA baixado não contém ollama.exe."); });
 
-    await this.startRuntime();
+  }
+
+  async pullModelWithRuntime(progress) {
     this.notify("ai", `Baixando o modelo ${this.model}. Esta etapa pode demorar.`);
     progress?.({ stage: "model", percent: 0 });
     await runProcess(this.exePath, ["pull", this.model], {
@@ -93,9 +132,19 @@ export class ManagedOllama {
       label: `Download do modelo ${this.model}`
     });
     progress?.({ stage: "model", percent: 100 });
-    const finalStatus = await this.status();
-    if (!finalStatus.model) throw new Error(`O modelo ${this.model} não ficou disponível após o download.`);
-    return finalStatus;
+  }
+
+  async pullModelThroughApi(progress) {
+    this.notify("ai", `Baixando o modelo ${this.model}. Esta etapa pode demorar.`);
+    progress?.({ stage: "model", percent: 0 });
+    const response = await fetch(`${this.baseUrl}/api/pull`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: this.model, stream: false }),
+      signal: AbortSignal.timeout(3_600_000)
+    });
+    if (!response.ok) throw new Error(`Não foi possível baixar o modelo ${this.model} (HTTP ${response.status}).`);
+    progress?.({ stage: "model", percent: 100 });
   }
 
   async stop() {

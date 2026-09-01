@@ -48,8 +48,10 @@ async function createManager() {
     secrets,
     notify(type, payload) {
       if (type === "status") send("desktop:status", payload);
+      else if (type === "ai-progress") send("desktop:ai-progress", payload);
       else send("desktop:progress", { type, payload });
-    }
+    },
+    allowAiBypass: isSelfTest
   });
 }
 
@@ -379,10 +381,10 @@ function registerIpc() {
     const estimate = manager.config.ai.estimatedStorageGb;
     const confirmation = await dialog.showMessageBox(mainWindow, {
       type: "info",
-      title: "Configurar IA local",
-      message: `Baixar a IA local requer aproximadamente ${estimate} GB livres.`,
-      detail: "O download inclui o runtime e o modelo configurado. Dados clínicos continuarão processados somente neste computador.",
-      buttons: ["Cancelar", "Baixar e configurar"],
+      title: "Reparar IA local",
+      message: `A IA local obrigatória requer aproximadamente ${estimate} GB livres.`,
+      detail: "O download inclui o runtime e o modelo configurado. Dados clínicos continuam somente neste computador.",
+      buttons: ["Cancelar", "Reparar IA"],
       defaultId: 1,
       cancelId: 0,
       noLink: true

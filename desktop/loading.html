@@ -37,7 +37,7 @@
       <ul>
         <li id="database"><span class="estado"></span>Banco de dados local</li>
         <li id="migrations"><span class="estado"></span>Estrutura e atualizações do banco</li>
-        <li id="ai"><span class="estado"></span>IA local opcional</li>
+        <li id="ai"><span class="estado"></span>IA local obrigatória</li>
         <li id="backend"><span class="estado"></span>Serviço clínico</li>
         <li id="frontend"><span class="estado"></span>Interface do aplicativo</li>
       </ul>
@@ -56,6 +56,11 @@
         document.getElementById('mensagem').textContent = status.message || 'Preparando ambiente local...';
       }
       window.onconexoDesktop.onStatus(render);
+      window.onconexoDesktop.onAiProgress((progress) => {
+        const etapa = progress.stage === 'runtime' ? 'Baixando o mecanismo de IA' : 'Baixando o modelo de IA';
+        const percentual = Number.isFinite(progress.percent) ? ` (${progress.percent}%)` : '';
+        document.getElementById('mensagem').textContent = `${etapa}${percentual}.`;
+      });
       window.onconexoDesktop.onStartupError((message) => {
         document.getElementById('erro').textContent = message;
         document.getElementById('erro').style.display = 'block';

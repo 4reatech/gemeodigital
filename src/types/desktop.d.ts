@@ -9,6 +9,7 @@ type OncoNexoDesktopStatus = {
   message?: string;
   backendUrl?: string | null;
   model?: string;
+  aiRequired?: boolean;
   dataPath?: string;
   backupPath?: string;
   offline?: boolean;

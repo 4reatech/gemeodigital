@@ -12,11 +12,12 @@ function redact(text) {
 }
 
 export class LocalServiceManager {
-  constructor({ paths, config, secrets, notify }) {
+  constructor({ paths, config, secrets, notify, allowAiBypass = false }) {
     this.paths = paths;
     this.config = config;
     this.secrets = secrets;
     this.notify = notify;
+    this.allowAiBypass = allowAiBypass;
     this.backend = null;
     this.backendPort = null;
     this.backendUrl = null;
@@ -24,7 +25,7 @@ export class LocalServiceManager {
     this.status = {
       database: "stopped",
       migrations: "pending",
-      ai: "degraded",
+      ai: "pending",
       backend: "stopped",
       frontend: "stopped",
       message: "Preparando ambiente local"
@@ -74,6 +75,7 @@ export class LocalServiceManager {
       OLLAMA_BASE_URL: this.config.ai.baseUrl,
       OLLAMA_MODEL: this.config.ai.model,
       OLLAMA_TIMEOUT_MS: "5000",
+      AI_REQUIRED: this.allowAiBypass ? "false" : String(Boolean(this.config.ai.required)),
       ALLOW_EXTERNAL_AI: "false",
       ANTHROPIC_API_KEY: "",
       ENABLE_DEMO_SSO: "false",
@@ -142,8 +144,15 @@ export class LocalServiceManager {
       this.backendUrl = `http://127.0.0.1:${this.backendPort}`;
       await this.bootstrapDatabase();
 
-      const aiStatus = await this.ollama.startIfInstalled();
-      this.update({ ai: aiStatus.model ? "ready" : "degraded" });
+      if (this.config.ai.required && !this.allowAiBypass) {
+        this.update({ ai: "starting", message: `Preparando IA local obrigatória (${this.config.ai.model})` });
+        const aiStatus = await this.ollama.ensureReady((progress) => this.notify("ai-progress", progress));
+        if (!aiStatus.model) throw new Error(`A IA local obrigatória (${this.config.ai.model}) não ficou disponível.`);
+        this.update({ ai: "ready" });
+      } else {
+        const aiStatus = await this.ollama.startIfInstalled();
+        this.update({ ai: aiStatus.model ? "ready" : "degraded" });
+      }
       await this.startBackend();
       this.started = true;
 
@@ -171,6 +180,7 @@ export class LocalServiceManager {
       ...this.status,
       backendUrl: this.backendUrl,
       model: this.config.ai.model,
+      aiRequired: Boolean(this.config.ai.required),
       dataPath: this.paths.userData,
       backupPath: this.postgres.backupsDir,
       offline: true,
@@ -198,7 +208,7 @@ export class LocalServiceManager {
   }
 
   async setupAi(progress) {
-    const status = await this.ollama.install(progress);
+    const status = await this.ollama.ensureReady(progress);
     this.update({ ai: status.model ? "ready" : "degraded" });
     return status;
   }

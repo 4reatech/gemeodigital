@@ -166,18 +166,18 @@ export function Configuracoes() {
           <Card title="Aplicativo local e proteção de dados">
             <div className="configuracoes__desktop-status">
               <div><span>Banco local</span><strong>{desktopStatus.database === 'ready' ? 'Disponível' : 'Verificar'}</strong></div>
-              <div><span>IA local</span><strong>{desktopStatus.ai === 'ready' ? 'Disponível' : 'Modo degradado'}</strong></div>
+              <div><span>IA local</span><strong>{desktopStatus.ai === 'ready' ? 'Obrigatória e disponível' : 'Indisponível'}</strong></div>
               <div><span>Processamento</span><strong>{desktopStatus.externalDataTransfer === false ? 'Somente neste computador' : 'Verificar configuração'}</strong></div>
               <div><span>Modelo</span><strong>{desktopStatus.model || 'Não configurado'}</strong></div>
             </div>
             <p className="opaco configuracoes__desktop-nota">
-              O prontuário, as simulações e os relatórios permanecem acessíveis sem IA. Backups criados aqui são criptografados e restauráveis pelo mesmo usuário do Windows.
+              A IA local é obrigatória para abrir o OncoNexo. Backups criados aqui são criptografados e restauráveis pelo mesmo usuário do Windows.
             </p>
             <div className="acoes-formulario configuracoes__desktop-acoes">
               <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('folder')}>Abrir pasta de dados</Button>
               <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('restore')}>Restaurar backup</Button>
               <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('backup')}>Criar backup</Button>
-              {desktopStatus.ai !== 'ready' ? <Button type="button" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('ai')}>{operacaoDesktop === 'ai' ? 'Configurando IA...' : 'Configurar IA local'}</Button> : null}
+              {desktopStatus.ai !== 'ready' ? <Button type="button" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('ai')}>{operacaoDesktop === 'ai' ? 'Reparando IA...' : 'Reparar IA local'}</Button> : null}
             </div>
           </Card>
         ) : null}
