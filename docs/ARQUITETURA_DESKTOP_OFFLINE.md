@@ -63,7 +63,7 @@ Sem esses itens, alternar uma URL de banco nao e uma solucao segura de sincroniz
 
 ## IA local obrigatoria
 
-O instalador principal nao inclui o modelo, devido ao tamanho e ao ciclo de licenciamento/atualizacao. Na primeira abertura, o aplicativo baixa automaticamente o pacote standalone oficial do Ollama e o modelo configurado. O modelo fica associado ao perfil local.
+O instalador principal nao inclui o modelo, devido ao tamanho e ao ciclo de licenciamento/atualizacao. Na primeira abertura, o aplicativo consulta o armazenamento padrao do Ollama no perfil do usuario (`%USERPROFILE%\\.ollama\\models`) ou o caminho definido por `OLLAMA_MODELS`. Quando o modelo configurado ja existe, ele e reutilizado sem novo download. Caso contrario, o aplicativo baixa automaticamente o pacote standalone oficial do Ollama e o modelo, expondo o progresso enviado pela API local. O modelo fica associado ao perfil local.
 
 Quando a IA falha ou a maquina nao possui espaco/internet suficientes, o aplicativo permanece na tela de preparacao e nao libera o uso clinico. Nenhum dado clinico e enviado para um servico externo.
 

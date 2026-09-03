@@ -109,13 +109,13 @@ Migrations recentes relevantes:
 
 ### Aplicativo Windows offline
 
-O projeto inclui um shell Electron e um instalador NSIS. A versao instalada inicia PostgreSQL portatil, migrations, IA local, backend e frontend sem terminal. A primeira abertura baixa automaticamente o runtime Ollama e o modelo configurado; a tela de login so e liberada depois da verificacao da IA.
+O projeto inclui um shell Electron e um instalador NSIS. A versao instalada inicia PostgreSQL portatil, migrations, IA local, backend e frontend sem terminal. A primeira abertura verifica primeiro o modelo configurado no armazenamento padrao do Ollama do usuario; somente se ele nao existir o runtime e o modelo sao baixados automaticamente. A tela de login so e liberada depois da verificacao da IA.
 
 ```bash
 npm run desktop:dist
 ```
 
-O instalador e gerado em `release/OncoNexo-Setup-1.0.1.exe`.
+O instalador e gerado em `release/OncoNexo-Setup-1.0.2.exe`.
 
 Consulte:
 
@@ -123,6 +123,7 @@ Consulte:
 - `docs/ARQUITETURA_DESKTOP_OFFLINE.md`
 - `docs/VALIDACAO_MEDICA_RESPONSAVEL.md`
 - `docs/RELATORIO_VALIDACAO_TECNICA.md`
+- `docs/GUIA_VALIDACAO_MEDICA_ONCONEXO.pdf`
 
 ### Ambiente de desenvolvimento
 
