@@ -11,7 +11,7 @@ O instalador nao exige Node.js, PostgreSQL, pgAdmin, Ollama ou terminal. O Postg
 
 ## Instalacao
 
-1. Execute `OncoNexo-Setup-1.0.1.exe`.
+1. Execute `OncoNexo-Setup-1.0.2.exe`.
 2. Escolha a pasta de instalacao e conclua o assistente.
 3. Abra o OncoNexo pelo menu Iniciar ou pelo atalho da area de trabalho.
 4. Na primeira abertura, aguarde a criacao do banco, as migrations e o download automatico da IA local.
@@ -21,7 +21,7 @@ O Windows SmartScreen pode exibir um aviso enquanto o instalador nao possuir uma
 
 ## IA local obrigatoria
 
-O OncoNexo nao abre a tela de login ate que o runtime Ollama e o modelo `mistral:latest` estejam prontos. Esta etapa acontece automaticamente na primeira abertura e requer internet apenas para o download inicial.
+O OncoNexo nao abre a tela de login ate que o runtime Ollama e o modelo `mistral:latest` estejam prontos. Na primeira abertura ele verifica o armazenamento padrao do Ollama no perfil do Windows. Se o modelo ja estiver instalado, ele e reaproveitado imediatamente; se nao estiver, o download automatico mostra o andamento real. Internet e necessaria apenas quando o runtime ou o modelo ainda nao existem.
 
 Se a configuracao for interrompida, a tela de preparacao explica a falha e permite tentar novamente. Em `Configuracoes`, `Reparar IA local` reinstala ou completa o modelo quando necessario.
 

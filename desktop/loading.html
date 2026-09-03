@@ -26,7 +26,7 @@
       button { min-height: 40px; padding: 0 18px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; font-weight: 650; cursor: pointer; }
       button.primary { border-color: #b91c1c; background: #b91c1c; color: #fff; }
       .barra { height: 4px; margin-top: 20px; overflow: hidden; background: #e2e8f0; }
-      .barra span { display: block; width: 32%; height: 100%; background: #b91c1c; animation: carregar 1.3s ease-in-out infinite alternate; }
+      .barra span { display: block; width: 32%; height: 100%; background: #b91c1c; animation: carregar 1.3s ease-in-out infinite alternate; transition: width .2s ease; }
       @keyframes carregar { from { transform: translateX(-20%); } to { transform: translateX(230%); } }
       @media (prefers-reduced-motion: reduce) { .barra span { animation: none; width: 70%; } }
     </style>
@@ -57,9 +57,24 @@
       }
       window.onconexoDesktop.onStatus(render);
       window.onconexoDesktop.onAiProgress((progress) => {
-        const etapa = progress.stage === 'runtime' ? 'Baixando o mecanismo de IA' : 'Baixando o modelo de IA';
+        const textos = {
+          checking: 'Verificando a IA local instalada',
+          runtime: 'Baixando o mecanismo de IA',
+          model: 'Baixando o modelo de IA',
+          ready: 'IA local pronta'
+        };
+        const etapa = textos[progress.stage] || 'Preparando a IA local';
         const percentual = Number.isFinite(progress.percent) ? ` (${progress.percent}%)` : '';
-        document.getElementById('mensagem').textContent = `${etapa}${percentual}.`;
+        const detalhe = progress.detail ? ` - ${progress.detail}` : '';
+        const barra = document.querySelector('#barra span');
+        if (Number.isFinite(progress.percent)) {
+          barra.style.animation = 'none';
+          barra.style.width = `${Math.max(4, progress.percent)}%`;
+        } else {
+          barra.style.width = '32%';
+          barra.style.animation = '';
+        }
+        document.getElementById('mensagem').textContent = `${etapa}${percentual}${detalhe}.`;
       });
       window.onconexoDesktop.onStartupError((message) => {
         document.getElementById('erro').textContent = message;

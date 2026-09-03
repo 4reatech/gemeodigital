@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import { createWriteStream } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -10,7 +11,9 @@ export class ManagedOllama {
   constructor({ userDataPath, config, notify, log }) {
     this.userDataPath = userDataPath;
     this.runtimeDir = path.join(userDataPath, "runtime", "ollama");
-    this.modelsDir = path.join(userDataPath, "ai", "models");
+    // Reaproveita o diretório padrão do Ollama quando ele já foi instalado pelo usuário.
+    // Assim, o aplicativo não baixa um modelo de vários GB pela segunda vez.
+    this.modelsDir = process.env.OLLAMA_MODELS || path.join(os.homedir(), ".ollama", "models");
     this.tempDir = path.join(userDataPath, "temp");
     this.exePath = path.join(this.runtimeDir, "ollama.exe");
     this.baseUrl = config.baseUrl;
@@ -29,7 +32,8 @@ export class ManagedOllama {
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const payload = await response.json();
       const names = (payload.models || []).flatMap((item) => [item.name, item.model]).filter(Boolean);
-      return { runtime: true, model: names.includes(this.model), modelName: this.model, degraded: !names.includes(this.model) };
+      const modelAvailable = names.some((name) => String(name).toLowerCase() === this.model.toLowerCase());
+      return { runtime: true, model: modelAvailable, modelName: this.model, models: names, degraded: !modelAvailable };
     } catch {
       return { runtime: false, model: false, modelName: this.model, degraded: true };
     }
@@ -66,8 +70,12 @@ export class ManagedOllama {
   }
 
   async ensureReady(progress) {
+    progress?.({ stage: "checking", percent: null, detail: "Verificando a IA local instalada" });
     const active = await this.startIfInstalled();
-    if (active.model) return active;
+    if (active.model) {
+      progress?.({ stage: "ready", percent: 100, detail: `Modelo ${this.model} já está disponível` });
+      return active;
+    }
 
     await this.ensureStorageCapacity();
     if (active.runtime) {
@@ -75,7 +83,7 @@ export class ManagedOllama {
     } else {
       await this.installRuntime(progress);
       await this.startRuntime();
-      await this.pullModelWithRuntime(progress);
+      await this.pullModelThroughApi(progress);
     }
 
     const finalStatus = await this.status();
@@ -85,7 +93,8 @@ export class ManagedOllama {
 
   async ensureStorageCapacity() {
     try {
-      const stats = await fs.statfs(this.userDataPath);
+      await fs.mkdir(this.modelsDir, { recursive: true });
+      const stats = await fs.statfs(this.modelsDir);
       const availableBytes = Number(stats.bavail) * Number(stats.bsize);
       const requiredBytes = this.estimatedStorageGb * 1024 ** 3;
       if (availableBytes < requiredBytes) {
@@ -136,15 +145,46 @@ export class ManagedOllama {
 
   async pullModelThroughApi(progress) {
     this.notify("ai", `Baixando o modelo ${this.model}. Esta etapa pode demorar.`);
-    progress?.({ stage: "model", percent: 0 });
+    progress?.({ stage: "model", percent: null, detail: `Iniciando download de ${this.model}` });
     const response = await fetch(`${this.baseUrl}/api/pull`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: this.model, stream: false }),
+      body: JSON.stringify({ name: this.model, stream: true }),
       signal: AbortSignal.timeout(3_600_000)
     });
-    if (!response.ok) throw new Error(`Não foi possível baixar o modelo ${this.model} (HTTP ${response.status}).`);
-    progress?.({ stage: "model", percent: 100 });
+    if (!response.ok || !response.body) {
+      const detail = await response.text().catch(() => "");
+      throw new Error(`Não foi possível baixar o modelo ${this.model} (HTTP ${response.status}). ${detail.slice(0, 240)}`.trim());
+    }
+
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let finished = false;
+    const consumeUpdate = (line) => {
+      if (!line) return;
+      const update = JSON.parse(line);
+      if (update.error) throw new Error(`Não foi possível baixar o modelo ${this.model}: ${update.error}`);
+      const total = Number(update.total);
+      const completed = Number(update.completed);
+      const percent = Number.isFinite(total) && total > 0 && Number.isFinite(completed)
+        ? Math.min(100, Math.round((completed / total) * 100))
+        : null;
+      progress?.({ stage: "model", percent, detail: update.status || `Baixando ${this.model}` });
+      if (update.status === "success") finished = true;
+    };
+    for await (const chunk of Readable.fromWeb(response.body)) {
+      buffer += decoder.decode(chunk, { stream: true });
+      let newline = buffer.indexOf("\n");
+      while (newline >= 0) {
+        const line = buffer.slice(0, newline).trim();
+        buffer = buffer.slice(newline + 1);
+        newline = buffer.indexOf("\n");
+        consumeUpdate(line);
+      }
+    }
+    consumeUpdate(buffer.trim());
+    if (!finished) throw new Error(`O download do modelo ${this.model} terminou sem confirmação do Ollama.`);
+    progress?.({ stage: "model", percent: 100, detail: `Modelo ${this.model} pronto` });
   }
 
   async stop() {
