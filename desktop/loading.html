@@ -5,87 +5,295 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>OncoNexo</title>
     <style>
-      :root { font-family: "Segoe UI", Arial, sans-serif; color: #1e293b; background: #f4f6f8; }
+      :root {
+        font-family: "Segoe UI", Arial, sans-serif;
+        color: #172033;
+        background: #eef1f5;
+      }
       * { box-sizing: border-box; }
-      body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
-      main { width: min(620px, calc(100vw - 40px)); background: #fff; border: 1px solid #d7dde5; border-radius: 8px; padding: 34px; box-shadow: 0 10px 28px rgba(15, 23, 42, .10); }
-      header { display: flex; gap: 16px; align-items: center; padding-bottom: 22px; border-bottom: 1px solid #e5e9ef; }
-      .marca { width: 46px; height: 46px; display: grid; place-items: center; border: 2px solid #b91c1c; border-radius: 50%; color: #b91c1c; font-size: 28px; font-weight: 700; }
-      h1 { margin: 0; font-size: 23px; letter-spacing: 0; }
-      .subtitulo { margin: 4px 0 0; color: #64748b; font-size: 14px; }
-      ul { list-style: none; margin: 24px 0; padding: 0; }
-      li { display: flex; align-items: center; gap: 12px; min-height: 39px; border-bottom: 1px solid #edf0f3; font-size: 14px; }
-      .estado { width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 28px;
+        background: linear-gradient(145deg, #f8fafc 0%, #edf1f5 55%, #e8edf2 100%);
+      }
+      main {
+        width: min(820px, 100%);
+        overflow: hidden;
+        background: #fff;
+        border: 1px solid #d9dfe7;
+        border-radius: 8px;
+        box-shadow: 0 18px 50px rgba(30, 41, 59, .12);
+      }
+      header {
+        display: flex;
+        gap: 15px;
+        align-items: center;
+        padding: 25px 30px;
+        border-bottom: 1px solid #e7ebf0;
+      }
+      .marca {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        flex: 0 0 44px;
+        place-items: center;
+        border: 2px solid #b91c1c;
+        border-radius: 50%;
+        color: #b91c1c;
+        font-size: 27px;
+        font-weight: 700;
+      }
+      h1, h2, p { margin-top: 0; }
+      h1 { margin-bottom: 3px; font-size: 22px; letter-spacing: 0; }
+      h2 { margin-bottom: 10px; font-size: 24px; letter-spacing: 0; }
+      .subtitulo, .texto-secundario { color: #64748b; font-size: 14px; line-height: 1.55; }
+      .conteudo { padding: 32px; }
+      .preparacao-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 34px; align-items: stretch; }
+      .rotulo {
+        margin-bottom: 10px;
+        color: #a31515;
+        font-size: 12px;
+        font-weight: 750;
+        text-transform: uppercase;
+      }
+      #mensagem { min-height: 50px; margin: 20px 0 0; color: #334155; font-size: 15px; line-height: 1.55; }
+      .barra {
+        height: 7px;
+        margin-top: 24px;
+        overflow: hidden;
+        border-radius: 4px;
+        background: #e7ebf0;
+      }
+      .barra span {
+        display: block;
+        width: 8%;
+        height: 100%;
+        border-radius: inherit;
+        background: #b91c1c;
+        transition: width .45s ease;
+      }
+      .dica {
+        min-height: 210px;
+        padding: 24px;
+        border-left: 3px solid #b91c1c;
+        background: #f7f8fa;
+      }
+      .dica-indice { display: block; margin-bottom: 32px; color: #94a3b8; font-size: 12px; font-weight: 700; }
+      .dica h3 { margin: 0 0 10px; font-size: 18px; line-height: 1.3; }
+      .dica p { margin: 0; color: #526071; font-size: 14px; line-height: 1.55; }
+      .pontos { display: flex; gap: 7px; margin-top: 22px; }
+      .ponto { width: 20px; height: 3px; background: #cfd6df; }
+      .ponto.ativo { background: #b91c1c; }
+      details { margin-top: 28px; border-top: 1px solid #e7ebf0; padding-top: 16px; }
+      summary { color: #64748b; font-size: 13px; cursor: pointer; }
+      ul { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; }
+      li { display: flex; align-items: center; gap: 9px; min-height: 31px; color: #64748b; font-size: 12px; }
+      .estado { width: 8px; height: 8px; border-radius: 50%; background: #a8b3c0; }
       li.ready .estado { background: #16804b; }
-      li.running .estado { background: #d97706; }
-      li.degraded .estado { background: #d97706; }
+      li.running .estado, li.degraded .estado { background: #d97706; }
       li.error .estado { background: #b91c1c; }
-      #mensagem { min-height: 44px; margin: 18px 0 0; color: #475569; font-size: 14px; line-height: 1.5; }
-      #erro { display: none; padding: 12px; margin-top: 16px; border-left: 3px solid #b91c1c; background: #fff1f2; color: #991b1b; font-size: 13px; line-height: 1.5; }
-      .acoes { display: none; gap: 10px; margin-top: 18px; }
-      button { min-height: 40px; padding: 0 18px; border: 1px solid #cbd5e1; background: #fff; color: #1e293b; font-weight: 650; cursor: pointer; }
+      #configuracao-ia { display: none; max-width: 640px; margin: 0 auto; }
+      .aviso-privacidade { padding: 14px 16px; margin: 20px 0; border-left: 3px solid #2563a6; background: #f3f7fb; color: #334155; font-size: 13px; line-height: 1.5; }
+      label { display: block; margin: 18px 0 7px; color: #334155; font-size: 13px; font-weight: 700; }
+      input[type="password"] { width: 100%; min-height: 44px; border: 1px solid #b9c3cf; padding: 0 12px; font: inherit; }
+      input[type="password"]:focus { outline: 3px solid rgba(37, 99, 166, .15); border-color: #2563a6; }
+      .consentimento { display: flex; gap: 10px; align-items: flex-start; margin: 15px 0 0; font-weight: 400; line-height: 1.45; }
+      .consentimento input { margin-top: 3px; }
+      .acoes { display: flex; gap: 10px; margin-top: 22px; }
+      button { min-height: 42px; padding: 0 18px; border: 1px solid #bdc7d2; background: #fff; color: #263247; font: inherit; font-weight: 700; cursor: pointer; }
       button.primary { border-color: #b91c1c; background: #b91c1c; color: #fff; }
-      .barra { height: 4px; margin-top: 20px; overflow: hidden; background: #e2e8f0; }
-      .barra span { display: block; width: 32%; height: 100%; background: #b91c1c; animation: carregar 1.3s ease-in-out infinite alternate; transition: width .2s ease; }
-      @keyframes carregar { from { transform: translateX(-20%); } to { transform: translateX(230%); } }
-      @media (prefers-reduced-motion: reduce) { .barra span { animation: none; width: 70%; } }
+      button:disabled { cursor: wait; opacity: .6; }
+      #configuracao-mensagem { min-height: 21px; margin: 14px 0 0; color: #526071; font-size: 13px; }
+      #erro { display: none; padding: 14px 16px; margin-top: 20px; border-left: 3px solid #b91c1c; background: #fff1f2; color: #991b1b; font-size: 13px; line-height: 1.5; }
+      #acoes-erro { display: none; }
+      @media (max-width: 700px) {
+        body { padding: 14px; }
+        .conteudo { padding: 24px; }
+        .preparacao-grid { grid-template-columns: 1fr; }
+        .dica { min-height: 160px; }
+        ul { grid-template-columns: 1fr; }
+        .acoes { flex-direction: column; }
+      }
+      @media (prefers-reduced-motion: reduce) { .barra span { transition: none; } }
     </style>
   </head>
   <body>
     <main>
-      <header><div class="marca">+</div><div><h1>OncoNexo</h1><p class="subtitulo">Preparando o ambiente clínico local</p></div></header>
-      <ul>
-        <li id="database"><span class="estado"></span>Banco de dados local</li>
-        <li id="migrations"><span class="estado"></span>Estrutura e atualizações do banco</li>
-        <li id="ai"><span class="estado"></span>IA local obrigatória</li>
-        <li id="backend"><span class="estado"></span>Serviço clínico</li>
-        <li id="frontend"><span class="estado"></span>Interface do aplicativo</li>
-      </ul>
-      <div class="barra" id="barra"><span></span></div>
-      <p id="mensagem" role="status">Verificando componentes locais...</p>
-      <div id="erro" role="alert"></div>
-      <div class="acoes" id="acoes"><button class="primary" id="tentar">Tentar novamente</button><button id="sair">Fechar</button></div>
+      <header>
+        <div class="marca">+</div>
+        <div><h1>OncoNexo</h1><p class="subtitulo">Gêmeo Digital Oncológico</p></div>
+      </header>
+      <div class="conteudo">
+        <section id="preparacao">
+          <div class="preparacao-grid">
+            <div>
+              <p class="rotulo">Seu ambiente clínico</p>
+              <h2 id="titulo-preparacao">Preparando o OncoNexo</h2>
+              <p class="texto-secundario">Na primeira abertura, esta etapa pode levar alguns minutos. Nas próximas, o acesso será mais rápido.</p>
+              <div class="barra" id="barra" role="progressbar" aria-label="Progresso da inicialização" aria-valuemin="0" aria-valuemax="100" aria-valuenow="8"><span></span></div>
+              <p id="mensagem" role="status" aria-live="polite">Organizando seu espaço de trabalho...</p>
+            </div>
+            <aside class="dica" aria-live="polite">
+              <span class="dica-indice" id="dica-indice">CONHEÇA O ONCONEXO · 1 DE 4</span>
+              <h3 id="dica-titulo">Acompanhe cada paciente em um só lugar</h3>
+              <p id="dica-texto">Exames, alertas, histórico e simulações permanecem conectados ao perfil clínico.</p>
+              <div class="pontos" id="pontos" aria-hidden="true"></div>
+            </aside>
+          </div>
+          <details>
+            <summary>Detalhes da inicialização</summary>
+            <ul>
+              <li id="database"><span class="estado"></span>Armazenamento local</li>
+              <li id="migrations"><span class="estado"></span>Atualizações internas</li>
+              <li id="ai"><span class="estado"></span>Análises assistidas</li>
+              <li id="backend"><span class="estado"></span>Recursos clínicos</li>
+              <li id="frontend"><span class="estado"></span>Interface do aplicativo</li>
+            </ul>
+          </details>
+          <div id="erro" role="alert"></div>
+          <div class="acoes" id="acoes-erro"><button class="primary" id="tentar">Tentar novamente</button><button id="sair">Fechar</button></div>
+        </section>
+
+        <section id="configuracao-ia" aria-labelledby="titulo-ia">
+          <p class="rotulo">Configuração única neste computador</p>
+          <h2 id="titulo-ia">Ative as análises assistidas</h2>
+          <p class="texto-secundario">A IA ajuda a organizar o texto extraído dos exames e a redigir explicações. As simulações matemáticas e o banco clínico continuam sendo executados localmente.</p>
+          <div class="aviso-privacidade">Somente o conteúdo necessário à análise é enviado à OpenAI. Use dados clínicos identificáveis apenas com autorização institucional e consentimento adequado.</div>
+          <form id="formulario-ia">
+            <label for="chave-api" id="rotulo-chave">Chave da API da OpenAI</label>
+            <input id="chave-api" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..." />
+            <label class="consentimento"><input id="consentimento" type="checkbox" /> <span>Estou ciente do envio online necessário para as funções de IA.</span></label>
+            <p class="texto-secundario" style="margin: 13px 0 0;">A chave será criptografada pela conta atual do Windows e não será solicitada novamente neste computador, inclusive após uma reinstalação comum.</p>
+            <div class="acoes">
+              <button class="primary" id="ativar-ia" type="submit">Ativar IA e continuar</button>
+              <button id="modo-limitado" type="button">Continuar sem IA por enquanto</button>
+            </div>
+            <p id="configuracao-mensagem" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+      </div>
     </main>
     <script>
       const states = ['database', 'migrations', 'ai', 'backend', 'frontend'];
+      const tips = [
+        ['Acompanhe cada paciente em um só lugar', 'Exames, alertas, histórico e simulações permanecem conectados ao perfil clínico.'],
+        ['Revise os dados antes da análise', 'Valores extraídos automaticamente só devem orientar o modelo após a confirmação do profissional.'],
+        ['Entenda o que sustenta cada resultado', 'O relatório registra dados usados, incertezas, versão do modelo e limitações da simulação.'],
+        ['Use a simulação como apoio à decisão', 'O OncoNexo compara hipóteses clínicas, sem substituir diretrizes ou o julgamento médico.']
+      ];
+      let tipIndex = 0;
+      let aiConfigured = false;
+      const points = document.getElementById('pontos');
+      tips.forEach((_, index) => {
+        const point = document.createElement('span');
+        point.className = `ponto${index === 0 ? ' ativo' : ''}`;
+        points.appendChild(point);
+      });
+
+      function showTip(index) {
+        tipIndex = index % tips.length;
+        document.getElementById('dica-indice').textContent = `CONHEÇA O ONCONEXO · ${tipIndex + 1} DE ${tips.length}`;
+        document.getElementById('dica-titulo').textContent = tips[tipIndex][0];
+        document.getElementById('dica-texto').textContent = tips[tipIndex][1];
+        [...points.children].forEach((point, pointIndex) => point.classList.toggle('ativo', pointIndex === tipIndex));
+      }
+      const tipTimer = setInterval(() => showTip(tipIndex + 1), 4300);
+
+      function naturalMessage(status) {
+        if (status.database !== 'ready') return 'Organizando seu espaço de trabalho...';
+        if (status.migrations !== 'ready') return 'Preparando os recursos necessários para esta versão...';
+        if (status.backend !== 'ready') return 'Conectando as áreas clínicas do aplicativo...';
+        if (status.frontend !== 'ready') return 'Ajustando a interface para o primeiro acesso...';
+        return 'Tudo pronto. Estamos terminando de carregar seu ambiente clínico.';
+      }
+
+      function progressValue(status) {
+        let value = 8;
+        if (status.database === 'ready') value = 30;
+        if (status.migrations === 'ready') value = 60;
+        if (status.backend === 'ready') value = 88;
+        if (status.frontend === 'ready') value = 100;
+        return value;
+      }
+
       function render(status) {
         states.forEach((key) => {
           const node = document.getElementById(key);
-          node.className = status[key] === 'ready' ? 'ready' : status[key] === 'error' ? 'error' : status[key] === 'degraded' ? 'degraded' : status[key] === 'running' || status[key] === 'starting' ? 'running' : '';
+          const state = status[key];
+          node.className = state === 'ready' ? 'ready' : state === 'error' ? 'error' : state === 'degraded' ? 'degraded' : ['running', 'starting'].includes(state) ? 'running' : '';
         });
-        document.getElementById('mensagem').textContent = status.message || 'Preparando ambiente local...';
+        const value = progressValue(status);
+        document.querySelector('#barra span').style.width = `${value}%`;
+        document.getElementById('barra').setAttribute('aria-valuenow', String(value));
+        document.getElementById('mensagem').textContent = naturalMessage(status);
       }
+
       window.onconexoDesktop.onStatus(render);
-      window.onconexoDesktop.onAiProgress((progress) => {
-        const textos = {
-          checking: 'Verificando a IA local instalada',
-          runtime: 'Baixando o mecanismo de IA',
-          model: 'Baixando o modelo de IA',
-          ready: 'IA local pronta'
-        };
-        const etapa = textos[progress.stage] || 'Preparando a IA local';
-        const percentual = Number.isFinite(progress.percent) ? ` (${progress.percent}%)` : '';
-        const detalhe = progress.detail ? ` - ${progress.detail}` : '';
-        const barra = document.querySelector('#barra span');
-        if (Number.isFinite(progress.percent)) {
-          barra.style.animation = 'none';
-          barra.style.width = `${Math.max(4, progress.percent)}%`;
-        } else {
-          barra.style.width = '32%';
-          barra.style.animation = '';
+      window.onconexoDesktop.onAiSetupRequired((status) => {
+        clearInterval(tipTimer);
+        aiConfigured = status.configured === true;
+        document.getElementById('preparacao').style.display = 'none';
+        document.getElementById('configuracao-ia').style.display = 'block';
+        if (aiConfigured) {
+          document.getElementById('rotulo-chave').textContent = 'Substituir a chave da API (opcional)';
+          document.getElementById('chave-api').placeholder = 'Deixe em branco para usar a chave protegida';
         }
-        document.getElementById('mensagem').textContent = `${etapa}${percentual}${detalhe}.`;
+        document.getElementById('chave-api').focus();
+      });
+      window.onconexoDesktop.onFinishingStartup((status) => {
+        document.getElementById('configuracao-ia').style.display = 'none';
+        document.getElementById('preparacao').style.display = 'block';
+        document.getElementById('titulo-preparacao').textContent = 'OncoNexo pronto';
+        document.getElementById('mensagem').textContent = status.message;
+        document.querySelector('#barra span').style.width = '100%';
       });
       window.onconexoDesktop.onStartupError((message) => {
+        document.getElementById('configuracao-ia').style.display = 'none';
+        document.getElementById('preparacao').style.display = 'block';
         document.getElementById('erro').textContent = message;
         document.getElementById('erro').style.display = 'block';
-        document.getElementById('acoes').style.display = 'flex';
-        document.getElementById('barra').style.display = 'none';
+        document.getElementById('acoes-erro').style.display = 'flex';
       });
+
+      document.getElementById('formulario-ia').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const input = document.getElementById('chave-api');
+        const consent = document.getElementById('consentimento');
+        const message = document.getElementById('configuracao-mensagem');
+        if (!consent.checked) {
+          message.textContent = 'Confirme a ciência sobre o envio online para continuar.';
+          return;
+        }
+        if (!aiConfigured && !input.value.trim()) {
+          message.textContent = 'Informe uma chave da API da OpenAI.';
+          input.focus();
+          return;
+        }
+        const buttons = document.querySelectorAll('#formulario-ia button');
+        buttons.forEach((button) => { button.disabled = true; });
+        message.textContent = 'Protegendo a chave e verificando o acesso à IA...';
+        try {
+          await window.onconexoDesktop.configureInitialAi({ apiKey: input.value });
+          input.value = '';
+          message.textContent = 'IA ativada. Estamos terminando de carregar.';
+          await window.onconexoDesktop.finishInitialAi('online');
+        } catch (error) {
+          input.value = '';
+          message.textContent = error?.message || 'Não foi possível verificar a IA. Confira a chave e a conexão.';
+          buttons.forEach((button) => { button.disabled = false; });
+          input.focus();
+        }
+      });
+      document.getElementById('modo-limitado').onclick = async () => {
+        document.getElementById('configuracao-mensagem').textContent = 'Entrando no modo limitado. A IA poderá ser ativada depois em Configurações.';
+        await window.onconexoDesktop.finishInitialAi('limited');
+      };
       document.getElementById('tentar').onclick = async () => {
         document.getElementById('erro').style.display = 'none';
-        document.getElementById('acoes').style.display = 'none';
-        document.getElementById('barra').style.display = 'block';
+        document.getElementById('acoes-erro').style.display = 'none';
         await window.onconexoDesktop.retryStartup();
       };
       document.getElementById('sair').onclick = () => window.onconexoDesktop.quit();

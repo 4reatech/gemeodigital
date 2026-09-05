@@ -8,11 +8,9 @@
     "preferredPort": 32100
   },
   "ai": {
-    "provider": "ollama-local",
-    "required": true,
-    "baseUrl": "http://127.0.0.1:11434",
-    "model": "mistral:latest",
-    "windowsStandaloneUrl": "https://ollama.com/download/ollama-windows-amd64.zip",
-    "estimatedStorageGb": 6
+    "provider": "openai",
+    "required": false,
+    "model": "gpt-5-mini-2025-08-07",
+    "timeoutMs": 60000
   }
 }

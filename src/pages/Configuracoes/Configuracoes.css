@@ -73,6 +73,10 @@
 .configuracoes__desktop-status strong { overflow-wrap: anywhere; font-size: 0.86rem; }
 .configuracoes__desktop-nota { margin: 14px 0 0; }
 .configuracoes__desktop-acoes { flex-wrap: wrap; }
+.configuracoes__ai-form { display: grid; gap: 14px; margin-top: 18px; max-width: 720px; }
+.configuracoes__ai-consent { display: flex; align-items: flex-start; gap: 10px; line-height: 1.5; cursor: pointer; }
+.configuracoes__ai-consent input { width: 18px; height: 18px; flex: 0 0 18px; margin-top: 2px; }
+.configuracoes__ai-form p { margin: 0; font-size: .85rem; }
 
 @media (max-width: 760px) {
   .configuracoes__desktop-status { grid-template-columns: repeat(2, minmax(0, 1fr)); }

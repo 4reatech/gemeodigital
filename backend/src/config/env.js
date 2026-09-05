@@ -1,6 +1,7 @@
 import dotenv from "dotenv";
 import { z } from "zod";
 
+dotenv.config({ path: ".env.openai.local" });
 dotenv.config();
 
 const booleanFromEnv = z.preprocess((value) => {
@@ -23,6 +24,9 @@ const schema = z.object({
   OLLAMA_BASE_URL: z.string().url().default("http://127.0.0.1:11434"),
   OLLAMA_MODEL: z.string().default("mistral:latest"),
   OLLAMA_TIMEOUT_MS: z.coerce.number().int().positive().default(15000),
+  OPENAI_API_KEY: z.string().trim().default(""),
+  OPENAI_MODEL: z.string().min(1).default("gpt-5-mini-2025-08-07"),
+  OPENAI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(60000),
   AI_REQUIRED: booleanFromEnv.default(false),
   ANTHROPIC_API_KEY: z.string().default(""),
   ANTHROPIC_MODEL: z.string().default("claude-3-5-sonnet-latest"),

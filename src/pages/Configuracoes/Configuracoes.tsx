@@ -8,6 +8,7 @@ import { useTemaVisual } from '../../contexts/TemaVisualContext';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
 import { getUsuarioSessao } from '../../utils/session';
 import './Configuracoes.css';
+import { ConfiguracaoIA } from './ConfiguracaoIA';
 
 const CHAVE_PERFIL = 'gemeo-perfil-configuracoes';
 
@@ -91,7 +92,7 @@ export function Configuracoes() {
     return desktop.onStatus(setDesktopStatus);
   }, []);
 
-  async function executarOperacaoDesktop(tipo: 'backup' | 'restore' | 'ai' | 'folder') {
+  async function executarOperacaoDesktop(tipo: 'backup' | 'restore' | 'folder') {
     const desktop = window.onconexoDesktop;
     if (!desktop) return;
     setOperacaoDesktop(tipo);
@@ -103,9 +104,6 @@ export function Configuracoes() {
       } else if (tipo === 'restore') {
         const result = await desktop.restoreBackup();
         if (!result.canceled) setMensagem('Backup restaurado e banco local verificado.');
-      } else if (tipo === 'ai') {
-        const result = await desktop.setupAi();
-        if (!result.canceled) setMensagem('IA local instalada e modelo verificado.');
       } else {
         await desktop.openDataFolder();
       }
@@ -166,21 +164,22 @@ export function Configuracoes() {
           <Card title="Aplicativo local e proteção de dados">
             <div className="configuracoes__desktop-status">
               <div><span>Banco local</span><strong>{desktopStatus.database === 'ready' ? 'Disponível' : 'Verificar'}</strong></div>
-              <div><span>IA local</span><strong>{desktopStatus.ai === 'ready' ? 'Obrigatória e disponível' : 'Indisponível'}</strong></div>
-              <div><span>Processamento</span><strong>{desktopStatus.externalDataTransfer === false ? 'Somente neste computador' : 'Verificar configuração'}</strong></div>
+              <div><span>IA online</span><strong>{desktopStatus.aiEnabled ? 'OpenAI habilitada' : 'Desativada'}</strong></div>
+              <div><span>Dados e cálculos</span><strong>Banco e simulação locais</strong></div>
               <div><span>Modelo</span><strong>{desktopStatus.model || 'Não configurado'}</strong></div>
             </div>
             <p className="opaco configuracoes__desktop-nota">
-              A IA local é obrigatória para abrir o OncoNexo. Backups criados aqui são criptografados e restauráveis pelo mesmo usuário do Windows.
+              Prontuários e resultados salvos continuam acessíveis sem internet. Backups criados aqui são criptografados e restauráveis pelo mesmo usuário do Windows.
             </p>
             <div className="acoes-formulario configuracoes__desktop-acoes">
               <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('folder')}>Abrir pasta de dados</Button>
               <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('restore')}>Restaurar backup</Button>
               <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('backup')}>Criar backup</Button>
-              {desktopStatus.ai !== 'ready' ? <Button type="button" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('ai')}>{operacaoDesktop === 'ai' ? 'Reparando IA...' : 'Reparar IA local'}</Button> : null}
             </div>
           </Card>
         ) : null}
+
+        <ConfiguracaoIA />
 
         <Card title="Aparencia e acessibilidade">
           <p className="opaco" style={{ marginBottom: 12 }}>

@@ -1,23 +1,25 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { PortablePostgres } from "./postgres.mjs";
-import { ManagedOllama } from "./ollama.mjs";
+import { checkOpenAI } from "../../backend/src/services/openaiClient.js";
 import { findAvailablePort, runProcess, spawnManaged, waitForHttp } from "./process.mjs";
 
 function redact(text) {
   return String(text)
     .replace(/postgresql:\/\/[^\s@]+@/gi, "postgresql://[credenciais]@")
     .replace(/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer [token]")
+    .replace(/sk-[A-Za-z0-9_-]+/g, "[chave protegida]")
     .replace(/"(password|password_hash|token|refreshToken)"\s*:\s*"[^"]+"/gi, '"$1":"[protegido]"');
 }
 
 export class LocalServiceManager {
-  constructor({ paths, config, secrets, notify, allowAiBypass = false }) {
+  constructor({ paths, config, secrets, notify, aiSettings = {}, allowAiBypass = false }) {
     this.paths = paths;
     this.config = config;
     this.secrets = secrets;
     this.notify = notify;
     this.allowAiBypass = allowAiBypass;
+    this.aiSettings = aiSettings;
     this.backend = null;
     this.backendPort = null;
     this.backendUrl = null;
@@ -35,12 +37,6 @@ export class LocalServiceManager {
       userDataPath: paths.userData,
       secrets,
       notify
-    });
-    this.ollama = new ManagedOllama({
-      userDataPath: paths.userData,
-      config: config.ai,
-      notify,
-      log: (source, text) => this.appendLog(source, text)
     });
   }
 
@@ -72,11 +68,11 @@ export class LocalServiceManager {
       FRONTEND_DIST_PATH: this.paths.frontendDir,
       LOG_FILE: path.join(this.paths.userData, "logs", "backend.log"),
       LOG_LEVEL: "info",
-      OLLAMA_BASE_URL: this.config.ai.baseUrl,
-      OLLAMA_MODEL: this.config.ai.model,
-      OLLAMA_TIMEOUT_MS: "5000",
-      AI_REQUIRED: this.allowAiBypass ? "false" : String(Boolean(this.config.ai.required)),
-      ALLOW_EXTERNAL_AI: "false",
+      OPENAI_API_KEY: this.allowAiBypass ? "" : this.aiSettings.apiKey || "",
+      OPENAI_MODEL: this.config.ai.model,
+      OPENAI_TIMEOUT_MS: String(this.config.ai.timeoutMs),
+      AI_REQUIRED: "false",
+      ALLOW_EXTERNAL_AI: String(!this.allowAiBypass && this.aiSettings.enabled === true),
       ANTHROPIC_API_KEY: "",
       ENABLE_DEMO_SSO: "false",
       SEED_DEMO_DATA: "false",
@@ -144,15 +140,7 @@ export class LocalServiceManager {
       this.backendUrl = `http://127.0.0.1:${this.backendPort}`;
       await this.bootstrapDatabase();
 
-      if (this.config.ai.required && !this.allowAiBypass) {
-        this.update({ ai: "starting", message: `Preparando IA local obrigatória (${this.config.ai.model})` });
-        const aiStatus = await this.ollama.ensureReady((progress) => this.notify("ai-progress", progress));
-        if (!aiStatus.model) throw new Error(`A IA local obrigatória (${this.config.ai.model}) não ficou disponível.`);
-        this.update({ ai: "ready" });
-      } else {
-        const aiStatus = await this.ollama.startIfInstalled();
-        this.update({ ai: aiStatus.model ? "ready" : "degraded" });
-      }
+      this.update({ ai: "degraded", aiMessage: this.aiSettings.error || "Configure ou teste a OpenAI em Configurações." });
       await this.startBackend();
       this.started = true;
 
@@ -170,7 +158,6 @@ export class LocalServiceManager {
   async stop() {
     this.started = false;
     await this.stopBackend().catch(() => {});
-    await this.ollama.stop().catch(() => {});
     await this.postgres.stop().catch(() => {});
     this.update({ database: "stopped", backend: "stopped", frontend: "stopped", message: "Serviços locais encerrados" });
   }
@@ -180,11 +167,13 @@ export class LocalServiceManager {
       ...this.status,
       backendUrl: this.backendUrl,
       model: this.config.ai.model,
-      aiRequired: Boolean(this.config.ai.required),
+      aiRequired: false,
+      aiConfigured: Boolean(this.aiSettings.apiKey),
+      aiEnabled: this.aiSettings.enabled === true,
       dataPath: this.paths.userData,
       backupPath: this.postgres.backupsDir,
-      offline: true,
-      externalDataTransfer: false
+      offline: !this.aiSettings.enabled,
+      externalDataTransfer: this.aiSettings.enabled === true
     };
   }
 
@@ -207,9 +196,28 @@ export class LocalServiceManager {
     return true;
   }
 
-  async setupAi(progress) {
-    const status = await this.ollama.ensureReady(progress);
-    this.update({ ai: status.model ? "ready" : "degraded" });
-    return status;
+  async setupAi() {
+    if (!this.aiSettings.enabled || !this.aiSettings.apiKey) throw new Error("Configure a chave e habilite o envio para a OpenAI.");
+    try {
+      await checkOpenAI({ apiKey: this.aiSettings.apiKey, model: this.config.ai.model });
+      this.update({ ai: "ready", aiMessage: "Chave e modelo verificados. O saldo é verificado a cada geração." });
+    } catch (error) {
+      this.update({ ai: "degraded", aiMessage: error.message });
+      throw error;
+    }
+    return this.getStatus();
+  }
+
+  async verifyAiCredentials(apiKey) {
+    const key = typeof apiKey === "string" && apiKey.trim() ? apiKey.trim() : this.aiSettings.apiKey;
+    return checkOpenAI({ apiKey: key, model: this.config.ai.model });
+  }
+
+  async applyAiSettings(settings) {
+    await this.stopBackend();
+    this.aiSettings = settings;
+    this.update({ ai: "degraded", aiMessage: "Configuração salva. Teste a conexão com a OpenAI." });
+    await this.startBackend();
+    return this.getStatus();
   }
 }

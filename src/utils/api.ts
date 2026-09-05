@@ -895,6 +895,7 @@ export async function createPatientTimelineEvent(patientId: string, input: {
 }
 
 export type ClassificacaoExameMedicoApi = {
+  ai?: { provider: string; model?: string; response_id?: string; generated_at?: string; usage?: Record<string, number>; status: string; message?: string };
   ehExameMedico: boolean;
   confianca: number;
   motivo: string;
@@ -915,6 +916,22 @@ export type ClassificacaoExameMedicoApi = {
   }>;
   structuredData?: Record<string, unknown>;
 };
+
+export type AiStatus = {
+  provider: string;
+  model: string;
+  configured: boolean;
+  enabled: boolean;
+  state: string;
+  message: string;
+  checkedAt: string | null;
+  lastUsage?: { input_tokens: number; output_tokens: number; total_tokens: number } | null;
+};
+
+export async function getAiStatus(test = false): Promise<AiStatus> {
+  const result = await apiRequest<{ data: AiStatus }>(test ? '/api/ai/test' : '/api/ai/status', test ? { method: 'POST' } : {});
+  return result.data;
+}
 
 export async function classifyMedicalExam(input: {
   fileName: string;
