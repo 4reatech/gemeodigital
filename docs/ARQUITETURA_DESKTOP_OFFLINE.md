@@ -15,7 +15,7 @@ Electron
       -> PostgreSQL portatil 16.15
       -> migrations Knex
       -> backend Express
-      -> Ollama local obrigatorio
+      -> API OpenAI via HTTPS, quando habilitada
 ```
 
 O frontend e servido pelo proprio backend em uma porta dinamica de loopback. PostgreSQL e backend nao escutam em interfaces externas.
@@ -26,9 +26,9 @@ O frontend e servido pelo proprio backend em uma porta dinamica de loopback. Pos
 2. Inicializa o cluster PostgreSQL dentro do perfil do usuario.
 3. Escolhe uma porta livre em `127.0.0.1`.
 4. Cria o banco e aplica migrations de forma idempotente.
-5. Inicia ou baixa automaticamente a IA local obrigatoria e o modelo configurado.
+5. Lê a chave protegida e a preferência de envio para a OpenAI, sem baixar runtimes de IA.
 6. Inicia o backend com segredos, banco e CORS definidos em memoria.
-7. Abre o frontend apenas depois de a IA e o endpoint de saude responderem.
+7. Abre o frontend depois que o endpoint de saúde local responde. A indisponibilidade de IA não bloqueia o login.
 
 No encerramento, o aplicativo fecha apenas os processos que iniciou. O banco recebe parada rapida e controlada.
 
@@ -41,7 +41,7 @@ No encerramento, o aplicativo fecha apenas os processos que iniciou. O banco rec
 - Backups sao cifrados com AES-256-GCM.
 - Logs removem URLs com credenciais, bearer tokens e campos de senha conhecidos.
 - Dados demonstrativos e SSO de demonstracao ficam desabilitados no desktop.
-- Provedores externos de IA ficam desabilitados.
+- A OpenAI permanece desabilitada até configuração explícita; a chave fica em arquivo separado protegido por `safeStorage`.
 
 O banco ativo permanece em arquivos PostgreSQL comuns. A protecao de disco depende do perfil do Windows e, em ambiente clinico, de criptografia integral como BitLocker. Nao ha ainda cofre institucional de chaves, trilha imutavel externa ou integracao com identidade hospitalar.
 
@@ -61,11 +61,11 @@ Isso nao significa que sincronizacao esteja implementada. Uma versao online exig
 
 Sem esses itens, alternar uma URL de banco nao e uma solucao segura de sincronizacao.
 
-## IA local obrigatoria
+## IA online e modo degradado
 
-O instalador principal nao inclui o modelo, devido ao tamanho e ao ciclo de licenciamento/atualizacao. Na primeira abertura, o aplicativo consulta o armazenamento padrao do Ollama no perfil do usuario (`%USERPROFILE%\\.ollama\\models`) ou o caminho definido por `OLLAMA_MODELS`. Quando o modelo configurado ja existe, ele e reutilizado sem novo download. Caso contrario, o aplicativo baixa automaticamente o pacote standalone oficial do Ollama e o modelo, expondo o progresso enviado pela API local. O modelo fica associado ao perfil local.
+O backend centraliza as três chamadas de IA em `modules/ai/service.js` e `services/openaiClient.js`, usando a Responses API. O modelo padrão tem snapshot fixo para rastreabilidade. OCR, extração determinística, ODE, Monte Carlo e aprendizado numérico continuam locais. Detalhes em `IA_OPENAI.md`.
 
-Quando a IA falha ou a maquina nao possui espaco/internet suficientes, o aplicativo permanece na tela de preparacao e nao libera o uso clinico. Nenhum dado clinico e enviado para um servico externo.
+Quando a IA falha, a aplicação mantém acesso ao banco, simulações e relatórios salvos. Os fallbacks são identificados como locais. Não há envio em segundo plano para outro provedor. O modo online envia texto de exames e dados de simulação para a OpenAI; `store:false` não equivale a retenção zero pelo provedor.
 
 ## Atualizacoes de esquema
 

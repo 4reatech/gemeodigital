@@ -10,6 +10,9 @@ type OncoNexoDesktopStatus = {
   backendUrl?: string | null;
   model?: string;
   aiRequired?: boolean;
+  aiConfigured?: boolean;
+  aiEnabled?: boolean;
+  aiMessage?: string;
   dataPath?: string;
   backupPath?: string;
   offline?: boolean;
@@ -22,6 +25,9 @@ interface Window {
     createBackup(): Promise<{ canceled: boolean; path?: string }>;
     restoreBackup(): Promise<{ canceled: boolean }>;
     setupAi(): Promise<{ canceled: boolean; status?: unknown }>;
+    saveAi(settings: { apiKey: string; enabled: boolean }): Promise<OncoNexoDesktopStatus>;
+    configureInitialAi(settings: { apiKey: string }): Promise<{ ok: boolean; status: OncoNexoDesktopStatus }>;
+    finishInitialAi(mode: 'online' | 'limited'): Promise<{ ok: boolean }>;
     openDataFolder(): Promise<string>;
     retryStartup(): Promise<unknown>;
     quit(): Promise<void>;
@@ -29,5 +35,7 @@ interface Window {
     onProgress(callback: (progress: unknown) => void): () => void;
     onStartupError(callback: (message: string) => void): () => void;
     onAiProgress(callback: (progress: { stage: string; percent: number }) => void): () => void;
+    onAiSetupRequired(callback: (status: { configured: boolean; enabled: boolean; model: string }) => void): () => void;
+    onFinishingStartup(callback: (status: { message: string }) => void): () => void;
   };
 }

@@ -1,6 +1,6 @@
 # OncoNexo
 
-Plataforma academica/prototipo de apoio a decisão clínica oncológica baseada em Digital Twin. O projeto combina frontend React, backend Express, PostgreSQL, OCR/extração de exames, IA local via Ollama e um motor matematico com EDOs, Monte Carlo, Extended Kalman Filter, pseudoprogressao imunologica e camada cientifica auditavel.
+Plataforma academica/prototipo de apoio a decisão clínica oncológica baseada em Digital Twin. O projeto combina frontend React, backend Express, PostgreSQL, OCR/extração de exames, IA online pela API da OpenAI e um motor matematico com EDOs, Monte Carlo, Extended Kalman Filter, pseudoprogressao imunologica e camada cientifica auditavel.
 
 > O OncoNexo não e dispositivo médico validado. Nenhuma saida deve substituir julgamento médico, diretrizes locais, bula, prontuario completo, revisão radiologica ou decisão da equipe assistencial.
 
@@ -8,7 +8,7 @@ Plataforma academica/prototipo de apoio a decisão clínica oncológica baseada 
 
 - Frontend React + TypeScript + Vite.
 - Backend Node/Express com Knex/PostgreSQL.
-- IA local obrigatoria via Ollama, instalada automaticamente na primeira abertura do desktop.
+- IA online pelo GPT-5 mini, com chave protegida no desktop e configuração no backend web. Não exige Ollama.
 - OCR e classificação de documentos/exames.
 - Digital Twin com estado `T(t)`, `M(t)`, `I(t)` e volume observado `V(t)=T(t)+M(t)`.
 - Monte Carlo com envelope percentilico.
@@ -92,7 +92,7 @@ Cada simulação salva em `parameters_used`:
 - uncertainty propagation;
 - PPI e explicabilidade;
 - metadados regulatorios;
-- narrativa da IA local.
+- narrativa da OpenAI, modelo, identificador da resposta e consumo de tokens (ou fallback identificado).
 
 A RFC-003 acrescenta seed determinística, fingerprint canônico de entrada, amostras paramétricas persistidas, resumo de resultado único para frontend/PDF, intervalos IC95%, P10/P50/P90 e auditoria automática bloqueante. Uma chamada idêntica reutiliza exatamente o mesmo registro auditado.
 
@@ -107,15 +107,15 @@ Migrations recentes relevantes:
 
 ## Como rodar
 
-### Aplicativo Windows offline
+### Aplicativo Windows com banco local e IA online
 
-O projeto inclui um shell Electron e um instalador NSIS. A versao instalada inicia PostgreSQL portatil, migrations, IA local, backend e frontend sem terminal. A primeira abertura verifica primeiro o modelo configurado no armazenamento padrao do Ollama do usuario; somente se ele nao existir o runtime e o modelo sao baixados automaticamente. A tela de login so e liberada depois da verificacao da IA.
+O projeto inclui um shell Electron e um instalador NSIS. A versão instalada inicia PostgreSQL portátil, migrations, backend e frontend sem terminal. Em Configurações, informe a chave da OpenAI e habilite o envio online. A IA exige internet e saldo da API; prontuários e cálculos locais continuam disponíveis quando ela não responde. O aplicativo não instala nem inicia Ollama.
 
 ```bash
 npm run desktop:dist
 ```
 
-O instalador e gerado em `release/OncoNexo-Setup-1.0.2.exe`.
+O instalador é gerado em `release/OncoNexo-Setup-1.2.0.exe`. A primeira abertura apresenta o produto enquanto prepara o ambiente e solicita a chave da OpenAI uma única vez por conta do Windows. A chave é criptografada pelo sistema operacional, não entra no executável e não é enviada ao Git.
 
 Consulte:
 
@@ -140,7 +140,7 @@ cd backend
 npm install
 ```
 
-Configure `.env` do backend com PostgreSQL e Ollama conforme seu ambiente local.
+Configure `.env` do backend com PostgreSQL. Para IA online, defina `OPENAI_API_KEY`, `OPENAI_MODEL=gpt-5-mini-2025-08-07` e `ALLOW_EXTERNAL_AI=true` em `backend/.env.openai.local` (ignorado pelo Git), ou nas variáveis do processo. Reinicie o backend após alterar. Veja [Integração OpenAI](docs/IA_OPENAI.md).
 
 Migre o banco:
 

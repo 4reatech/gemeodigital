@@ -1,9 +1,10 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { loadOrCreateSecrets } from "./lib/secrets.mjs";
 import { LocalServiceManager } from "./lib/serviceManager.mjs";
+import { loadAiSettings, saveAiSettings } from "./lib/aiSettings.mjs";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(currentDir, "..");
@@ -15,6 +16,7 @@ let mainWindow = null;
 let manager = null;
 let quitting = false;
 let startupPromise = null;
+let onboardingResolver = null;
 
 app.setName("OncoNexo");
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -35,17 +37,48 @@ function send(channel, payload) {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(channel, payload);
 }
 
+function assertLoadingSender(event) {
+  const currentUrl = mainWindow?.webContents.getURL() || "";
+  const expectedUrl = pathToFileURL(path.join(currentDir, "loading.html")).href;
+  if (event.sender !== mainWindow?.webContents
+    || event.senderFrame !== mainWindow.webContents.mainFrame
+    || currentUrl !== expectedUrl) {
+    throw new Error("Origem não autorizada para concluir a configuração inicial.");
+  }
+}
+
+function waitForInitialAiSetup() {
+  if (onboardingResolver) throw new Error("A configuração inicial já está em andamento.");
+  const status = manager.getStatus();
+  return new Promise((resolve) => {
+    onboardingResolver = resolve;
+    send("desktop:ai-setup-required", {
+      configured: status.aiConfigured,
+      enabled: status.aiEnabled,
+      model: status.model
+    });
+  });
+}
+
+function finishInitialAiSetup(mode) {
+  if (!onboardingResolver) return;
+  const resolve = onboardingResolver;
+  onboardingResolver = null;
+  setTimeout(() => resolve(mode), 250);
+}
+
 async function loadConfig() {
   return JSON.parse(await fs.readFile(path.join(currentDir, "desktop.config.json"), "utf8"));
 }
 
 async function createManager() {
   const paths = resolvePaths();
-  const [config, secrets] = await Promise.all([loadConfig(), loadOrCreateSecrets(paths.userData)]);
+  const [config, secrets, aiSettings] = await Promise.all([loadConfig(), loadOrCreateSecrets(paths.userData), loadAiSettings(paths.userData)]);
   return new LocalServiceManager({
     paths,
     config,
     secrets,
+    aiSettings,
     notify(type, payload) {
       if (type === "status") send("desktop:status", payload);
       else if (type === "ai-progress") send("desktop:ai-progress", payload);
@@ -113,6 +146,19 @@ async function runSelfTest(url) {
     ...init,
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...(init.headers || {}) }
   });
+  const aiStatus = await (await authorized("/api/ai/status")).json();
+  const unauthenticatedAi = await fetch(`${url}/api/ai/status`);
+  const credentials = { apiKey: "sk-synthetic-desktop-test-not-a-real-key", enabled: false };
+  await saveAiSettings(app.getPath("userData"), credentials);
+  const stored = await loadAiSettings(app.getPath("userData"));
+  const encrypted = await fs.readFile(path.join(app.getPath("userData"), "secure", "openai.bin"));
+  const onlineAiConfiguration = aiStatus.data?.configured === false
+    && aiStatus.data?.enabled === false
+    && unauthenticatedAi.status === 401
+    && stored.apiKey === credentials.apiKey
+    && !encrypted.includes(Buffer.from(credentials.apiKey))
+    && !JSON.stringify(manager.getStatus()).includes(credentials.apiKey);
+  if (!onlineAiConfiguration) throw new Error("Falha no teste de configuração protegida e acesso autenticado à IA.");
   const patientResponse = await authorized("/api/patients", {
     method: "POST",
     body: JSON.stringify({
@@ -291,6 +337,7 @@ async function runSelfTest(url) {
       account: true,
       patientCreateRead: true,
       clinicalNormalizationReview,
+      onlineAiConfiguration,
       simulation: true,
       reportPersistence: reportReadable,
       backupRestore,
@@ -320,6 +367,13 @@ async function startApplication() {
         app.exit(0);
         return url;
       }
+      const aiStatus = manager.getStatus();
+      if (!aiStatus.aiConfigured || !aiStatus.aiEnabled) {
+        await waitForInitialAiSetup();
+      } else {
+        await manager.setupAi().catch(() => {});
+      }
+      send("desktop:finishing-startup", { message: "Tudo pronto. Estamos terminando de carregar seu ambiente clínico." });
       configureWindowSecurity(mainWindow, url);
       await mainWindow.loadURL(`${url}/login?api=${encodeURIComponent(url)}`);
       return url;
@@ -336,9 +390,28 @@ async function startApplication() {
 function registerIpc() {
   ipcMain.handle("desktop:get-status", () => manager?.getStatus() || { message: "Inicializando" });
   ipcMain.handle("desktop:retry-startup", async () => {
+    finishInitialAiSetup("retry");
     await manager?.stop().catch(() => {});
     manager = await createManager();
     return startApplication().catch(() => null);
+  });
+  ipcMain.handle("desktop:configure-initial-ai", async (event, settings) => {
+    assertLoadingSender(event);
+    if (!manager) throw new Error("O OncoNexo ainda está preparando seu ambiente.");
+    await manager.verifyAiCredentials(settings?.apiKey);
+    const saved = await saveAiSettings(resolvePaths().userData, {
+      apiKey: settings?.apiKey,
+      enabled: true
+    });
+    await manager.applyAiSettings(saved);
+    await manager.setupAi();
+    return { ok: true, status: manager.getStatus() };
+  });
+  ipcMain.handle("desktop:finish-initial-ai", (event, mode) => {
+    assertLoadingSender(event);
+    if (!['online', 'limited'].includes(mode)) throw new Error("Modo de inicialização inválido.");
+    finishInitialAiSetup(mode);
+    return { ok: true };
   });
   ipcMain.handle("desktop:create-backup", async () => {
     if (!manager) throw new Error("Os serviços locais ainda não estão prontos.");
@@ -376,21 +449,21 @@ function registerIpc() {
     await mainWindow.reload();
     return { canceled: false };
   });
-  ipcMain.handle("desktop:setup-ai", async () => {
+  const assertAiSender = (event) => {
+    if (event.sender !== mainWindow?.webContents || event.senderFrame !== mainWindow.webContents.mainFrame
+      || !manager?.backendUrl || new URL(event.senderFrame.url).origin !== manager.backendUrl) {
+      throw new Error("Origem não autorizada para configurar a IA.");
+    }
+  };
+  ipcMain.handle("desktop:save-ai", async (event, settings) => {
+    assertAiSender(event);
+    const saved = await saveAiSettings(resolvePaths().userData, settings || {});
+    return manager.applyAiSettings(saved);
+  });
+  ipcMain.handle("desktop:setup-ai", async (event) => {
+    assertAiSender(event);
     if (!manager) throw new Error("Os serviços locais ainda não estão prontos.");
-    const estimate = manager.config.ai.estimatedStorageGb;
-    const confirmation = await dialog.showMessageBox(mainWindow, {
-      type: "info",
-      title: "Reparar IA local",
-      message: `A IA local obrigatória requer aproximadamente ${estimate} GB livres.`,
-      detail: "O download inclui o runtime e o modelo configurado. Dados clínicos continuam somente neste computador.",
-      buttons: ["Cancelar", "Reparar IA"],
-      defaultId: 1,
-      cancelId: 0,
-      noLink: true
-    });
-    if (confirmation.response !== 1) return { canceled: true };
-    const status = await manager.setupAi((progress) => send("desktop:ai-progress", progress));
+    const status = await manager.setupAi();
     return { canceled: false, status };
   });
   ipcMain.handle("desktop:open-data-folder", async () => shell.openPath(resolvePaths().userData));

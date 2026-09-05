@@ -20,6 +20,7 @@ import professionalRoutes from "./src/modules/professionals/routes.js";
 import appointmentRoutes from "./src/modules/appointments/routes.js";
 import timelineRoutes from "./src/modules/timeline/routes.js";
 import reportRoutes from "./src/modules/reports/routes.js";
+import aiRoutes from "./src/modules/ai/routes.js";
 
 export const app = express();
 
@@ -89,6 +90,7 @@ app.use("/api", professionalRoutes);
 app.use("/api", appointmentRoutes);
 app.use("/api", timelineRoutes);
 app.use("/api", reportRoutes);
+app.use("/api", aiRoutes);
 
 if (env.FRONTEND_DIST_PATH) {
   const frontendPath = path.resolve(env.FRONTEND_DIST_PATH);

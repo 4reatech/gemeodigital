@@ -1148,13 +1148,16 @@ export async function processarDocumentoClinico(
   const classificacaoLocal = classificarExame(extracao.texto, extracao.dicom);
   const biomarcadoresLocais = extrairBiomarcadores(extracao.texto, classificacaoLocal, extracao.dicom);
 
-  onProgress?.({ etapa: 'validacao', mensagem: 'Agente local/Ollama interpretando conteúdo clínico…' });
+  onProgress?.({ etapa: 'validacao', mensagem: 'Interpretando conteúdo clínico…' });
   const classificacaoAgente = await validarComAgente(file, extracao, sinais, biomarcadoresLocais);
+  if (classificacaoAgente?.ai?.status === 'unavailable') {
+    onProgress?.({ etapa: 'validacao', mensagem: 'IA online indisponível. Extração local disponível para revisão médica.' });
+  }
   const biomarcadoresAgente = biomarcadoresDoAgente(classificacaoAgente);
   const agenteRejeita = classificacaoAgente && !classificacaoAgente.ehExameMedico && classificacaoAgente.confianca >= 0.55;
 
   if (agenteRejeita) {
-    console.warn('[clinical-document] Arquivo rejeitado pelo agente local/Ollama', {
+    console.warn('[clinical-document] Arquivo rejeitado na classificação', {
       fileName: file.name,
       mimeType: file.type || 'application/octet-stream',
       extensao: extracao.extensao,
@@ -1166,7 +1169,7 @@ export async function processarDocumentoClinico(
     return {
       valido: false,
       aviso: AVISO_ARQUIVO_INVALIDO,
-      motivo: classificacaoAgente.motivo || 'A IA local não identificou um exame suportado para digitalização.',
+      motivo: classificacaoAgente.motivo || 'Não foi identificado um exame suportado para digitalização.',
       mimeType: file.type || 'application/octet-stream',
       extensao: extracao.extensao,
       extractedText: extracao.texto,
@@ -1206,7 +1209,7 @@ export async function processarDocumentoClinico(
 
     if (classificacaoAgente?.ehExameMedico) {
       sinais = [
-        'classificação por agente local/Ollama',
+        'classificação pelo serviço de análise',
         ...(classificacaoAgente.criteriosAtendidos || []),
       ];
     } else if (extracao.dicom || textoClinicoSuficiente(extracao.texto)) {
@@ -1243,10 +1246,10 @@ export async function processarDocumentoClinico(
     }
 
     if (agenteAceita) {
-      sinais.push('confirmado por agente local/Ollama');
+      sinais.push('confirmado pelo serviço de análise');
       biomarcadores = [{
         nome: classificacao.tipoExame,
-        valor: 'Laudo identificado (agente local/Ollama)',
+        valor: 'Laudo identificado (serviço de análise)',
         unidade: '',
         referencia: 'Revisão médica',
         criticidade: classificacao.categoria === 'Moleculares' ? 'critico' : 'atencao',
@@ -1270,6 +1273,9 @@ export async function processarDocumentoClinico(
     }
   }
   const biomarcadoresPersistencia = biomarcadoresParaPersistencia(secoesDigitalizadas, biomarcadores);
+  if (classificacaoAgente?.ai?.status === 'unavailable') {
+    sinais.push(`IA online indisponível: ${classificacaoAgente.ai.message || 'Revise a extração local.'}`);
+  }
   const criticalFindings = gerarAchadosCriticos(biomarcadores, classificacao);
   const riscoClinico = calcularRiscoClinicoDocumento(classificacao, biomarcadores, criticalFindings, extracao.texto);
   const clinicalSummary = gerarResumo(classificacao, biomarcadores, criticalFindings);
@@ -1324,7 +1330,8 @@ export async function processarDocumentoClinico(
       resumo_ia: resumoSecoes,
       achados_criticos: criticalFindings.map((achado) => achado.descricao),
       sinais_validacao: sinais,
-      classificacao_agente: sinais.includes('classificacao por agente local/Ollama') || sinais.includes('confirmado por agente local/Ollama'),
+      classificacao_agente: Boolean(classificacaoAgente),
+      ai_processing: classificacaoAgente?.ai || null,
       fonte_texto: extracao.fonte,
       paginas_ocr: extracao.paginasOcr ?? null,
       pipeline: [
