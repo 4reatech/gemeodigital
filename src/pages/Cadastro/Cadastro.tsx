@@ -33,6 +33,7 @@ export function Cadastro() {
   const [hospital, setHospital] = useState('');
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+  const [codigoAcesso, setCodigoAcesso] = useState('');
   const [erro, setErro] = useState('');
   const [erroCrm, setErroCrm] = useState('');
   const [carregando, setCarregando] = useState(false);
@@ -62,7 +63,8 @@ export function Cadastro() {
         password: senha,
         crm: crm.trim().toUpperCase(),
         specialty: especialidade,
-        institution: hospital.trim() || undefined
+        institution: hospital.trim() || undefined,
+        inviteCode: codigoAcesso.trim() || undefined
       });
       navigate('/dashboard');
     } catch (error) {
@@ -113,6 +115,7 @@ export function Cadastro() {
           <Input label="Hospital / instituição" placeholder="Hospital das Clínicas" value={hospital} onChange={(event) => setHospital(event.target.value)} />
           <Input label="E-mail institucional" type="email" placeholder="dr@hospital.br" value={email} onChange={(event) => setEmail(event.target.value)} required />
           <Input label="Senha" type="password" placeholder="Mínimo 8 caracteres" minLength={8} value={senha} onChange={(event) => setSenha(event.target.value)} required />
+          <Input label="Código de acesso do piloto" type="password" placeholder="Fornecido pela equipe OncoNexo" value={codigoAcesso} onChange={(event) => setCodigoAcesso(event.target.value)} />
           {erro ? <p className="campo__erro">{erro}</p> : null}
           <Button type="submit" disabled={carregando}>{carregando ? 'Criando...' : 'Criar conta'}</Button>
         </form>

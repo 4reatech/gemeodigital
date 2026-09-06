@@ -1,0 +1,17 @@
+{
+  "database": {
+    "provider": "postgres-portable",
+    "schema": "gemeo_app",
+    "futureProviders": ["postgres-remote"]
+  },
+  "backend": {
+    "mode": "local",
+    "preferredPort": 32100
+  },
+  "ai": {
+    "provider": "openai",
+    "required": false,
+    "model": "gpt-5-mini-2025-08-07",
+    "timeoutMs": 60000
+  }
+}

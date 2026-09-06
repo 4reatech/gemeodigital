@@ -17,6 +17,9 @@ type OncoNexoDesktopStatus = {
   backupPath?: string;
   offline?: boolean;
   externalDataTransfer?: boolean;
+  remote?: boolean;
+  dataLocation?: string;
+  backupManaged?: boolean;
 };
 
 interface Window {

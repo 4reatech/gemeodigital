@@ -12,13 +12,18 @@ const booleanFromEnv = z.preprocess((value) => {
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  DEPLOYMENT_MODE: z.enum(["local", "cloud"]).default("local"),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().min(1).default("postgresql://gemeo_user:gemeo_pass@localhost:5432/gemeo_digital"),
   DB_SCHEMA: z.string().min(1).default("gemeo_app"),
+  DATABASE_SSL: z.enum(["disable", "require", "verify-full"]).default("disable"),
+  RUN_MIGRATIONS_ON_START: booleanFromEnv.default(false),
+  TRUST_PROXY: booleanFromEnv.default(false),
   JWT_SECRET: z.string().min(1).default("dev-access-secret"),
   JWT_REFRESH_SECRET: z.string().min(1).default("dev-refresh-secret"),
   JWT_EXPIRES_IN: z.string().default("8h"),
   JWT_REFRESH_EXPIRES_IN: z.string().default("7d"),
+  REGISTRATION_INVITE_CODE: z.string().default(""),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
   LOG_LEVEL: z.string().default("info"),
   OLLAMA_BASE_URL: z.string().url().default("http://127.0.0.1:11434"),
@@ -50,6 +55,15 @@ const schema = z.object({
   }
   if (value.JWT_SECRET === value.JWT_REFRESH_SECRET) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["JWT_REFRESH_SECRET"], message: "Os segredos de acesso e renovação devem ser diferentes." });
+  }
+  if (value.DEPLOYMENT_MODE === "cloud" && value.REGISTRATION_INVITE_CODE.length < 16) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["REGISTRATION_INVITE_CODE"], message: "O cadastro online exige um código de convite com ao menos 16 caracteres." });
+  }
+  if (value.DEPLOYMENT_MODE === "cloud" && value.DATABASE_SSL === "disable") {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["DATABASE_SSL"], message: "O banco de produção deve usar TLS." });
+  }
+  if (value.AI_REQUIRED && (!value.ALLOW_EXTERNAL_AI || !value.OPENAI_API_KEY)) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["AI_REQUIRED"], message: "A IA obrigatória exige ALLOW_EXTERNAL_AI=true e OPENAI_API_KEY configurada." });
   }
   if (value.ANTHROPIC_API_KEY && !value.ALLOW_EXTERNAL_AI) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["ALLOW_EXTERNAL_AI"], message: "Defina ALLOW_EXTERNAL_AI=true de forma explícita antes de habilitar um provedor externo." });

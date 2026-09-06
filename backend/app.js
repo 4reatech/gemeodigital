@@ -24,6 +24,8 @@ import aiRoutes from "./src/modules/ai/routes.js";
 
 export const app = express();
 
+if (env.TRUST_PROXY) app.set("trust proxy", 1);
+
 const allowedOrigins = new Set(
   env.CORS_ORIGIN.split(",")
     .map((origin) => origin.trim())

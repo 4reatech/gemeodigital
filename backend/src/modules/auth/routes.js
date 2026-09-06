@@ -17,7 +17,8 @@ const registerSchema = z.object({
     .regex(/^(CRM[- /]?)?[A-Z]{2}[- /]?\d{1,7}$/i, "Informe o CRM com UF e número, como CRM-PE 123456.")
     .optional(),
   specialty: z.string().trim().max(120).optional(),
-  institution: z.string().trim().max(160).optional()
+  institution: z.string().trim().max(160).optional(),
+  inviteCode: z.string().trim().max(128).optional()
 });
 
 const loginSchema = z.object({ email: z.string().email(), password: z.string().min(1) });
