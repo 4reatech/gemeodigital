@@ -18,3 +18,7 @@ vite-dev*.log
 /release/
 /.release-final/
 /.desktop-runtime/
+/.desktop-cloud/
+/.azure-package/
+/.azure-package-npm-cache/
+/onconexo-azure.zip

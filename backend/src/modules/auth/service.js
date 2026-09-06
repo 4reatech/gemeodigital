@@ -15,7 +15,17 @@ function normalizeCrm(crm) {
   return uf && number ? `CRM-${uf} ${number}` : crm.trim().toUpperCase();
 }
 
+function hasValidInviteCode(value) {
+  if (!env.REGISTRATION_INVITE_CODE) return true;
+  const expected = crypto.createHash("sha256").update(env.REGISTRATION_INVITE_CODE).digest();
+  const received = crypto.createHash("sha256").update(String(value || "")).digest();
+  return crypto.timingSafeEqual(expected, received);
+}
+
 export async function registerUser(input) {
+  if (!hasValidInviteCode(input.inviteCode)) {
+    throw new ApiError(403, "INVALID_INVITE_CODE", "Código de acesso ao piloto inválido.");
+  }
   const exists = await db("users").where({ email: input.email }).first();
   if (exists) throw new ApiError(409, "EMAIL_ALREADY_EXISTS", "E-mail já cadastrado");
   const [user] = await db("users")

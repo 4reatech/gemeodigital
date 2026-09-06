@@ -1,5 +1,7 @@
+import { ensureUuidGenerator } from "../src/config/uuidGenerator.js";
+
 export async function up(knex) {
-  await knex.raw('create extension if not exists "pgcrypto" with schema public');
+  await ensureUuidGenerator(knex);
 
   await knex.schema.createTable("roles", (table) => {
     table.uuid("id").primary().defaultTo(knex.raw("gen_random_uuid()"));

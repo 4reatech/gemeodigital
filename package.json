@@ -3,7 +3,7 @@
   "description": "Gêmeo digital oncológico local para apoio à decisão e pesquisa translacional.",
   "author": "OncoNexo",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "type": "module",
   "main": "desktop/main.mjs",
   "scripts": {
@@ -17,6 +17,7 @@
     "desktop:prepare": "node scripts/prepare-desktop-runtime.mjs",
     "desktop:pack": "npm run desktop:prepare && npm run build && electron-builder --dir",
     "desktop:dist": "npm run desktop:prepare && npm run build && electron-builder --win nsis",
+    "desktop:dist:cloud": "npm run build && node scripts/prepare-cloud-desktop.mjs && electron-builder --projectDir .desktop-cloud --config ../electron-builder.cloud.yml --win nsis",
     "desktop:self-test": "electron . --self-test"
   },
   "dependencies": {

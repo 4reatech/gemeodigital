@@ -10,6 +10,7 @@ export function ConfiguracaoIA() {
   const [enabled, setEnabled] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const [managedByServer, setManagedByServer] = useState(false);
   const desktop = window.onconexoDesktop;
 
   useEffect(() => {
@@ -19,8 +20,11 @@ export function ConfiguracaoIA() {
       setStatus(result);
       setEnabled(result.enabled);
     }).catch(() => { if (active) setMessage('Não foi possível consultar a configuração da IA.'); });
+    desktop?.getStatus().then((desktopStatus) => {
+      if (active) setManagedByServer(desktopStatus.remote === true);
+    }).catch(() => {});
     return () => { active = false; };
-  }, []);
+  }, [desktop]);
 
   async function execute(save: boolean) {
     setBusy(true);
@@ -50,9 +54,9 @@ export function ConfiguracaoIA() {
         <div><span>Conexão</span><strong>{status?.state === 'ready' ? 'Verificada' : 'Não verificada'}</strong></div>
       </div>
       <p className="opaco configuracoes__desktop-nota">
-        A OpenAI recebe o texto dos exames e os dados calculados necessários às análises. Requer internet e utiliza o saldo da sua API. O banco e os cálculos da simulação permanecem locais.
+        A OpenAI recebe somente o conteúdo necessário às análises assistidas. A simulação matemática continua sendo executada pelo motor científico do OncoNexo, e a chave nunca é enviada ao aplicativo do usuário.
       </p>
-      {desktop ? (
+      {desktop && !managedByServer ? (
         <form className="configuracoes__ai-form" onSubmit={(event) => { event.preventDefault(); void execute(true); }}>
           <Input label={status?.configured ? 'Substituir chave da API (opcional)' : 'Chave da API da OpenAI'} type="password" autoComplete="off" spellCheck={false} value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder="sk-..." disabled={busy} />
           <label className="configuracoes__ai-consent">
@@ -67,7 +71,7 @@ export function ConfiguracaoIA() {
         </form>
       ) : (
         <>
-          <p className="opaco configuracoes__desktop-nota">A chave e a autorização de envio são configuradas pelo administrador no servidor.</p>
+          <p className="opaco configuracoes__desktop-nota">A chave, os limites de uso e a autorização de envio são protegidos e administrados no servidor.</p>
           <Button type="button" variant="fantasma" disabled={busy || !status?.configured || !status?.enabled} onClick={() => void execute(false)}>{busy ? 'Verificando...' : 'Testar conexão'}</Button>
         </>
       )}

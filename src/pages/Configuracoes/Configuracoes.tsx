@@ -161,21 +161,25 @@ export function Configuracoes() {
         {mensagem ? <div className="feedback-sucesso" role="status">{mensagem}</div> : null}
 
         {desktopStatus ? (
-          <Card title="Aplicativo local e proteção de dados">
+          <Card title={desktopStatus.remote ? 'Aplicativo conectado e proteção de dados' : 'Aplicativo local e proteção de dados'}>
             <div className="configuracoes__desktop-status">
-              <div><span>Banco local</span><strong>{desktopStatus.database === 'ready' ? 'Disponível' : 'Verificar'}</strong></div>
-              <div><span>IA online</span><strong>{desktopStatus.aiEnabled ? 'OpenAI habilitada' : 'Desativada'}</strong></div>
-              <div><span>Dados e cálculos</span><strong>Banco e simulação locais</strong></div>
+              <div><span>Dados clínicos</span><strong>{desktopStatus.database === 'ready' ? 'Disponíveis' : 'Verificar conexão'}</strong></div>
+              <div><span>IA assistiva</span><strong>{desktopStatus.aiEnabled ? 'OpenAI habilitada' : 'Desativada'}</strong></div>
+              <div><span>Ambiente</span><strong>{desktopStatus.remote ? 'Azure protegido' : 'Este computador'}</strong></div>
               <div><span>Modelo</span><strong>{desktopStatus.model || 'Não configurado'}</strong></div>
             </div>
             <p className="opaco configuracoes__desktop-nota">
-              Prontuários e resultados salvos continuam acessíveis sem internet. Backups criados aqui são criptografados e restauráveis pelo mesmo usuário do Windows.
+              {desktopStatus.remote
+                ? 'Prontuários, simulações e relatórios são mantidos no ambiente online do projeto. Backups e restaurações são administrados no Azure para preservar integridade e rastreabilidade.'
+                : 'Prontuários e resultados salvos continuam acessíveis sem internet. Backups criados aqui são criptografados e restauráveis pelo mesmo usuário do Windows.'}
             </p>
-            <div className="acoes-formulario configuracoes__desktop-acoes">
-              <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('folder')}>Abrir pasta de dados</Button>
-              <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('restore')}>Restaurar backup</Button>
-              <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('backup')}>Criar backup</Button>
-            </div>
+            {!desktopStatus.remote ? (
+              <div className="acoes-formulario configuracoes__desktop-acoes">
+                <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('folder')}>Abrir pasta de dados</Button>
+                <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('restore')}>Restaurar backup</Button>
+                <Button type="button" variant="fantasma" disabled={Boolean(operacaoDesktop)} onClick={() => executarOperacaoDesktop('backup')}>Criar backup</Button>
+              </div>
+            ) : null}
           </Card>
         ) : null}
 

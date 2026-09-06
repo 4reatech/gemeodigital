@@ -2,8 +2,19 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-const connection = process.env.DATABASE_URL || "postgresql://gemeo_user:gemeo_pass@localhost:5432/gemeo_digital";
+const connectionString = process.env.DATABASE_URL || "postgresql://gemeo_user:gemeo_pass@localhost:5432/gemeo_digital";
 const searchPath = [process.env.DB_SCHEMA || "gemeo_app"];
+
+function databaseConnection() {
+  const sslMode = process.env.DATABASE_SSL || "disable";
+  if (sslMode === "disable") return connectionString;
+  return {
+    connectionString,
+    ssl: { rejectUnauthorized: sslMode === "verify-full" }
+  };
+}
+
+const connection = databaseConnection();
 
 export default {
   development: {

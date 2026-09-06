@@ -46,6 +46,7 @@ type RegisterInput = {
   crm: string;
   specialty: string;
   institution?: string;
+  inviteCode?: string;
 };
 
 export class ApiClientError extends Error {

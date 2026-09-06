@@ -87,7 +87,7 @@ export function Relatorios() {
       });
       setLista((atual) => [novo, ...atual.filter((item) => item.id !== novo.id)]);
       setModalAberto(false);
-      setFeedback('Relatório persistido no banco local e incluído no backup do aplicativo.');
+      setFeedback('Relatório persistido no banco e vinculado à simulação auditada.');
       window.setTimeout(() => setFeedback(null), 4500);
     } catch (error) {
       setErroModal(error instanceof Error ? error.message : 'Não foi possível salvar o relatório.');

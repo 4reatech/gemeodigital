@@ -1,9 +1,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, shell } from "electron";
 import { loadOrCreateSecrets } from "./lib/secrets.mjs";
 import { LocalServiceManager } from "./lib/serviceManager.mjs";
+import { RemoteServiceManager } from "./lib/remoteServiceManager.mjs";
+import { exportCloudMigration } from "./lib/cloudMigration.mjs";
 import { loadAiSettings, saveAiSettings } from "./lib/aiSettings.mjs";
 
 const currentDir = path.dirname(fileURLToPath(import.meta.url));
@@ -11,7 +13,9 @@ const projectRoot = path.resolve(currentDir, "..");
 const isSelfTest = process.argv.includes("--self-test");
 const selfTestDataArg = process.argv.find((value) => value.startsWith("--self-test-data="))?.split("=").slice(1).join("=");
 const selfTestOutputArg = process.argv.find((value) => value.startsWith("--self-test-output="))?.split("=").slice(1).join("=");
+const cloudMigrationOutputArg = process.argv.find((value) => value.startsWith("--export-cloud-migration="))?.split("=").slice(1).join("=");
 if (selfTestDataArg) app.setPath("userData", path.resolve(selfTestDataArg));
+if (cloudMigrationOutputArg && process.env.APPDATA) app.setPath("userData", path.join(process.env.APPDATA, "OncoNexo"));
 let mainWindow = null;
 let manager = null;
 let quitting = false;
@@ -19,7 +23,7 @@ let startupPromise = null;
 let onboardingResolver = null;
 
 app.setName("OncoNexo");
-if (!app.requestSingleInstanceLock()) app.quit();
+if (!cloudMigrationOutputArg && !app.requestSingleInstanceLock()) app.quit();
 
 function resolvePaths() {
   const packaged = app.isPackaged;
@@ -68,22 +72,28 @@ function finishInitialAiSetup(mode) {
 }
 
 async function loadConfig() {
-  return JSON.parse(await fs.readFile(path.join(currentDir, "desktop.config.json"), "utf8"));
+  const configName = process.env.ONCONEXO_DESKTOP_CONFIG || "desktop.config.json";
+  return JSON.parse(await fs.readFile(path.join(currentDir, configName), "utf8"));
 }
 
 async function createManager() {
   const paths = resolvePaths();
-  const [config, secrets, aiSettings] = await Promise.all([loadConfig(), loadOrCreateSecrets(paths.userData), loadAiSettings(paths.userData)]);
+  const config = await loadConfig();
+  const notify = (type, payload) => {
+    if (type === "status") send("desktop:status", payload);
+    else if (type === "ai-progress") send("desktop:ai-progress", payload);
+    else send("desktop:progress", { type, payload });
+  };
+  if (config.backend?.mode === "remote") {
+    return new RemoteServiceManager({ config, notify });
+  }
+  const [secrets, aiSettings] = await Promise.all([loadOrCreateSecrets(paths.userData), loadAiSettings(paths.userData)]);
   return new LocalServiceManager({
     paths,
     config,
     secrets,
     aiSettings,
-    notify(type, payload) {
-      if (type === "status") send("desktop:status", payload);
-      else if (type === "ai-progress") send("desktop:ai-progress", payload);
-      else send("desktop:progress", { type, payload });
-    },
+    notify,
     allowAiBypass: isSelfTest
   });
 }
@@ -125,6 +135,32 @@ async function createWindow() {
 async function runSelfTest(url) {
   const healthResponse = await fetch(`${url}/health`);
   const health = await healthResponse.json();
+  if (manager.getStatus().remote) {
+    const loginResponse = await fetch(`${url}/login`);
+    const loginHtml = await loginResponse.text();
+    const result = {
+      ok: healthResponse.ok
+        && health?.data?.ok === true
+        && loginResponse.ok
+        && /<div\s+id=["']root["']/i.test(loginHtml)
+        && /(OncoNexo|Gêmeo Digital Oncológico)/i.test(loginHtml),
+      checks: {
+        health: healthResponse.ok,
+        frontend: loginResponse.ok,
+        onlineRuntime: true,
+        noLocalDatabaseRequired: true,
+        noLocalAiRequired: true
+      },
+      health,
+      status: manager.getStatus(),
+      testedAt: new Date().toISOString(),
+      dataClassification: "O autoteste remoto não cria nem altera registros clínicos"
+    };
+    const output = selfTestOutputArg || process.env.ONCONEXO_SELF_TEST_OUTPUT;
+    if (output) await fs.writeFile(output, JSON.stringify(result, null, 2));
+    if (!result.ok) throw new Error("O autoteste do ambiente online falhou.");
+    return;
+  }
   const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
   const registerResponse = await fetch(`${url}/api/auth/register`, {
     method: "POST",
@@ -375,7 +411,7 @@ async function startApplication() {
       }
       send("desktop:finishing-startup", { message: "Tudo pronto. Estamos terminando de carregar seu ambiente clínico." });
       configureWindowSecurity(mainWindow, url);
-      await mainWindow.loadURL(`${url}/login?api=${encodeURIComponent(url)}`);
+      await mainWindow.loadURL(`${url}/login${manager.getStatus().remote ? "" : `?api=${encodeURIComponent(url)}`}`);
       return url;
     } catch (error) {
       send("desktop:startup-error", `Não foi possível iniciar o OncoNexo. ${error.message}`);
@@ -484,6 +520,24 @@ app.on("before-quit", (event) => {
 });
 
 app.whenReady().then(async () => {
+  if (cloudMigrationOutputArg) {
+    try {
+      if (app.isPackaged) throw new Error("A exportação administrativa não está disponível no aplicativo distribuído.");
+      const result = await exportCloudMigration({
+        projectRoot,
+        userDataPath: app.getPath("userData"),
+        outputPath: path.resolve(cloudMigrationOutputArg),
+        safeStorage,
+        trustLocal: process.env.ONCONEXO_MIGRATION_TRUST_LOCAL === "1"
+      });
+      process.stdout.write(JSON.stringify({ ok: true, ...result }, null, 2));
+      app.exit(0);
+    } catch (error) {
+      process.stderr.write(`${error.message}\n`);
+      app.exit(1);
+    }
+    return;
+  }
   registerIpc();
   if (!isSelfTest) await createWindow();
   await startApplication().catch(async (error) => {

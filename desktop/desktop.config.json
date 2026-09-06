@@ -5,11 +5,13 @@
     "futureProviders": ["postgres-remote"]
   },
   "backend": {
+    "mode": "remote",
+    "remoteUrl": "https://onconexo-piloto-0f77a3.azurewebsites.net",
     "preferredPort": 32100
   },
   "ai": {
     "provider": "openai",
-    "required": false,
+    "required": true,
     "model": "gpt-5-mini-2025-08-07",
     "timeoutMs": 60000
   }

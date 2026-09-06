@@ -1,0 +1,25 @@
+appId: br.com.onconexo.desktop
+productName: OncoNexo
+copyright: Copyright 2026 OncoNexo
+asar: true
+npmRebuild: false
+directories:
+  output: ../release
+  buildResources: build
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: OncoNexo-Setup-${version}.${ext}
+  requestedExecutionLevel: asInvoker
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: OncoNexo
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
