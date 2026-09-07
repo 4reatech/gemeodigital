@@ -571,7 +571,7 @@ export function avaliarGateSimulacao(paciente: Paciente, documentosRecebidos: Do
     : zonaConfianca(gruposUniversais, requisitosModalidade, requisitosTumor, bloqueios, documentos);
 
   const requisitosUniversaisAusentes = gruposUniversais.filter((item) =>
-    item.status === 'ausente' || item.status === 'desatualizado' || item.status === 'bloqueante',
+    item.status === 'ausente' || item.status === 'bloqueante',
   );
   const imagemParcial = gruposUniversais.find((item) => item.id === 'imagem_trajetoria')?.status === 'parcial';
   const pendenciasModalidade = requisitosModalidade.filter((item) =>
@@ -589,6 +589,10 @@ export function avaliarGateSimulacao(paciente: Paciente, documentosRecebidos: Do
 
   const modalidadeTexto = textoLivre(`${paciente.modalidadePrincipal} ${paciente.protocolo}`);
   const avisos: string[] = [];
+  const gruposDesatualizados = gruposUniversais.filter((item) => item.status === 'desatualizado');
+  if (gruposDesatualizados.length) {
+    avisos.push(`Exames presentes, mas desatualizados: ${gruposDesatualizados.map((item) => item.titulo).join(', ')}. Confirme a validade clínica antes de simular.`);
+  }
   if (imagemParcial) avisos.push('Taxa de crescimento tumoral (r) estimada por médias populacionais; segunda imagem recalibra automaticamente.');
   if (modalidadeTexto.includes('observacao ativa')) avisos.push('Observação ativa: cálculos relacionados a tratamento sistêmico ficam inativos.');
   if (normalizar(paciente.linhaTratamento).includes('ensaioclinico')) avisos.push('Ensaio clínico ativo: PK/PD do agente experimental tem confiança limitada.');
