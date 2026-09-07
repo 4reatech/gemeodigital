@@ -12,6 +12,7 @@ permissions:
 jobs:
   build:
     name: ${{ matrix.label }}
+    if: ${{ !contains(github.ref_name, '-test.') }}
     strategy:
       fail-fast: false
       matrix:
@@ -47,7 +48,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-test.')
     needs: build
     runs-on: ubuntu-latest
     steps:

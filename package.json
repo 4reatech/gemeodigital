@@ -7,7 +7,7 @@
   },
   "homepage": "https://github.com/luscasmbs/gemeodigital",
   "private": true,
-  "version": "1.4.2",
+  "version": "1.4.3-test.2",
   "type": "module",
   "main": "desktop/main.mjs",
   "scripts": {
@@ -38,6 +38,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",
+    "@electron/notarize": "2.5.0",
     "@eslint/js": "^9.39.4",
     "@rolldown/plugin-babel": "^0.2.1",
     "@types/babel__core": "^7.20.5",
