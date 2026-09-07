@@ -26,12 +26,6 @@ jobs:
             artifacts: |
               release/OncoNexo-*-macOS-*.dmg
               release/OncoNexo-*-macOS-*.zip
-          - os: ubuntu-latest
-            target: linux
-            label: Linux x64
-            artifacts: |
-              release/OncoNexo-*-Linux-*.AppImage
-              release/OncoNexo-*-Linux-*.deb
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

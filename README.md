@@ -107,14 +107,13 @@ Migrations recentes relevantes:
 
 ## Como rodar
 
-### Aplicativo conectado para Windows, macOS e Linux
+### Aplicativo conectado para Windows e macOS
 
-A edição distribuída usa um shell Electron leve conectado ao backend protegido no Azure. O usuário não instala Node.js, PostgreSQL, pgAdmin, Ollama nem informa a chave da OpenAI. A mesma base gera instalador NSIS para Windows, DMG/ZIP para macOS Intel e Apple Silicon e AppImage/DEB para Linux x64. Na abertura, a janela fica oculta até a tela real de login estar pronta, sem exibir a antiga preparação do ambiente local.
+A edição distribuída usa um shell Electron leve conectado ao backend protegido no Azure. O usuário não instala Node.js, PostgreSQL, pgAdmin, Ollama nem informa a chave da OpenAI. A mesma base gera instalador NSIS para Windows e DMG/ZIP para macOS Intel e Apple Silicon. Na abertura, a janela fica oculta até a tela real de login estar pronta, sem exibir a antiga preparação do ambiente local.
 
 ```bash
 npm run desktop:dist:cloud
 npm run desktop:dist:cloud:mac
-npm run desktop:dist:cloud:linux
 ```
 
 Os builds devem ser executados no sistema operacional de destino. O workflow `Desktop release` faz isso automaticamente no GitHub Actions e publica os artefatos quando uma tag `v*` é criada. A distribuição pública para macOS ainda exige certificado Apple Developer e notarização; sem isso, o Gatekeeper apresentará aviso de origem não verificada.
