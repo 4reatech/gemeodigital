@@ -107,19 +107,31 @@ Migrations recentes relevantes:
 
 ## Como rodar
 
-### Aplicativo Windows com banco local e IA online
+### Aplicativo conectado para Windows, macOS e Linux
 
-O projeto inclui um shell Electron e um instalador NSIS. A versão instalada inicia PostgreSQL portátil, migrations, backend e frontend sem terminal. Em Configurações, informe a chave da OpenAI e habilite o envio online. A IA exige internet e saldo da API; prontuários e cálculos locais continuam disponíveis quando ela não responde. O aplicativo não instala nem inicia Ollama.
+A edição distribuída usa um shell Electron leve conectado ao backend protegido no Azure. O usuário não instala Node.js, PostgreSQL, pgAdmin, Ollama nem informa a chave da OpenAI. A mesma base gera instalador NSIS para Windows, DMG/ZIP para macOS Intel e Apple Silicon e AppImage/DEB para Linux x64. Na abertura, a janela fica oculta até a tela real de login estar pronta, sem exibir a antiga preparação do ambiente local.
+
+```bash
+npm run desktop:dist:cloud
+npm run desktop:dist:cloud:mac
+npm run desktop:dist:cloud:linux
+```
+
+Os builds devem ser executados no sistema operacional de destino. O workflow `Desktop release` faz isso automaticamente no GitHub Actions e publica os artefatos quando uma tag `v*` é criada. A distribuição pública para macOS ainda exige certificado Apple Developer e notarização; sem isso, o Gatekeeper apresentará aviso de origem não verificada.
+
+### Edição local preservada
+
+A edição Windows com PostgreSQL portátil e configuração local da IA continua disponível, sem alteração de regras clínicas:
 
 ```bash
 npm run desktop:dist
 ```
 
-O instalador é gerado em `release/OncoNexo-Setup-1.2.0.exe`. A primeira abertura apresenta o produto enquanto prepara o ambiente e solicita a chave da OpenAI uma única vez por conta do Windows. A chave é criptografada pelo sistema operacional, não entra no executável e não é enviada ao Git.
-
 Consulte:
 
 - `docs/INSTALACAO_WINDOWS.md`
+- `docs/DESKTOP_MULTIPLATAFORMA.md`
+- `docs/DADOS_DEMONSTRACAO_PILOTO.md`
 - `docs/ARQUITETURA_DESKTOP_OFFLINE.md`
 - `docs/VALIDACAO_MEDICA_RESPONSAVEL.md`
 - `docs/RELATORIO_VALIDACAO_TECNICA.md`

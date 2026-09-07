@@ -1,0 +1,36 @@
+{
+  "dataset": {
+    "name": "QIN Breast DCE-MRI",
+    "version": 2,
+    "publisher": "The Cancer Imaging Archive (TCIA)",
+    "doi": "10.7937/K9/TCIA.2014.A2N1IXOX",
+    "collection_url": "https://www.cancerimagingarchive.net/collection/qin-breast-dce-mri/",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/",
+    "subject_id": "QIN-Breast-DCE-MRI-BC05",
+    "deidentified": true,
+    "clinical_use": false
+  },
+  "assets": [
+    {
+      "file": "qin-breast-dce-mri-bc05-visit-1.png",
+      "display_name": "RM_MAMA_PUBLICA_DESIDENTIFICADA_VISITA_1.png",
+      "visit": 1,
+      "study_date": "1997-03-23",
+      "series_description": "twist_20s_dyn_TRA (h20 ex B17)_TT=117.5s",
+      "series_instance_uid": "1.3.6.1.4.1.14519.5.2.1.2103.7010.162969199005659638562260992810",
+      "sop_instance_uid": "1.3.6.1.4.1.14519.5.2.1.2103.7010.321835778442715495907072907667",
+      "sha256": "BE42E369A81ED73122D8F6C00595F4957C19A5425411FD2B6005F6D32904D92E"
+    },
+    {
+      "file": "qin-breast-dce-mri-bc05-visit-2.png",
+      "display_name": "RM_MAMA_PUBLICA_DESIDENTIFICADA_VISITA_2.png",
+      "visit": 2,
+      "study_date": "1997-04-23",
+      "series_description": "twist_20s_dyn_TRA (h20 ex B17)_TT=117.5s",
+      "series_instance_uid": "1.3.6.1.4.1.14519.5.2.1.2103.7010.111787166548909916350117805476",
+      "sop_instance_uid": "1.3.6.1.4.1.14519.5.2.1.2103.7010.192778197751756229472781247708",
+      "sha256": "BA7BDC5248D3D14F5BEA37D2120878FB6469E0286E58BBB48FC3268B32DE2304"
+    }
+  ]
+}

@@ -1,0 +1,1632 @@
+{
+  "fixture_version": 1,
+  "classification": "Dados exclusivamente sintéticos e impróprios para uso clínico",
+  "patient": {
+    "name": "Paciente Fonte Sintético",
+    "birth_date": null,
+    "sex": "Feminino",
+    "tumor_type": "Câncer de mama - Luminal A",
+    "treatment_line": "1L / Hormonioterapia",
+    "ecog": 0,
+    "demographics": {
+      "age": 17,
+      "stage": "I",
+      "height_cm": 165,
+      "weight_kg": 58,
+      "biomarkers": "HER2, BRCA2",
+      "admission_date": "2026-05-30",
+      "cancer_type_id": "mama",
+      "diagnosis_date": "2026-05-15",
+      "treatment_line": "1L",
+      "treatment_intent": "Curativa",
+      "treatment_modality": "Hormonioterapia",
+      "biomarkers_selected": [
+        "HER2",
+        "BRCA2"
+      ],
+      "simulation_data_notice": "Dados sinteticos demonstrativos inseridos manualmente para validar o gate de simulacao; nao usar para decisao clinica.",
+      "synthetic": true,
+      "clinical_use_prohibited": true,
+      "pilot_account": 0,
+      "provenance": "Cópia sintética controlada de um caso demonstrativo de câncer de mama"
+    }
+  },
+  "documents": [
+    {
+      "id": "fixture-document-1",
+      "file_name": "SIMULACAO_DEMO_PACIENTE_FONTE_SINTÉTICO_HEMOGRAMA_2026-06-25.txt",
+      "document_type": "laboratorio",
+      "mime_type": "text/plain",
+      "size_bytes": 152,
+      "content_base64": "SGVtb2dyYW1hIGNvbXBsZXRvLiBIZW1vZ2xvYmluYSAxMywyIGcvZEwuIExldWNvY2l0b3MgNjIwMCAvbW0zLiBOZXV0cm9maWxvcyBhYnNvbHV0b3MgMzYwMCAvbW0zLiBMaW5mb2NpdG9zIGFic29sdXRvcyAyMTAwIC9tbTMuIFBsYXF1ZXRhcyAyNTAwMDAgL21tMy4=",
+      "notes": "simulation_demo_PACIENTE_FONTE_SINTÉTICO_v1:hemograma",
+      "uploaded_at": "2026-06-27T00:02:38.289Z",
+      "processing_status": "processed",
+      "extracted_text": "Hemograma completo. Hemoglobina 13,2 g/dL. Leucocitos 6200 /mm3. Neutrofilos absolutos 3600 /mm3. Linfocitos absolutos 2100 /mm3. Plaquetas 250000 /mm3.",
+      "structured_data": {
+        "categoria": "Laboratoriais",
+        "tipoExame": "Hemograma completo",
+        "dataColeta": "2026-06-25",
+        "tipo_exame": "Hemograma completo",
+        "data_coleta": "2026-06-25",
+        "risco_clinico": {
+          "nivel": 0,
+          "resumo": "Dados sinteticos para validacao funcional do gate.",
+          "rotulo": "Estavel",
+          "statusPaciente": "estavel"
+        },
+        "clinical_review": {
+          "items": [
+            {
+              "id": "hemograma-0",
+              "nome": "Hemoglobina",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "g/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "13,2",
+              "trechoOriginal": "Hemoglobina: 13,2 g/dL",
+              "valorConfirmado": "13,2"
+            },
+            {
+              "id": "hemograma-1",
+              "nome": "Leucocitos",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "/mm3",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "6200",
+              "trechoOriginal": "Leucocitos: 6200 /mm3",
+              "valorConfirmado": "6200"
+            },
+            {
+              "id": "hemograma-2",
+              "nome": "Neutrofilos (abs.)",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "/mm3",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "3600",
+              "trechoOriginal": "Neutrofilos (abs.): 3600 /mm3",
+              "valorConfirmado": "3600"
+            },
+            {
+              "id": "hemograma-3",
+              "nome": "Linfocitos (abs.)",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "/mm3",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "2100",
+              "trechoOriginal": "Linfocitos (abs.): 2100 /mm3",
+              "valorConfirmado": "2100"
+            },
+            {
+              "id": "hemograma-4",
+              "nome": "Plaquetas",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "/mm3",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "250000",
+              "trechoOriginal": "Plaquetas: 250000 /mm3",
+              "valorConfirmado": "250000"
+            }
+          ],
+          "source": "entrada_manual_demo",
+          "confirmed": true,
+          "confirmed_at": "2026-06-27T00:02:38.272Z",
+          "confirmed_by_role": "medico_operador"
+        },
+        "revisao_clinica": {
+          "items": [
+            {
+              "id": "hemograma-0",
+              "nome": "Hemoglobina",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "g/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "13,2",
+              "trechoOriginal": "Hemoglobina: 13,2 g/dL",
+              "valorConfirmado": "13,2"
+            },
+            {
+              "id": "hemograma-1",
+              "nome": "Leucocitos",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "/mm3",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "6200",
+              "trechoOriginal": "Leucocitos: 6200 /mm3",
+              "valorConfirmado": "6200"
+            },
+            {
+              "id": "hemograma-2",
+              "nome": "Neutrofilos (abs.)",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "/mm3",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "3600",
+              "trechoOriginal": "Neutrofilos (abs.): 3600 /mm3",
+              "valorConfirmado": "3600"
+            },
+            {
+              "id": "hemograma-3",
+              "nome": "Linfocitos (abs.)",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "/mm3",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "2100",
+              "trechoOriginal": "Linfocitos (abs.): 2100 /mm3",
+              "valorConfirmado": "2100"
+            },
+            {
+              "id": "hemograma-4",
+              "nome": "Plaquetas",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "/mm3",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "250000",
+              "trechoOriginal": "Plaquetas: 250000 /mm3",
+              "valorConfirmado": "250000"
+            }
+          ],
+          "source": "entrada_manual_demo",
+          "confirmed": true,
+          "confirmed_at": "2026-06-27T00:02:38.272Z",
+          "confirmed_by_role": "medico_operador"
+        },
+        "simulation_demo": true,
+        "sinais_validacao": [
+          "entrada manual demonstrativa",
+          "valores com unidades medicas",
+          "revisao clinica confirmada"
+        ]
+      },
+      "extracted_biomarkers": [
+        {
+          "nome": "Hemoglobina",
+          "valor": "13,2",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "g/dL",
+          "exame_nome": "Hemograma completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "Leucocitos",
+          "valor": "6200",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "/mm3",
+          "exame_nome": "Hemograma completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "Neutrofilos (abs.)",
+          "valor": "3600",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "/mm3",
+          "exame_nome": "Hemograma completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "Linfocitos (abs.)",
+          "valor": "2100",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "/mm3",
+          "exame_nome": "Hemograma completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "Plaquetas",
+          "valor": "250000",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "/mm3",
+          "exame_nome": "Hemograma completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        }
+      ],
+      "critical_findings": [],
+      "clinical_summary": "Hemograma completo. Dados sinteticos demonstrativos para habilitar e testar a simulacao; nao usar para decisao clinica.",
+      "ocr_version": "manual-demo-v1",
+      "processed_at": "2026-06-27T00:02:38.289Z",
+      "review_status": "confirmed",
+      "reviewed_at": "2026-06-27T00:02:38.272Z",
+      "value_traceability": {
+        "synthetic_fixture": true,
+        "source_document_key": "fixture-document-1"
+      }
+    },
+    {
+      "id": "fixture-document-2",
+      "file_name": "SIMULACAO_DEMO_PACIENTE_FONTE_SINTÉTICO_FUNCOES_ORGANICAS_2026-06-25.txt",
+      "document_type": "laboratorio",
+      "mime_type": "text/plain",
+      "size_bytes": 293,
+      "content_base64": "UGFpbmVsIGxhYm9yYXRvcmlhbCBlIGJpb3F1aW1pY2EuIENyZWF0aW5pbmEgMCw4IG1nL2RMLiBVcmVpYSAyOCBtZy9kTC4gQUxUIFRHUCAyMiBVL0wuIEFTVCBUR08gMjAgVS9MLiBHR1QgMTggVS9MLiBCaWxpcnJ1YmluYSB0b3RhbCAwLDcgbWcvZEwuIEJpbGlycnViaW5hIGRpcmV0YSAwLDIgbWcvZEwuIEZvc2ZhdGFzZSBhbGNhbGluYSA4NSBVL0wuIEFsYnVtaW5hIDQsMiBnL2RMLiBMREggMTkwIFUvTC4gQWNpZG8gdXJpY28gNCw1IG1nL2RMLiBDYWxjaW8gOSwzIG1nL2RMLiBGb3Nmb3JvIDMsNiBtZy9kTC4=",
+      "notes": "simulation_demo_PACIENTE_FONTE_SINTÉTICO_v1:bioquimica",
+      "uploaded_at": "2026-06-27T00:02:38.348Z",
+      "processing_status": "processed",
+      "extracted_text": "Painel laboratorial e bioquimica. Creatinina 0,8 mg/dL. Ureia 28 mg/dL. ALT TGP 22 U/L. AST TGO 20 U/L. GGT 18 U/L. Bilirrubina total 0,7 mg/dL. Bilirrubina direta 0,2 mg/dL. Fosfatase alcalina 85 U/L. Albumina 4,2 g/dL. LDH 190 U/L. Acido urico 4,5 mg/dL. Calcio 9,3 mg/dL. Fosforo 3,6 mg/dL.",
+      "structured_data": {
+        "categoria": "Laboratoriais",
+        "tipoExame": "Painel bioquimico completo",
+        "dataColeta": "2026-06-25",
+        "tipo_exame": "Painel bioquimico completo",
+        "data_coleta": "2026-06-25",
+        "risco_clinico": {
+          "nivel": 0,
+          "resumo": "Dados sinteticos para validacao funcional do gate.",
+          "rotulo": "Estavel",
+          "statusPaciente": "estavel"
+        },
+        "clinical_review": {
+          "items": [
+            {
+              "id": "bioquimica-0",
+              "nome": "Creatinina",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mg/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "0,8",
+              "trechoOriginal": "Creatinina: 0,8 mg/dL",
+              "valorConfirmado": "0,8"
+            },
+            {
+              "id": "bioquimica-1",
+              "nome": "Ureia",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mg/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "28",
+              "trechoOriginal": "Ureia: 28 mg/dL",
+              "valorConfirmado": "28"
+            },
+            {
+              "id": "bioquimica-2",
+              "nome": "ALT (TGP)",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "U/L",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "22",
+              "trechoOriginal": "ALT (TGP): 22 U/L",
+              "valorConfirmado": "22"
+            },
+            {
+              "id": "bioquimica-3",
+              "nome": "AST (TGO)",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "U/L",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "20",
+              "trechoOriginal": "AST (TGO): 20 U/L",
+              "valorConfirmado": "20"
+            },
+            {
+              "id": "bioquimica-4",
+              "nome": "GGT",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "U/L",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "18",
+              "trechoOriginal": "GGT: 18 U/L",
+              "valorConfirmado": "18"
+            },
+            {
+              "id": "bioquimica-5",
+              "nome": "Bilirrubina total",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mg/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "0,7",
+              "trechoOriginal": "Bilirrubina total: 0,7 mg/dL",
+              "valorConfirmado": "0,7"
+            },
+            {
+              "id": "bioquimica-6",
+              "nome": "Bilirrubina direta",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mg/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "0,2",
+              "trechoOriginal": "Bilirrubina direta: 0,2 mg/dL",
+              "valorConfirmado": "0,2"
+            },
+            {
+              "id": "bioquimica-7",
+              "nome": "Fosfatase alcalina",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "U/L",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "85",
+              "trechoOriginal": "Fosfatase alcalina: 85 U/L",
+              "valorConfirmado": "85"
+            },
+            {
+              "id": "bioquimica-8",
+              "nome": "Albumina",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "g/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "4,2",
+              "trechoOriginal": "Albumina: 4,2 g/dL",
+              "valorConfirmado": "4,2"
+            },
+            {
+              "id": "bioquimica-9",
+              "nome": "LDH",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "U/L",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "190",
+              "trechoOriginal": "LDH: 190 U/L",
+              "valorConfirmado": "190"
+            },
+            {
+              "id": "bioquimica-10",
+              "nome": "Acido urico",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mg/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "4,5",
+              "trechoOriginal": "Acido urico: 4,5 mg/dL",
+              "valorConfirmado": "4,5"
+            },
+            {
+              "id": "bioquimica-11",
+              "nome": "Calcio",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mg/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "9,3",
+              "trechoOriginal": "Calcio: 9,3 mg/dL",
+              "valorConfirmado": "9,3"
+            },
+            {
+              "id": "bioquimica-12",
+              "nome": "Fosforo",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mg/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "3,6",
+              "trechoOriginal": "Fosforo: 3,6 mg/dL",
+              "valorConfirmado": "3,6"
+            }
+          ],
+          "source": "entrada_manual_demo",
+          "confirmed": true,
+          "confirmed_at": "2026-06-27T00:02:38.341Z",
+          "confirmed_by_role": "medico_operador"
+        },
+        "revisao_clinica": {
+          "items": [
+            {
+              "id": "bioquimica-0",
+              "nome": "Creatinina",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mg/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "0,8",
+              "trechoOriginal": "Creatinina: 0,8 mg/dL",
+              "valorConfirmado": "0,8"
+            },
+            {
+              "id": "bioquimica-1",
+              "nome": "Ureia",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mg/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "28",
+              "trechoOriginal": "Ureia: 28 mg/dL",
+              "valorConfirmado": "28"
+            },
+            {
+              "id": "bioquimica-2",
+              "nome": "ALT (TGP)",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "U/L",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "22",
+              "trechoOriginal": "ALT (TGP): 22 U/L",
+              "valorConfirmado": "22"
+            },
+            {
+              "id": "bioquimica-3",
+              "nome": "AST (TGO)",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "U/L",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "20",
+              "trechoOriginal": "AST (TGO): 20 U/L",
+              "valorConfirmado": "20"
+            },
+            {
+              "id": "bioquimica-4",
+              "nome": "GGT",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "U/L",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "18",
+              "trechoOriginal": "GGT: 18 U/L",
+              "valorConfirmado": "18"
+            },
+            {
+              "id": "bioquimica-5",
+              "nome": "Bilirrubina total",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mg/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "0,7",
+              "trechoOriginal": "Bilirrubina total: 0,7 mg/dL",
+              "valorConfirmado": "0,7"
+            },
+            {
+              "id": "bioquimica-6",
+              "nome": "Bilirrubina direta",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mg/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "0,2",
+              "trechoOriginal": "Bilirrubina direta: 0,2 mg/dL",
+              "valorConfirmado": "0,2"
+            },
+            {
+              "id": "bioquimica-7",
+              "nome": "Fosfatase alcalina",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "U/L",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "85",
+              "trechoOriginal": "Fosfatase alcalina: 85 U/L",
+              "valorConfirmado": "85"
+            },
+            {
+              "id": "bioquimica-8",
+              "nome": "Albumina",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "g/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "4,2",
+              "trechoOriginal": "Albumina: 4,2 g/dL",
+              "valorConfirmado": "4,2"
+            },
+            {
+              "id": "bioquimica-9",
+              "nome": "LDH",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "U/L",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "190",
+              "trechoOriginal": "LDH: 190 U/L",
+              "valorConfirmado": "190"
+            },
+            {
+              "id": "bioquimica-10",
+              "nome": "Acido urico",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mg/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "4,5",
+              "trechoOriginal": "Acido urico: 4,5 mg/dL",
+              "valorConfirmado": "4,5"
+            },
+            {
+              "id": "bioquimica-11",
+              "nome": "Calcio",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mg/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "9,3",
+              "trechoOriginal": "Calcio: 9,3 mg/dL",
+              "valorConfirmado": "9,3"
+            },
+            {
+              "id": "bioquimica-12",
+              "nome": "Fosforo",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mg/dL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "3,6",
+              "trechoOriginal": "Fosforo: 3,6 mg/dL",
+              "valorConfirmado": "3,6"
+            }
+          ],
+          "source": "entrada_manual_demo",
+          "confirmed": true,
+          "confirmed_at": "2026-06-27T00:02:38.341Z",
+          "confirmed_by_role": "medico_operador"
+        },
+        "simulation_demo": true,
+        "sinais_validacao": [
+          "entrada manual demonstrativa",
+          "valores com unidades medicas",
+          "revisao clinica confirmada"
+        ]
+      },
+      "extracted_biomarkers": [
+        {
+          "nome": "Creatinina",
+          "valor": "0,8",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "mg/dL",
+          "exame_nome": "Painel bioquimico completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "Ureia",
+          "valor": "28",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "mg/dL",
+          "exame_nome": "Painel bioquimico completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "ALT (TGP)",
+          "valor": "22",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "U/L",
+          "exame_nome": "Painel bioquimico completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "AST (TGO)",
+          "valor": "20",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "U/L",
+          "exame_nome": "Painel bioquimico completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "GGT",
+          "valor": "18",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "U/L",
+          "exame_nome": "Painel bioquimico completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "Bilirrubina total",
+          "valor": "0,7",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "mg/dL",
+          "exame_nome": "Painel bioquimico completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "Bilirrubina direta",
+          "valor": "0,2",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "mg/dL",
+          "exame_nome": "Painel bioquimico completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "Fosfatase alcalina",
+          "valor": "85",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "U/L",
+          "exame_nome": "Painel bioquimico completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "Albumina",
+          "valor": "4,2",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "g/dL",
+          "exame_nome": "Painel bioquimico completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "LDH",
+          "valor": "190",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "U/L",
+          "exame_nome": "Painel bioquimico completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "Acido urico",
+          "valor": "4,5",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "mg/dL",
+          "exame_nome": "Painel bioquimico completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "Calcio",
+          "valor": "9,3",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "mg/dL",
+          "exame_nome": "Painel bioquimico completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        },
+        {
+          "nome": "Fosforo",
+          "valor": "3,6",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "mg/dL",
+          "exame_nome": "Painel bioquimico completo",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Laboratoriais"
+        }
+      ],
+      "critical_findings": [],
+      "clinical_summary": "Painel bioquimico completo. Dados sinteticos demonstrativos para habilitar e testar a simulacao; nao usar para decisao clinica.",
+      "ocr_version": "manual-demo-v1",
+      "processed_at": "2026-06-27T00:02:38.348Z",
+      "review_status": "confirmed",
+      "reviewed_at": "2026-06-27T00:02:38.341Z",
+      "value_traceability": {
+        "synthetic_fixture": true,
+        "source_document_key": "fixture-document-2"
+      }
+    },
+    {
+      "id": "fixture-document-3",
+      "file_name": "SIMULACAO_DEMO_PACIENTE_FONTE_SINTÉTICO_TC_MAMA_2026-05-20.txt",
+      "document_type": "imagem",
+      "mime_type": "text/plain",
+      "size_bytes": 161,
+      "content_base64": "VG9tb2dyYWZpYSBkZSBtYW1hIGJhc2VsaW5lIHBhcmEgYXZhbGlhY2FvIFJFQ0lTVC4gTGVzYW8gYWx2byBtZWRpbmRvIDI4IG1tIG5vIG1haW9yIGRpYW1ldHJvLiBWb2x1bWUgdHVtb3JhbCBlc3RpbWFkbyAxMSw1IGNtMy4gU2VtIG1ldGFzdGFzZSBkaXN0YW50ZSBkZXNjcml0YS4=",
+      "notes": "simulation_demo_PACIENTE_FONTE_SINTÉTICO_v1:imagem_anterior",
+      "uploaded_at": "2026-06-27T00:02:38.359Z",
+      "processing_status": "processed",
+      "extracted_text": "Tomografia de mama baseline para avaliacao RECIST. Lesao alvo medindo 28 mm no maior diametro. Volume tumoral estimado 11,5 cm3. Sem metastase distante descrita.",
+      "structured_data": {
+        "categoria": "Imagem",
+        "tipoExame": "Tomografia de mama - baseline",
+        "dataColeta": "2026-05-20",
+        "tipo_exame": "Tomografia de mama - baseline",
+        "data_coleta": "2026-05-20",
+        "risco_clinico": {
+          "nivel": 0,
+          "resumo": "Dados sinteticos para validacao funcional do gate.",
+          "rotulo": "Estavel",
+          "statusPaciente": "estavel"
+        },
+        "clinical_review": {
+          "items": [
+            {
+              "id": "imagem_anterior-0",
+              "nome": "Volume tumoral",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "cm3",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "11,5",
+              "trechoOriginal": "Volume tumoral: 11,5 cm3",
+              "valorConfirmado": "11,5"
+            },
+            {
+              "id": "imagem_anterior-1",
+              "nome": "Lesao alvo RECIST",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mm",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "28",
+              "trechoOriginal": "Lesao alvo RECIST: 28 mm",
+              "valorConfirmado": "28"
+            }
+          ],
+          "source": "entrada_manual_demo",
+          "confirmed": true,
+          "confirmed_at": "2026-06-27T00:02:38.353Z",
+          "confirmed_by_role": "medico_operador"
+        },
+        "revisao_clinica": {
+          "items": [
+            {
+              "id": "imagem_anterior-0",
+              "nome": "Volume tumoral",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "cm3",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "11,5",
+              "trechoOriginal": "Volume tumoral: 11,5 cm3",
+              "valorConfirmado": "11,5"
+            },
+            {
+              "id": "imagem_anterior-1",
+              "nome": "Lesao alvo RECIST",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mm",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "28",
+              "trechoOriginal": "Lesao alvo RECIST: 28 mm",
+              "valorConfirmado": "28"
+            }
+          ],
+          "source": "entrada_manual_demo",
+          "confirmed": true,
+          "confirmed_at": "2026-06-27T00:02:38.353Z",
+          "confirmed_by_role": "medico_operador"
+        },
+        "simulation_demo": true,
+        "sinais_validacao": [
+          "entrada manual demonstrativa",
+          "valores com unidades medicas",
+          "revisao clinica confirmada"
+        ]
+      },
+      "extracted_biomarkers": [
+        {
+          "nome": "Volume tumoral",
+          "valor": "11,5",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "cm3",
+          "exame_nome": "Tomografia de mama - baseline",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Imagem"
+        },
+        {
+          "nome": "Lesao alvo RECIST",
+          "valor": "28",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "mm",
+          "exame_nome": "Tomografia de mama - baseline",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Imagem"
+        }
+      ],
+      "critical_findings": [],
+      "clinical_summary": "Tomografia de mama - baseline. Dados sinteticos demonstrativos para habilitar e testar a simulacao; nao usar para decisao clinica.",
+      "ocr_version": "manual-demo-v1",
+      "processed_at": "2026-06-27T00:02:38.359Z",
+      "review_status": "confirmed",
+      "reviewed_at": "2026-06-27T00:02:38.353Z",
+      "value_traceability": {
+        "synthetic_fixture": true,
+        "source_document_key": "fixture-document-3"
+      }
+    },
+    {
+      "id": "fixture-document-4",
+      "file_name": "SIMULACAO_DEMO_PACIENTE_FONTE_SINTÉTICO_TC_MAMA_2026-06-20.txt",
+      "document_type": "imagem",
+      "mime_type": "text/plain",
+      "size_bytes": 180,
+      "content_base64": "VG9tb2dyYWZpYSBkZSBtYW1hIGRlIGNvbnRyb2xlIHBhcmEgYXZhbGlhY2FvIFJFQ0lTVC4gTGVzYW8gYWx2byBtZWRpbmRvIDI1IG1tIG5vIG1haW9yIGRpYW1ldHJvLiBWb2x1bWUgdHVtb3JhbCBlc3RpbWFkbyA5LDggY20zLiBTZW0gbm92YSBsZXNhbyBlIHNlbSBtZXRhc3Rhc2UgZGlzdGFudGUgZGVzY3JpdGEu",
+      "notes": "simulation_demo_PACIENTE_FONTE_SINTÉTICO_v1:imagem_atual",
+      "uploaded_at": "2026-06-27T00:02:38.374Z",
+      "processing_status": "processed",
+      "extracted_text": "Tomografia de mama de controle para avaliacao RECIST. Lesao alvo medindo 25 mm no maior diametro. Volume tumoral estimado 9,8 cm3. Sem nova lesao e sem metastase distante descrita.",
+      "structured_data": {
+        "categoria": "Imagem",
+        "tipoExame": "Tomografia de mama - controle",
+        "dataColeta": "2026-06-20",
+        "tipo_exame": "Tomografia de mama - controle",
+        "data_coleta": "2026-06-20",
+        "risco_clinico": {
+          "nivel": 0,
+          "resumo": "Dados sinteticos para validacao funcional do gate.",
+          "rotulo": "Estavel",
+          "statusPaciente": "estavel"
+        },
+        "clinical_review": {
+          "items": [
+            {
+              "id": "imagem_atual-0",
+              "nome": "Volume tumoral",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "cm3",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "9,8",
+              "trechoOriginal": "Volume tumoral: 9,8 cm3",
+              "valorConfirmado": "9,8"
+            },
+            {
+              "id": "imagem_atual-1",
+              "nome": "Lesao alvo RECIST",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mm",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "25",
+              "trechoOriginal": "Lesao alvo RECIST: 25 mm",
+              "valorConfirmado": "25"
+            }
+          ],
+          "source": "entrada_manual_demo",
+          "confirmed": true,
+          "confirmed_at": "2026-06-27T00:02:38.365Z",
+          "confirmed_by_role": "medico_operador"
+        },
+        "revisao_clinica": {
+          "items": [
+            {
+              "id": "imagem_atual-0",
+              "nome": "Volume tumoral",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "cm3",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "9,8",
+              "trechoOriginal": "Volume tumoral: 9,8 cm3",
+              "valorConfirmado": "9,8"
+            },
+            {
+              "id": "imagem_atual-1",
+              "nome": "Lesao alvo RECIST",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "mm",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "25",
+              "trechoOriginal": "Lesao alvo RECIST: 25 mm",
+              "valorConfirmado": "25"
+            }
+          ],
+          "source": "entrada_manual_demo",
+          "confirmed": true,
+          "confirmed_at": "2026-06-27T00:02:38.365Z",
+          "confirmed_by_role": "medico_operador"
+        },
+        "simulation_demo": true,
+        "sinais_validacao": [
+          "entrada manual demonstrativa",
+          "valores com unidades medicas",
+          "revisao clinica confirmada"
+        ]
+      },
+      "extracted_biomarkers": [
+        {
+          "nome": "Volume tumoral",
+          "valor": "9,8",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "cm3",
+          "exame_nome": "Tomografia de mama - controle",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Imagem"
+        },
+        {
+          "nome": "Lesao alvo RECIST",
+          "valor": "25",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "mm",
+          "exame_nome": "Tomografia de mama - controle",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Imagem"
+        }
+      ],
+      "critical_findings": [],
+      "clinical_summary": "Tomografia de mama - controle. Dados sinteticos demonstrativos para habilitar e testar a simulacao; nao usar para decisao clinica.",
+      "ocr_version": "manual-demo-v1",
+      "processed_at": "2026-06-27T00:02:38.374Z",
+      "review_status": "confirmed",
+      "reviewed_at": "2026-06-27T00:02:38.365Z",
+      "value_traceability": {
+        "synthetic_fixture": true,
+        "source_document_key": "fixture-document-4"
+      }
+    },
+    {
+      "id": "fixture-document-5",
+      "file_name": "SIMULACAO_DEMO_PACIENTE_FONTE_SINTÉTICO_ANATOMOPATOLOGICO_2026-06-24.txt",
+      "document_type": "laudo",
+      "mime_type": "text/plain",
+      "size_bytes": 211,
+      "content_base64": "QmlvcHNpYSBkZSBtYW1hLiBDYXJjaW5vbWEgaW52YXNpdm8gZ3JhdSBoaXN0b2xvZ2ljbyAxLiBSZWNlcHRvciBkZSBlc3Ryb2dlbmlvIEVSIHBvc2l0aXZvIDk1JS4gUmVjZXB0b3IgZGUgcHJvZ2VzdGVyb25hIFBSIHBvc2l0aXZvIDgwJS4gS2ktNjcgMTIlLiBIRVIyIElIUSAxKyBzZW0gYW1wbGlmaWNhY2FvLiBQZXJmaWwgY29tcGF0aXZlbCBjb20gTHVtaW5hbCBBLg==",
+      "notes": "simulation_demo_PACIENTE_FONTE_SINTÉTICO_v1:patologia",
+      "uploaded_at": "2026-06-27T00:02:38.387Z",
+      "processing_status": "processed",
+      "extracted_text": "Biopsia de mama. Carcinoma invasivo grau histologico 1. Receptor de estrogenio ER positivo 95%. Receptor de progesterona PR positivo 80%. Ki-67 12%. HER2 IHQ 1+ sem amplificacao. Perfil compativel com Luminal A.",
+      "structured_data": {
+        "categoria": "Moleculares",
+        "tipoExame": "Laudo anatomopatologico e imuno-histoquimico",
+        "dataColeta": "2026-06-24",
+        "tipo_exame": "Laudo anatomopatologico e imuno-histoquimico",
+        "data_coleta": "2026-06-24",
+        "risco_clinico": {
+          "nivel": 0,
+          "resumo": "Dados sinteticos para validacao funcional do gate.",
+          "rotulo": "Estavel",
+          "statusPaciente": "estavel"
+        },
+        "clinical_review": {
+          "items": [
+            {
+              "id": "patologia-0",
+              "nome": "ER",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "%",
+              "tipoValor": "percentual",
+              "criticidade": "estavel",
+              "valorOriginal": "95",
+              "trechoOriginal": "ER: 95 %",
+              "valorConfirmado": "95"
+            },
+            {
+              "id": "patologia-1",
+              "nome": "PR",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "%",
+              "tipoValor": "percentual",
+              "criticidade": "estavel",
+              "valorOriginal": "80",
+              "trechoOriginal": "PR: 80 %",
+              "valorConfirmado": "80"
+            },
+            {
+              "id": "patologia-2",
+              "nome": "Ki-67",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "%",
+              "tipoValor": "percentual",
+              "criticidade": "estavel",
+              "valorOriginal": "12",
+              "trechoOriginal": "Ki-67: 12 %",
+              "valorConfirmado": "12"
+            },
+            {
+              "id": "patologia-3",
+              "nome": "HER2",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "IHQ 1+ sem amplificacao",
+              "trechoOriginal": "HER2: IHQ 1+ sem amplificacao",
+              "valorConfirmado": "IHQ 1+ sem amplificacao"
+            }
+          ],
+          "source": "entrada_manual_demo",
+          "confirmed": true,
+          "confirmed_at": "2026-06-27T00:02:38.380Z",
+          "confirmed_by_role": "medico_operador"
+        },
+        "revisao_clinica": {
+          "items": [
+            {
+              "id": "patologia-0",
+              "nome": "ER",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "%",
+              "tipoValor": "percentual",
+              "criticidade": "estavel",
+              "valorOriginal": "95",
+              "trechoOriginal": "ER: 95 %",
+              "valorConfirmado": "95"
+            },
+            {
+              "id": "patologia-1",
+              "nome": "PR",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "%",
+              "tipoValor": "percentual",
+              "criticidade": "estavel",
+              "valorOriginal": "80",
+              "trechoOriginal": "PR: 80 %",
+              "valorConfirmado": "80"
+            },
+            {
+              "id": "patologia-2",
+              "nome": "Ki-67",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "%",
+              "tipoValor": "percentual",
+              "criticidade": "estavel",
+              "valorOriginal": "12",
+              "trechoOriginal": "Ki-67: 12 %",
+              "valorConfirmado": "12"
+            },
+            {
+              "id": "patologia-3",
+              "nome": "HER2",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "IHQ 1+ sem amplificacao",
+              "trechoOriginal": "HER2: IHQ 1+ sem amplificacao",
+              "valorConfirmado": "IHQ 1+ sem amplificacao"
+            }
+          ],
+          "source": "entrada_manual_demo",
+          "confirmed": true,
+          "confirmed_at": "2026-06-27T00:02:38.380Z",
+          "confirmed_by_role": "medico_operador"
+        },
+        "simulation_demo": true,
+        "sinais_validacao": [
+          "entrada manual demonstrativa",
+          "valores com unidades medicas",
+          "revisao clinica confirmada"
+        ]
+      },
+      "extracted_biomarkers": [
+        {
+          "nome": "ER",
+          "valor": "95",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "%",
+          "exame_nome": "Laudo anatomopatologico e imuno-histoquimico",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Moleculares"
+        },
+        {
+          "nome": "PR",
+          "valor": "80",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "%",
+          "exame_nome": "Laudo anatomopatologico e imuno-histoquimico",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Moleculares"
+        },
+        {
+          "nome": "Ki-67",
+          "valor": "12",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "%",
+          "exame_nome": "Laudo anatomopatologico e imuno-histoquimico",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Moleculares"
+        },
+        {
+          "nome": "HER2",
+          "valor": "IHQ 1+ sem amplificacao",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "",
+          "exame_nome": "Laudo anatomopatologico e imuno-histoquimico",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Moleculares"
+        }
+      ],
+      "critical_findings": [],
+      "clinical_summary": "Laudo anatomopatologico e imuno-histoquimico. Dados sinteticos demonstrativos para habilitar e testar a simulacao; nao usar para decisao clinica.",
+      "ocr_version": "manual-demo-v1",
+      "processed_at": "2026-06-27T00:02:38.387Z",
+      "review_status": "confirmed",
+      "reviewed_at": "2026-06-27T00:02:38.380Z",
+      "value_traceability": {
+        "synthetic_fixture": true,
+        "source_document_key": "fixture-document-5"
+      }
+    },
+    {
+      "id": "fixture-document-6",
+      "file_name": "SIMULACAO_DEMO_PACIENTE_FONTE_SINTÉTICO_MARCADORES_TUMORAIS_2026-06-25.txt",
+      "document_type": "laboratorio",
+      "mime_type": "text/plain",
+      "size_bytes": 139,
+      "content_base64": "UGFpbmVsIGRlIG1hcmNhZG9yZXMgdHVtb3JhaXMgcGFyYSBjYW5jZXIgZGUgbWFtYS4gQ0EgMTUtMyAxOCBVL21MLiBDRUEgMSw4IG5nL21MLiBSZXN1bHRhZG9zIGxhYm9yYXRvcmlhaXMgcGFyYSBhY29tcGFuaGFtZW50byBvbmNvbG9naWNvLg==",
+      "notes": "simulation_demo_PACIENTE_FONTE_SINTÉTICO_v1:marcadores",
+      "uploaded_at": "2026-06-27T00:02:38.445Z",
+      "processing_status": "processed",
+      "extracted_text": "Painel de marcadores tumorais para cancer de mama. CA 15-3 18 U/mL. CEA 1,8 ng/mL. Resultados laboratoriais para acompanhamento oncologico.",
+      "structured_data": {
+        "categoria": "Moleculares",
+        "tipoExame": "Marcadores tumorais de mama",
+        "dataColeta": "2026-06-25",
+        "tipo_exame": "Marcadores tumorais de mama",
+        "data_coleta": "2026-06-25",
+        "risco_clinico": {
+          "nivel": 0,
+          "resumo": "Dados sinteticos para validacao funcional do gate.",
+          "rotulo": "Estavel",
+          "statusPaciente": "estavel"
+        },
+        "clinical_review": {
+          "items": [
+            {
+              "id": "marcadores-0",
+              "nome": "CA 15-3",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "U/mL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "18",
+              "trechoOriginal": "CA 15-3: 18 U/mL",
+              "valorConfirmado": "18"
+            },
+            {
+              "id": "marcadores-1",
+              "nome": "CEA",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "ng/mL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "1,8",
+              "trechoOriginal": "CEA: 1,8 ng/mL",
+              "valorConfirmado": "1,8"
+            }
+          ],
+          "source": "entrada_manual_demo",
+          "confirmed": true,
+          "confirmed_at": "2026-06-27T00:02:38.394Z",
+          "confirmed_by_role": "medico_operador"
+        },
+        "revisao_clinica": {
+          "items": [
+            {
+              "id": "marcadores-0",
+              "nome": "CA 15-3",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "U/mL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "18",
+              "trechoOriginal": "CA 15-3: 18 U/mL",
+              "valorConfirmado": "18"
+            },
+            {
+              "id": "marcadores-1",
+              "nome": "CEA",
+              "origem": "entrada_manual_demo",
+              "status": "NORMAL",
+              "unidade": "ng/mL",
+              "tipoValor": "absoluto",
+              "criticidade": "estavel",
+              "valorOriginal": "1,8",
+              "trechoOriginal": "CEA: 1,8 ng/mL",
+              "valorConfirmado": "1,8"
+            }
+          ],
+          "source": "entrada_manual_demo",
+          "confirmed": true,
+          "confirmed_at": "2026-06-27T00:02:38.394Z",
+          "confirmed_by_role": "medico_operador"
+        },
+        "simulation_demo": true,
+        "sinais_validacao": [
+          "entrada manual demonstrativa",
+          "valores com unidades medicas",
+          "revisao clinica confirmada"
+        ]
+      },
+      "extracted_biomarkers": [
+        {
+          "nome": "CA 15-3",
+          "valor": "18",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "U/mL",
+          "exame_nome": "Marcadores tumorais de mama",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Moleculares"
+        },
+        {
+          "nome": "CEA",
+          "valor": "1,8",
+          "status": "NORMAL",
+          "critico": false,
+          "unidade": "ng/mL",
+          "exame_nome": "Marcadores tumorais de mama",
+          "criticidade": "estavel",
+          "origem_valor": "entrada_manual_demo",
+          "secao_categoria": "Moleculares"
+        }
+      ],
+      "critical_findings": [],
+      "clinical_summary": "Marcadores tumorais de mama. Dados sinteticos demonstrativos para habilitar e testar a simulacao; nao usar para decisao clinica.",
+      "ocr_version": "manual-demo-v1",
+      "processed_at": "2026-06-27T00:02:38.445Z",
+      "review_status": "confirmed",
+      "reviewed_at": "2026-06-27T00:02:38.394Z",
+      "value_traceability": {
+        "synthetic_fixture": true,
+        "source_document_key": "fixture-document-6"
+      }
+    }
+  ],
+  "exams": [
+    {
+      "id": "fixture-exam-1",
+      "exam_type_id": "b1cece5e-53db-4aab-abf5-cdf1b32f41d2",
+      "collected_at": "2026-05-31T00:02:07.540Z",
+      "values": {
+        "lymphocytes": 3320,
+        "neutrophils": 8300,
+        "__clinical_review": {
+          "source_document_id": null,
+          "synthetic": true
+        }
+      },
+      "is_processed": true,
+      "processing_error": null,
+      "exam_type_code": "hemograma"
+    },
+    {
+      "id": "fixture-exam-2",
+      "exam_type_id": "b1cece5e-53db-4aab-abf5-cdf1b32f41d2",
+      "collected_at": "2026-06-27T00:02:38.332Z",
+      "values": {
+        "lymphocytes": 2100,
+        "neutrophils": 3600,
+        "__clinical_review": {
+          "source": "entrada_manual_demo",
+          "confirmed": true,
+          "confirmed_at": "2026-06-27T00:02:38.272Z",
+          "source_document": "SIMULACAO_DEMO_PACIENTE_FONTE_SINTÉTICO_HEMOGRAMA_2026-06-25.txt",
+          "source_document_id": "fixture-document-1",
+          "synthetic": true
+        }
+      },
+      "is_processed": true,
+      "processing_error": null,
+      "exam_type_code": "hemograma"
+    }
+  ],
+  "snapshots": [
+    {
+      "id": "fixture-snapshot-1",
+      "exam_id": "fixture-exam-1",
+      "calculated_at": "2026-05-31T00:02:07.565Z",
+      "nlr": "2.500000",
+      "delta_nlr": "0.000000",
+      "nlr_alert_level": 0,
+      "ldh_rate": "0.000000",
+      "iamt": "1.000000",
+      "siri": "0.440484",
+      "siri_weights": {
+        "w1": 0.3,
+        "w2": 0.25,
+        "w3": 0.25,
+        "w4": 0.2
+      },
+      "ekf_state": {
+        "covariance": [
+          [
+            0.09801623407711846,
+            -0.000044884650542947954
+          ],
+          [
+            -0.00004488465054294795,
+            0.09804667865063597
+          ]
+        ],
+        "innovation": [
+          1.0320407502754563,
+          85.97677279306484
+        ],
+        "stateVector": [
+          99.9409363532695,
+          164.32013411365466
+        ],
+        "synthetic": true
+      },
+      "z_scores": {
+        "nlr": 0,
+        "iamt": 0,
+        "siri": 0,
+        "ldhRate": 0
+      },
+      "confluence_score": "0.000000",
+      "p_failure_72h": "0.000000",
+      "overall_alert_level": 0
+    },
+    {
+      "id": "fixture-snapshot-2",
+      "exam_id": "fixture-exam-2",
+      "calculated_at": "2026-06-27T00:02:38.377Z",
+      "nlr": "1.714286",
+      "delta_nlr": "-31.428571",
+      "nlr_alert_level": 0,
+      "ldh_rate": "0.000000",
+      "iamt": "0.004000",
+      "siri": "0.310668",
+      "siri_weights": {
+        "w1": 0.3,
+        "w2": 0.25,
+        "w3": 0.25,
+        "w4": 0.2
+      },
+      "ekf_state": {
+        "covariance": [
+          [
+            0.13631396115096728,
+            -0.1317833290218935,
+            -0.0008273856607476484
+          ],
+          [
+            -0.13178332902189346,
+            0.22408363354415223,
+            0.0008037143321248895
+          ],
+          [
+            -0.0008273856607476484,
+            0.0008037143321248897,
+            0.05962006635675522
+          ]
+        ],
+        "innovation": [
+          2.0209471187388175,
+          -58.5032514220145
+        ],
+        "stateVector": [
+          80.87120801641797,
+          8.742189308201024,
+          128.62309571831634
+        ],
+        "synthetic": true
+      },
+      "z_scores": {
+        "nlr": 0,
+        "iamt": 0,
+        "siri": 0,
+        "ldhRate": 0
+      },
+      "confluence_score": "0.000000",
+      "p_failure_72h": "0.000000",
+      "overall_alert_level": 0
+    },
+    {
+      "id": "fixture-snapshot-3",
+      "exam_id": "fixture-exam-2",
+      "calculated_at": "2026-06-27T00:03:14.754Z",
+      "nlr": "1.714286",
+      "delta_nlr": "-31.428571",
+      "nlr_alert_level": 0,
+      "ldh_rate": "0.000000",
+      "iamt": "0.000016",
+      "siri": "0.310668",
+      "siri_weights": {
+        "w1": 0.3,
+        "w2": 0.25,
+        "w3": 0.25,
+        "w4": 0.2
+      },
+      "ekf_state": {
+        "covariance": [
+          [
+            0.13631396115096728,
+            -0.1317833290218935,
+            -0.0008273856607476484
+          ],
+          [
+            -0.13178332902189346,
+            0.22408363354415223,
+            0.0008037143321248895
+          ],
+          [
+            -0.0008273856607476484,
+            0.0008037143321248897,
+            0.05962006635675522
+          ]
+        ],
+        "innovation": [
+          2.0209471187388175,
+          -58.5032514220145
+        ],
+        "stateVector": [
+          80.87120801641797,
+          8.742189308201024,
+          128.62309571831634
+        ],
+        "synthetic": true
+      },
+      "z_scores": {
+        "nlr": -0.7071072954462115,
+        "iamt": -0.7127636354360398,
+        "siri": -0.7071045722679214,
+        "ldhRate": 0
+      },
+      "confluence_score": "0.000000",
+      "p_failure_72h": "0.000000",
+      "overall_alert_level": 0
+    }
+  ],
+  "state": {
+    "state_vector": [
+      80.87120801641797,
+      8.742189308201024,
+      128.62309571831634
+    ],
+    "r": "0.02500000",
+    "k": "1000.000000",
+    "delta": "0.00080000",
+    "sigma": "1.00000000",
+    "rho": "0.05000000",
+    "eta": "75.000000",
+    "mu": "0.01000000",
+    "alpha": "0.00030000",
+    "p_matrix": [
+      [
+        0.13631396115096728,
+        -0.1317833290218935,
+        -0.0008273856607476484
+      ],
+      [
+        -0.13178332902189346,
+        0.22408363354415223,
+        0.0008037143321248895
+      ],
+      [
+        -0.0008273856607476484,
+        0.0008037143321248897,
+        0.05962006635675522
+      ]
+    ],
+    "q_matrix": [
+      [
+        0.05,
+        0
+      ],
+      [
+        0,
+        0.05
+      ]
+    ],
+    "r_matrix": [
+      [
+        0.1,
+        0
+      ],
+      [
+        0,
+        0.1
+      ]
+    ],
+    "mode": "single",
+    "last_propagated_at": "2026-06-14T21:00:00.894Z",
+    "beta_inflammation": "0.01500000",
+    "gamma_inflammation": "0.08000000",
+    "inflammation_eta": "75.000000",
+    "inflammation_immune_feedback": "0.01200000",
+    "model_version": "tumor_immune_pseudo_progression_v1",
+    "state_components": {
+      "viableTumor": 80.87120801641797,
+      "immuneActivity": 128.62309571831634,
+      "observedVolume": 89.61339732461899,
+      "inflammatoryMass": 8.742189308201024
+    }
+  }
+}

@@ -73,7 +73,8 @@ export async function buildDigitalTwinForPatient(doctorId, patientId, options = 
     db("alerts").where({ patient_id: patientId, is_resolved: false }).orderBy("created_at", "desc")
   ]);
 
-  const rawEvidence = buildEvidence(documents, exams);
+  const modelDocuments = documents.filter(documentContributesToPatientModel);
+  const rawEvidence = buildEvidence(modelDocuments, exams);
   const biomarkerEngine = runBiomarkerEngine(rawEvidence);
   const evidence = biomarkerEngine.normalizedEvidence;
   const evidenceText = evidence.map((item) => `${item.name} ${item.valueText || item.numeric || ""}`).join(" ");
@@ -90,7 +91,7 @@ export async function buildDigitalTwinForPatient(doctorId, patientId, options = 
   const treatmentProjection = calculateTreatmentProjection(selected, parameters, clinicalProfile);
   const model = buildModelParameters(parameters, treatmentProjection);
   const confidence = applyTreatmentConfidencePenalty(
-    computeConfidenceEngine({ parameters, metrics, biomarkerEngine, documents, exams, model }),
+    computeConfidenceEngine({ parameters, metrics, biomarkerEngine, documents: modelDocuments, exams, model }),
     selected
   );
   const visualModel = buildVisualModel(patient, clinicalProfile, parameters, metrics, treatmentProjection);
@@ -124,7 +125,7 @@ export async function buildDigitalTwinForPatient(doctorId, patientId, options = 
     regulatoryMetadata,
     visualModel,
     model,
-    evidenceSummary: summarizeEvidence(evidence, documents, exams),
+    evidenceSummary: summarizeEvidence(evidence, modelDocuments, exams),
     activeAlerts: activeAlerts.map((alert) => ({
       id: alert.id,
       level: alert.level,
@@ -311,6 +312,12 @@ function buildEvidence(documents, exams) {
   }
 
   return rows.filter((item) => item.name);
+}
+
+function documentContributesToPatientModel(document) {
+  const structuredData = asObject(document.structured_data);
+  return structuredData.contributes_to_patient_model !== false
+    && structuredData.contributes_to_patient_model !== "false";
 }
 
 function addEvidence(rows, input) {

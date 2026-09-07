@@ -14,7 +14,7 @@ await Promise.all([
 await Promise.all([
   fs.cp(path.join(root, "desktop"), path.join(staging, "desktop"), { recursive: true }),
   fs.copyFile(path.join(root, "backend", "src", "services", "openaiClient.js"), path.join(staging, "backend", "src", "services", "openaiClient.js")),
-  fs.copyFile(path.join(root, "build", "icon.ico"), path.join(staging, "build", "icon.ico"))
+  fs.cp(path.join(root, "build"), path.join(staging, "build"), { recursive: true })
 ]);
 await fs.writeFile(path.join(staging, "package.json"), JSON.stringify({
   name: "onconexo-desktop-online",
