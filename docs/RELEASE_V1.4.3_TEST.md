@@ -1,4 +1,4 @@
-# OncoNexo 1.4.3-test.1 — teste macOS
+# OncoNexo 1.4.3-test.2 — teste macOS
 
 Este é um DMG universal de teste, compatível com Macs Intel e Apple Silicon.
 
