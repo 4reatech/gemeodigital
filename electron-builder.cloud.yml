@@ -30,6 +30,9 @@ mac:
 linux:
   icon: build/icon.png
   category: Science
+  maintainer: OncoNexo <luscasmbs@users.noreply.github.com>
+  desktopName: OncoNexo.desktop
+  syncDesktopName: true
   target:
     - target: AppImage
       arch:
