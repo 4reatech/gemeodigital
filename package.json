@@ -7,7 +7,7 @@
   },
   "homepage": "https://github.com/luscasmbs/gemeodigital",
   "private": true,
-  "version": "1.4.3-test.3",
+  "version": "1.4.3-test.4",
   "type": "module",
   "main": "desktop/main.mjs",
   "scripts": {
@@ -22,7 +22,7 @@
     "desktop:pack": "npm run desktop:prepare && npm run build && electron-builder --dir",
     "desktop:dist": "npm run desktop:prepare && npm run build && electron-builder --win nsis",
     "desktop:dist:cloud": "npm run build && node scripts/prepare-cloud-desktop.mjs && electron-builder --projectDir .desktop-cloud --config ../electron-builder.cloud.yml --win nsis",
-    "desktop:dist:cloud:mac": "npm run build && node scripts/prepare-cloud-desktop.mjs && electron-builder --projectDir .desktop-cloud --config ../electron-builder.cloud.yml --mac",
+    "desktop:dist:cloud:mac": "npm run build && node scripts/prepare-cloud-desktop.mjs && electron-builder --projectDir .desktop-cloud --config ../electron-builder.cloud.yml --mac --publish never",
     "desktop:dist:cloud:linux": "npm run build && node scripts/prepare-cloud-desktop.mjs && electron-builder --projectDir .desktop-cloud --config ../electron-builder.cloud.yml --linux",
     "desktop:self-test": "electron . --self-test"
   },
