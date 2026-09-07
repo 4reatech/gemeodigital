@@ -10,52 +10,112 @@ permissions:
   contents: write
 
 jobs:
-  build:
-    name: ${{ matrix.label }}
-    if: ${{ !contains(github.ref_name, '-test.') }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            target: win
-            label: Windows x64
-            artifacts: release/OncoNexo-Setup-*.exe
-          - os: macos-latest
-            target: mac
-            label: macOS Intel e Apple Silicon
-            artifacts: |
-              release/OncoNexo-*-macOS-*.dmg
-              release/OncoNexo-*-macOS-*.zip
-    runs-on: ${{ matrix.os }}
+  build-windows:
+    name: Windows x64
+    runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
       - run: node scripts/prepare-cloud-desktop.mjs
-      - name: Empacotar aplicativo
-        run: npx electron-builder --projectDir .desktop-cloud --config ../electron-builder.cloud.yml --${{ matrix.target }} --publish never
+      - name: Gerar instalador Windows
+        run: npx electron-builder --projectDir .desktop-cloud --config ../electron-builder.cloud.yml --win --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
-          name: onconexo-${{ matrix.target }}
-          path: ${{ matrix.artifacts }}
+          name: onconexo-windows
+          path: release/OncoNexo-Setup-*.exe
+          if-no-files-found: error
+
+  build-macos:
+    name: macOS universal
+    runs-on: macos-14
+    outputs:
+      signed: ${{ steps.apple.outputs.signed }}
+    env:
+      CSC_LINK: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+      CSC_KEY_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Configurar distribuição Apple
+        id: apple
+        shell: bash
+        env:
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+        run: |
+          if [[ "$GITHUB_REF_NAME" == *"-test."* ]]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
+            echo "ONCONEXO_SKIP_NOTARIZATION=true" >> "$GITHUB_ENV"
+            echo "Pré-release de teste: assinatura e notarização desativadas de forma explícita."
+            exit 0
+          fi
+
+          missing=0
+          for variable in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY_BASE64 APPLE_API_KEY_ID APPLE_API_ISSUER; do
+            if [[ -z "${!variable}" ]]; then
+              echo "::error::Secret obrigatório ausente: $variable"
+              missing=1
+            fi
+          done
+          if [[ "$missing" -ne 0 ]]; then
+            echo "::error::A release oficial foi bloqueada porque não pode ser assinada e notarizada pela Apple."
+            exit 1
+          fi
+
+          printf '%s' "$APPLE_API_KEY_BASE64" | base64 -D > "$RUNNER_TEMP/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/AuthKey.p8"
+          echo "APPLE_API_KEY=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - run: npm ci
+      - name: Gerar DMG universal
+        run: npm run desktop:dist:cloud:mac
+
+      - name: Validar aplicativo e instalador macOS
+        shell: bash
+        run: |
+          dmg_file="$(find release -maxdepth 1 -name 'OncoNexo-*-macOS-universal.dmg' -print -quit)"
+          test -n "$dmg_file"
+          if [[ "${{ steps.apple.outputs.signed }}" == "true" ]]; then
+            xcrun stapler staple "$dmg_file"
+            xcrun stapler validate "$dmg_file"
+            spctl --assess --type open --context context:primary-signature "$dmg_file"
+          else
+            echo "::warning::DMG de teste sem assinatura Apple. Não usar para distribuição institucional."
+          fi
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: onconexo-macos
+          path: release/OncoNexo-*-macOS-universal.dmg
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-test.')
-    needs: build
+    name: Publicar artefatos
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs:
+      - build-windows
+      - build-macos
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           path: artifacts
           merge-multiple: true
+
       - name: Gerar checksums SHA-256
         shell: bash
         run: |
@@ -63,9 +123,32 @@ jobs:
             | sort -z \
             | xargs -0 sha256sum \
             | sed 's#  artifacts/#  #' > SHA256SUMS.txt
+
+      - name: Preparar notas da release
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_NAME" == *"-test."* ]]; then
+            cat > RELEASE_NOTES.md <<'EOF'
+          Pré-release completa para teste controlado do OncoNexo.
+
+          Inclui o instalador Windows x64, o DMG universal para Macs Intel e Apple Silicon e os checksums SHA-256.
+
+          O DMG não possui assinatura ou notarização Apple porque as credenciais de distribuição ainda não estão configuradas. O macOS exibirá um aviso do Gatekeeper. Não utilizar esta pré-release para distribuição institucional, clínica ou de produção.
+          EOF
+          else
+            cat > RELEASE_NOTES.md <<'EOF'
+          Release oficial do OncoNexo para Windows x64 e macOS universal.
+
+          O aplicativo macOS foi assinado com Developer ID, notarizado pela Apple e validado pelo Gatekeeper. Confira os artefatos com o arquivo SHA256SUMS.txt.
+          EOF
+          fi
+
       - uses: softprops/action-gh-release@v2
         with:
+          name: OncoNexo ${{ github.ref_name }}
+          prerelease: ${{ contains(github.ref_name, '-test.') }}
+          make_latest: ${{ !contains(github.ref_name, '-test.') }}
+          body_path: RELEASE_NOTES.md
           files: |
             artifacts/*
             SHA256SUMS.txt
-          generate_release_notes: true

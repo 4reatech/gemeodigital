@@ -116,7 +116,7 @@ npm run desktop:dist:cloud
 npm run desktop:dist:cloud:mac
 ```
 
-Os builds devem ser executados no sistema operacional de destino. A publicação oficial para macOS é feita pelo workflow `Publicar macOS assinado`: ele gera um único DMG universal (Intel e Apple Silicon), assina com Developer ID, faz a notarização Apple e valida o ticket no Gatekeeper. O workflow falha, sem criar release, se os segredos de assinatura/notarização não estiverem configurados.
+Os builds devem ser executados no sistema operacional de destino. O workflow único `Desktop release` publica Windows e macOS juntos. Tags de teste (`v*-test.*`) produzem uma pré-release completa com DMG universal não assinado; tags oficiais exigem Developer ID, notarização Apple e validação do ticket pelo Gatekeeper, falhando sem publicar se os segredos obrigatórios não estiverem configurados.
 
 ### Edição local preservada
 
