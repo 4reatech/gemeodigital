@@ -1,0 +1,61 @@
+name: Publicar macOS assinado
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Assinar, notarizar e publicar
+    runs-on: macos-14
+    env:
+      CSC_LINK: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
+      CSC_KEY_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Validar credenciais de distribuição Apple
+        env:
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+        run: |
+          test -n "$CSC_LINK"
+          test -n "$CSC_KEY_PASSWORD"
+          test -n "$APPLE_API_KEY_BASE64"
+          test -n "$APPLE_API_KEY_ID"
+          test -n "$APPLE_API_ISSUER"
+          printf '%s' "$APPLE_API_KEY_BASE64" | base64 -D > "$RUNNER_TEMP/AuthKey.p8"
+          echo "APPLE_API_KEY=$RUNNER_TEMP/AuthKey.p8" >> "$GITHUB_ENV"
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Gerar aplicativo universal, assinado e notarizado
+        run: npm run desktop:dist:cloud:mac
+
+      - name: Anexar ticket de notarização ao instalador
+        run: |
+          dmg_file="$(find release -maxdepth 1 -name 'OncoNexo-*-macOS-universal.dmg' -print -quit)"
+          test -n "$dmg_file"
+          xcrun stapler staple "$dmg_file"
+          xcrun stapler validate "$dmg_file"
+          spctl --assess --type open --context context:primary-signature "$dmg_file"
+
+      - name: Publicar release no GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dmg_file="$(find release -maxdepth 1 -name 'OncoNexo-*-macOS-universal.dmg' -print -quit)"
+          test -n "$dmg_file"
+          gh release create "${{ github.ref_name }}" "$dmg_file" --title "OncoNexo ${{ github.ref_name }}" --generate-notes

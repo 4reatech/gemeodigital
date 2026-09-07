@@ -6,6 +6,7 @@ npmRebuild: false
 directories:
   output: ../release
   buildResources: build
+afterSign: scripts/notarize-macos.mjs
 win:
   icon: build/icon.ico
   target:
@@ -17,15 +18,14 @@ win:
 mac:
   icon: build/icon.png
   category: public.app-category.medical
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
   target:
     - target: dmg
       arch:
-        - x64
-        - arm64
-    - target: zip
-      arch:
-        - x64
-        - arm64
+        - universal
   artifactName: OncoNexo-${version}-macOS-${arch}.${ext}
 linux:
   icon: build/icon.png
