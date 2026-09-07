@@ -1,0 +1,76 @@
+name: Desktop release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.label }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: win
+            label: Windows x64
+            artifacts: release/OncoNexo-Setup-*.exe
+          - os: macos-latest
+            target: mac
+            label: macOS Intel e Apple Silicon
+            artifacts: |
+              release/OncoNexo-*-macOS-*.dmg
+              release/OncoNexo-*-macOS-*.zip
+          - os: ubuntu-latest
+            target: linux
+            label: Linux x64
+            artifacts: |
+              release/OncoNexo-*-Linux-*.AppImage
+              release/OncoNexo-*-Linux-*.deb
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/prepare-cloud-desktop.mjs
+      - name: Empacotar aplicativo
+        run: npx electron-builder --projectDir .desktop-cloud --config ../electron-builder.cloud.yml --${{ matrix.target }} --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: onconexo-${{ matrix.target }}
+          path: ${{ matrix.artifacts }}
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Gerar checksums SHA-256
+        shell: bash
+        run: |
+          find artifacts -maxdepth 1 -type f -print0 \
+            | sort -z \
+            | xargs -0 sha256sum \
+            | sed 's#  artifacts/#  #' > SHA256SUMS.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/*
+            SHA256SUMS.txt
+          generate_release_notes: true

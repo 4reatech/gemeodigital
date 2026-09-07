@@ -515,7 +515,11 @@ function zonaConfianca(
   return 'amarela';
 }
 
-export function avaliarGateSimulacao(paciente: Paciente, documentos: DocumentoPacienteApi[]): AvaliacaoGateSimulacao {
+export function avaliarGateSimulacao(paciente: Paciente, documentosRecebidos: DocumentoPacienteApi[]): AvaliacaoGateSimulacao {
+  const documentos = documentosRecebidos.filter((documento) => {
+    const flag = parseStructuredData(documento).contributes_to_patient_model;
+    return flag !== false && flag !== 'false';
+  });
   const evids = evidencias(documentos);
   const bsa = paciente.bsa || calcularBsa(paciente);
   const creatinina = buscarEvidencia(evids, ['creatinina']);

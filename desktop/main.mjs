@@ -111,7 +111,7 @@ function configureWindowSecurity(window, allowedOrigin) {
   });
 }
 
-async function createWindow() {
+async function createWindow({ showLoading = true } = {}) {
   mainWindow = new BrowserWindow({
     width: 1440,
     height: 920,
@@ -128,8 +128,29 @@ async function createWindow() {
       webSecurity: true
     }
   });
-  await mainWindow.loadFile(path.join(currentDir, "loading.html"));
-  mainWindow.show();
+  mainWindow.on("closed", () => {
+    mainWindow = null;
+  });
+  if (showLoading) {
+    await mainWindow.loadFile(path.join(currentDir, "loading.html"));
+    mainWindow.show();
+  }
+}
+
+async function loadApplicationWindow(url) {
+  configureWindowSecurity(mainWindow, url);
+  await mainWindow.loadURL(`${url}/login${manager.getStatus().remote ? "" : `?api=${encodeURIComponent(url)}`}`);
+  if (!mainWindow.isVisible()) mainWindow.show();
+}
+
+async function revealStartupError(error) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const loadingUrl = pathToFileURL(path.join(currentDir, "loading.html")).href;
+  if (mainWindow.webContents.getURL() !== loadingUrl) {
+    await mainWindow.loadFile(path.join(currentDir, "loading.html"));
+  }
+  send("desktop:startup-error", `Não foi possível iniciar o OncoNexo. ${error.message}`);
+  if (!mainWindow.isVisible()) mainWindow.show();
 }
 
 async function runSelfTest(url) {
@@ -410,11 +431,10 @@ async function startApplication() {
         await manager.setupAi().catch(() => {});
       }
       send("desktop:finishing-startup", { message: "Tudo pronto. Estamos terminando de carregar seu ambiente clínico." });
-      configureWindowSecurity(mainWindow, url);
-      await mainWindow.loadURL(`${url}/login${manager.getStatus().remote ? "" : `?api=${encodeURIComponent(url)}`}`);
+      await loadApplicationWindow(url);
       return url;
     } catch (error) {
-      send("desktop:startup-error", `Não foi possível iniciar o OncoNexo. ${error.message}`);
+      await revealStartupError(error);
       throw error;
     } finally {
       startupPromise = null;
@@ -539,7 +559,8 @@ app.whenReady().then(async () => {
     return;
   }
   registerIpc();
-  if (!isSelfTest) await createWindow();
+  if (!manager) manager = await createManager();
+  if (!isSelfTest) await createWindow({ showLoading: !manager.getStatus().remote });
   await startApplication().catch(async (error) => {
     if (!isSelfTest) return;
     const output = selfTestOutputArg || process.env.ONCONEXO_SELF_TEST_OUTPUT;
@@ -550,6 +571,16 @@ app.whenReady().then(async () => {
     await manager?.stop().catch(() => {});
     app.exit(1);
   });
+});
+
+app.on("activate", async () => {
+  if (mainWindow || isSelfTest || cloudMigrationOutputArg) return;
+  try {
+    await createWindow({ showLoading: !manager?.getStatus().remote });
+    await startApplication();
+  } catch {
+    // O erro de inicialização já é apresentado na janela.
+  }
 });
 
 app.on("window-all-closed", () => {

@@ -1,5 +1,6 @@
 param(
-  [string]$OutputPath = "build/icon.ico"
+  [string]$OutputPath = "build/icon.ico",
+  [string]$PngOutputPath = "build/icon.png"
 )
 
 Add-Type -AssemblyName System.Drawing
@@ -13,19 +14,42 @@ public static class NativeIcon {
 "@
 
 $absolutePath = [System.IO.Path]::GetFullPath((Join-Path (Get-Location) $OutputPath))
+$absolutePngPath = [System.IO.Path]::GetFullPath((Join-Path (Get-Location) $PngOutputPath))
 [System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($absolutePath)) | Out-Null
+[System.IO.Directory]::CreateDirectory([System.IO.Path]::GetDirectoryName($absolutePngPath)) | Out-Null
 
-$bitmap = New-Object System.Drawing.Bitmap 256, 256
+function New-OncoNexoBitmap([int]$size) {
+  $bitmap = New-Object System.Drawing.Bitmap $size, $size
+  $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+  $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+  $graphics.Clear([System.Drawing.Color]::Transparent)
+
+  $scale = $size / 256.0
+  $red = [System.Drawing.ColorTranslator]::FromHtml("#b30000")
+  $white = [System.Drawing.Color]::White
+  $whiteBrush = [System.Drawing.SolidBrush]::new($white)
+  $redBrush = [System.Drawing.SolidBrush]::new($red)
+  $redPen = [System.Drawing.Pen]::new($red, [single](12 * $scale))
+  $graphics.FillEllipse($whiteBrush, 12 * $scale, 12 * $scale, 232 * $scale, 232 * $scale)
+  $graphics.DrawEllipse($redPen, 18 * $scale, 18 * $scale, 220 * $scale, 220 * $scale)
+  $graphics.FillRectangle($redBrush, 104 * $scale, 54 * $scale, 48 * $scale, 148 * $scale)
+  $graphics.FillRectangle($redBrush, 54 * $scale, 104 * $scale, 148 * $scale, 48 * $scale)
+  $whiteBrush.Dispose()
+  $redBrush.Dispose()
+  $redPen.Dispose()
+  $graphics.Dispose()
+  return $bitmap
+}
+
+$pngBitmap = New-OncoNexoBitmap 1024
+try {
+  $pngBitmap.Save($absolutePngPath, [System.Drawing.Imaging.ImageFormat]::Png)
+} finally {
+  $pngBitmap.Dispose()
+}
+
+$bitmap = New-OncoNexoBitmap 256
 $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-$graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-$graphics.Clear([System.Drawing.Color]::Transparent)
-
-$red = [System.Drawing.ColorTranslator]::FromHtml("#b30000")
-$white = [System.Drawing.Color]::White
-$graphics.FillEllipse((New-Object System.Drawing.SolidBrush $white), 12, 12, 232, 232)
-$graphics.DrawEllipse((New-Object System.Drawing.Pen $red, 12), 18, 18, 220, 220)
-$graphics.FillRectangle((New-Object System.Drawing.SolidBrush $red), 104, 54, 48, 148)
-$graphics.FillRectangle((New-Object System.Drawing.SolidBrush $red), 54, 104, 148, 48)
 
 $handle = $bitmap.GetHicon()
 try {
@@ -39,3 +63,4 @@ try {
 }
 
 Write-Output $absolutePath
+Write-Output $absolutePngPath
