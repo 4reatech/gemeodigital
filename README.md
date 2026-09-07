@@ -116,7 +116,7 @@ npm run desktop:dist:cloud
 npm run desktop:dist:cloud:mac
 ```
 
-Os builds devem ser executados no sistema operacional de destino. O workflow `Desktop release` faz isso automaticamente no GitHub Actions e publica os artefatos quando uma tag `v*` é criada. A distribuição pública para macOS ainda exige certificado Apple Developer e notarização; sem isso, o Gatekeeper apresentará aviso de origem não verificada.
+Os builds devem ser executados no sistema operacional de destino. A publicação oficial para macOS é feita pelo workflow `Publicar macOS assinado`: ele gera um único DMG universal (Intel e Apple Silicon), assina com Developer ID, faz a notarização Apple e valida o ticket no Gatekeeper. O workflow falha, sem criar release, se os segredos de assinatura/notarização não estiverem configurados.
 
 ### Edição local preservada
 
