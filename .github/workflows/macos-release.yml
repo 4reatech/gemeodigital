@@ -13,6 +13,7 @@ jobs:
   release:
     name: Assinar, notarizar e publicar
     runs-on: macos-14
+    if: ${{ !contains(github.ref_name, '-test.') }}
     env:
       CSC_LINK: ${{ secrets.MACOS_CERTIFICATE_P12_BASE64 }}
       CSC_KEY_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
@@ -59,3 +60,32 @@ jobs:
           dmg_file="$(find release -maxdepth 1 -name 'OncoNexo-*-macOS-universal.dmg' -print -quit)"
           test -n "$dmg_file"
           gh release create "${{ github.ref_name }}" "$dmg_file" --title "OncoNexo ${{ github.ref_name }}" --generate-notes
+
+  test-release:
+    name: Publicar teste não assinado
+    runs-on: macos-14
+    if: ${{ contains(github.ref_name, '-test.') }}
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      ONCONEXO_SKIP_NOTARIZATION: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Gerar DMG universal de teste
+        run: npm run desktop:dist:cloud:mac
+
+      - name: Publicar pré-release no GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dmg_file="$(find release -maxdepth 1 -name 'OncoNexo-*-macOS-universal.dmg' -print -quit)"
+          test -n "$dmg_file"
+          gh release create "${{ github.ref_name }}" "$dmg_file" --title "OncoNexo ${{ github.ref_name }} — teste não assinado" --prerelease --notes "Versão de teste sem assinatura Apple e sem notarização. O macOS exibirá um aviso de segurança; abra pelo Finder com botão direito → Abrir. Não usar para distribuição institucional."
