@@ -13,21 +13,44 @@ jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: read #This is required for actions/checkout
+      contents: read
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Node.js version
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: '22.x'
+          cache: npm
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Prepare Azure package
+        shell: bash
+        run: |
+          mkdir -p azure-package
+          rsync -a backend/ azure-package/ \
+            --exclude node_modules \
+            --exclude tests \
+            --exclude .env \
+            --exclude .env.example \
+            --exclude .env.openai.local \
+            --exclude .pgdata \
+            --exclude '*.cmd' \
+            --exclude docker-compose.yml
+          cp -R dist azure-package/dist
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
           name: node-app
-          path: .
+          path: azure-package
+          if-no-files-found: error
 
   deploy:
     runs-on: ubuntu-latest
@@ -41,7 +64,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: node-app
-      
+
       - name: Login to Azure
         uses: azure/login@v2
         with:
@@ -56,4 +79,3 @@ jobs:
           app-name: 'onconexo-piloto-0f77a3'
           slot-name: 'Production'
           package: .
-          
