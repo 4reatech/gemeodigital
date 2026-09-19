@@ -33,7 +33,7 @@ const processingMessages = [
   'Executando 1.000 trajetorias Monte Carlo...',
   'Aplicando filtro de Kalman Estendido...',
   'Analisando interacoes farmacologicas...',
-  'Gerando narrativa clínica com Llama...',
+  'Gerando narrativa clínica assistida por IA...',
 ];
 
 /* Rótulos por nível de risco */

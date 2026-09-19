@@ -233,3 +233,41 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.cartao-tratamento__bloqueio {
+  display: grid;
+  gap: 3px;
+  margin-top: 8px;
+  border-left: 3px solid var(--color-warning);
+  background: var(--color-icon-warning-bg);
+  padding: 7px 8px;
+}
+
+.cartao-tratamento__bloqueio > span {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.74rem;
+  font-weight: 850;
+}
+
+.cartao-tratamento__bloqueio > p {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+/* A biblioteca lateral permanece compacta, mas sem reduzir informação clínica a microtexto. */
+.cartao-tratamento__origem small { font-size: 0.68rem; padding: 2px 6px; }
+.cartao-tratamento strong { font-size: 0.9rem; line-height: 1.3; overflow-wrap: anywhere; }
+.cartao-tratamento span { font-size: 0.8rem; line-height: 1.35; }
+.cartao-tratamento p { font-size: 0.8rem; line-height: 1.4; }
+.cartao-tratamento__etiquetas small { font-size: 0.7rem; }
+.cartao-tratamento em { font-size: 0.78rem; line-height: 1.4; }
+.cartao-tratamento .cartao-tratamento__evidencia span { font-size: 0.74rem; }
+.cartao-tratamento--compacto strong { font-size: 0.82rem; }
+.cartao-tratamento--compacto .cartao-tratamento__resumo {
+  font-size: 0.74rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

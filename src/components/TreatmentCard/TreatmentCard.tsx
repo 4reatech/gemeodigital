@@ -18,6 +18,10 @@ export function TreatmentCard({ treatment, applied, conflictReason = '', onApply
   const bloqueadoPeloCatalogo = treatment.simulatable === false || treatment.eligible === false;
   const bloqueadoPorConflito = Boolean(conflictReason);
   const efetivamenteDesabilitado = disabled || bloqueadoPeloCatalogo || bloqueadoPorConflito;
+  const motivoBloqueio = bloqueadoPorConflito
+    ? conflictReason
+    : treatment.simulationBlockReason || 'Os critérios necessários para este cenário ainda não foram confirmados.';
+  const mensagemBloqueio = `Não disponível para simulação neste paciente: ${motivoBloqueio}`;
 
   /* Registra o ID do tratamento nos dados de arrasto */
   function handleDragStart(event: DragEvent<HTMLElement>) {
@@ -50,11 +54,11 @@ export function TreatmentCard({ treatment, applied, conflictReason = '', onApply
       tabIndex={applied || efetivamenteDesabilitado ? -1 : 0}
       aria-disabled={applied || efetivamenteDesabilitado}
       title={disabled
-        ? 'Resolva os pré-requisitos clínicos antes de simular'
+        ? 'A simulação está temporariamente indisponível até a revisão dos pré-requisitos clínicos.'
         : bloqueadoPorConflito
-          ? conflictReason
+          ? mensagemBloqueio
         : bloqueadoPeloCatalogo
-          ? treatment.simulationBlockReason || 'Tratamento indisponível para simulação neste perfil'
+          ? mensagemBloqueio
           : applied
             ? 'Tratamento já aplicado'
             : 'Clique ou arraste para aplicar'}
@@ -69,7 +73,7 @@ export function TreatmentCard({ treatment, applied, conflictReason = '', onApply
             <div className="cartao-tratamento__origem">
               {treatment.sourceKind === 'custom' ? <small>Personalizado</small> : <small>Catálogo curado</small>}
               {bloqueadoPorConflito ? <small className="cartao-tratamento__origem--conflito">Incompatível com a seleção</small> : null}
-              {bloqueadoPeloCatalogo ? <small className="cartao-tratamento__origem--bloqueado">Requer revisão</small> : null}
+              {bloqueadoPeloCatalogo ? <small className="cartao-tratamento__origem--bloqueado">Não disponível para este paciente</small> : null}
             </div>
           </div>
           {/* Emblema de risco do tratamento */}
@@ -85,6 +89,12 @@ export function TreatmentCard({ treatment, applied, conflictReason = '', onApply
               ))}
             </div>
             <em>{treatment.personalizacao}</em>
+            {bloqueadoPeloCatalogo || bloqueadoPorConflito ? (
+              <div className="cartao-tratamento__bloqueio" role="note">
+                <span>Por que este cenário não pode ser aplicado</span>
+                <p>{motivoBloqueio}</p>
+              </div>
+            ) : null}
             <div className="cartao-tratamento__evidencia">
               <span>Fonte: {treatment.evidenceSources?.[0]?.title || (treatment.sourceKind === 'custom' ? 'informada pelo profissional' : 'revisão pendente')}</span>
               <span>Modelo: {treatment.modelEvidenceLevel || 'não classificado'} · {treatment.validationStatus || 'validação pendente'}</span>
@@ -94,7 +104,7 @@ export function TreatmentCard({ treatment, applied, conflictReason = '', onApply
           </>
         ) : (
           <span className="cartao-tratamento__resumo">
-            {bloqueadoPorConflito ? conflictReason : bloqueadoPeloCatalogo ? treatment.simulationBlockReason || treatment.personalizacao : treatment.descricao}
+            {bloqueadoPorConflito || bloqueadoPeloCatalogo ? mensagemBloqueio : treatment.descricao}
           </span>
         )}
       </div>

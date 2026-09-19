@@ -400,7 +400,7 @@ function TelaGateSimulacao({ paciente, gate }: { paciente: Paciente; gate: Avali
         <IndicadorConfiancaSimulacao gate={gate} />
         <section className={`ensaio-gate-bloqueado ensaio-gate-bloqueado--${gate.zonaConfianca}`}>
           <span>{gate.estadoRotulo}</span>
-          <h1>{gate.estado === 2 ? 'Revisão pre-simulação obrigatória' : 'Simulação bloqueada por segurança clínica'}</h1>
+          <h1>{gate.estado === 2 ? 'Revisão pré-simulação obrigatória' : 'Simulação bloqueada por segurança clínica'}</h1>
           <p>
             {gate.estado === 2
               ? 'Os mínimos permitem uma simulação com confiança parcial, mas o médico precisa revisar os parâmetros estimados antes de abrir o Gêmeo Digital.'
@@ -483,6 +483,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
   const [latestSimulation, setLatestSimulation] = useState<SimulationTrajectoryApi | null>(null);
   const [simulationHistory, setSimulationHistory] = useState<SimulationTrajectoryApi[]>([]);
   const [tratamentosDisponiveis, setTratamentosDisponiveis] = useState<SimulationTreatment[]>([]);
+  const [carregandoTratamentos, setCarregandoTratamentos] = useState(true);
   const [modalProtocoloPersonalizado, setModalProtocoloPersonalizado] = useState(false);
   const [erroSimulacao, setErroSimulacao] = useState('');
   const perfilTumoral = digitalTwin?.clinicalProfile.cancerGroup || getCancerProfile(paciente);
@@ -490,6 +491,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
   useEffect(() => {
     let cancelado = false;
     setErroSimulacao('');
+    setCarregandoTratamentos(true);
     Promise.all([
       getPatientDigitalTwin(paciente.id),
       listPatientSimulationTreatments(paciente.id),
@@ -502,12 +504,14 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
         setLatestSimulation(latest);
         setSimulationHistory(history.length ? history : latest ? [latest] : []);
         setTratamentosDisponiveis(library.treatments);
+        setCarregandoTratamentos(false);
         setAppliedTreatments((current) => current.filter((item) => library.treatments.some((available) => available.id === item.id)));
       })
       .catch((error) => {
         if (!cancelado) {
           setErroSimulacao(error instanceof Error ? error.message : 'Não foi possível carregar o Gêmeo Digital real.');
           setTratamentosDisponiveis([]);
+          setCarregandoTratamentos(false);
         }
       });
     return () => {
@@ -894,7 +898,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
     setErroSimulacao('');
     const next = [...appliedTreatments, treatment];
     setAppliedTreatments(next);
-    setMessage(`${next.length} tratamento(s) prontos para simulação. Clique em Executar e salvar simulação para calcular EDO, Monte Carlo e Llama.`);
+    setMessage(`${next.length} tratamento(s) prontos para simulação. Clique em Executar e salvar simulação para calcular EDO, Monte Carlo e gerar a narrativa clínica.`);
   }
 
   /* Captura o evento de soltar (drop) sobre o boneco.
@@ -913,7 +917,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
      o recálculo visual é apenas estético. */
   function handleRecalculate() {
     if (!appliedTreatments.length || recalculating) return;
-    void executarSimulacaoReal(appliedTreatments, 'Simulação executada e salva no backend com narrativa Llama local.');
+    void executarSimulacaoReal(appliedTreatments, 'Simulação executada, auditada e salva com narrativa clínica assistida por IA.');
   }
 
   /* Remove um tratamento individual da simulação pelo ID.
@@ -945,6 +949,7 @@ function EnsaioInSilicoConteudo({ paciente, documentos }: { paciente: Paciente; 
               blockedReasons={treatmentConflictReasons}
               onApply={applyTreatment}
               perfilLabel={getCancerLabel(perfilTumoral)}
+              loading={carregandoTratamentos}
               onCreateCustom={() => setModalProtocoloPersonalizado(true)}
             />
             <SimulationActions

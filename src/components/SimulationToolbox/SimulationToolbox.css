@@ -14,7 +14,7 @@
   flex-shrink: 0;
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
-  padding: 8px 10px 7px;
+  padding: 11px 12px 10px;
 }
 
 .caixa-simulacao__titulo {
@@ -34,7 +34,7 @@
 }
 
 .caixa-simulacao__titulo button {
-  min-height: 26px;
+  min-height: 32px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -42,8 +42,8 @@
   border-radius: 6px;
   background: var(--color-surface);
   color: var(--color-primary);
-  padding: 0 7px;
-  font-size: 0.62rem;
+  padding: 0 9px;
+  font-size: 0.74rem;
   font-weight: 900;
   cursor: pointer;
 }
@@ -123,6 +123,42 @@
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--color-primary) var(--color-surface-elevated);
+}
+
+.caixa-simulacao__carregando {
+  min-height: 190px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 8px;
+  padding: 22px 14px;
+  text-align: center;
+}
+
+.caixa-simulacao__carregando strong {
+  color: var(--color-text);
+  font-size: 0.88rem;
+}
+
+.caixa-simulacao__carregando p {
+  max-width: 260px;
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.caixa-simulacao__spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: caixa-simulacao-girar 800ms linear infinite;
+}
+
+@keyframes caixa-simulacao-girar {
+  to { transform: rotate(360deg); }
 }
 
 .caixa-simulacao__lista::-webkit-scrollbar {
@@ -214,6 +250,21 @@
   font-size: 0.72rem;
   line-height: 1.4;
 }
+
+/* Tamanhos mínimos de leitura para uso clínico em telas desktop. */
+.caixa-simulacao__titulo > span { font-size: 0.76rem; }
+.caixa-simulacao__titulo button { padding-inline: 9px; font-size: 0.74rem; }
+.caixa-simulacao__cabecalho strong { font-size: 0.88rem; line-height: 1.35; }
+.caixa-simulacao__cabecalho input { min-height: 38px; font-size: 0.84rem; }
+.caixa-simulacao__cabecalho > small { font-size: 0.72rem; line-height: 1.35; }
+.caixa-simulacao__aba { padding: 8px 6px; font-size: 0.75rem; }
+.caixa-simulacao__lista { padding: 8px 10px 6px; }
+.caixa-simulacao__itens { gap: 8px; }
+.caixa-simulacao__aviso-filtro strong { font-size: 0.84rem; }
+.caixa-simulacao__aviso-filtro span,
+.caixa-simulacao__aviso-filtro button { font-size: 0.78rem; }
+.caixa-simulacao__ver-mais { font-size: 0.8rem; }
+.caixa-simulacao__modal-aviso { font-size: 0.82rem; }
 
 @media (max-width: 1120px) {
   .caixa-simulacao {
