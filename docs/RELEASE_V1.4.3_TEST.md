@@ -1,4 +1,4 @@
-# OncoNexo 1.4.3-test.4 — pré-release completa
+# OncoNexo 1.4.3-test.5 - pré-release completa
 
 Esta pré-release reúne os artefatos necessários para teste controlado:
 
@@ -21,3 +21,16 @@ Para liberar uma tag oficial sem `-test.`, o repositório deve possuir estes Act
 Sem qualquer um deles, o workflow bloqueia a release oficial antes da publicação. Isso impede que um instalador macOS sem validação da Apple seja apresentado como versão estável.
 
 Esta versão também inclui a correção do gate de simulação: exames presentes com mais de 60 dias reduzem a confiança e exigem confirmação clínica, mas não são confundidos com exames ausentes.
+
+## Alterações desta pré-release
+
+- encerra corretamente a sessão do Gêmeo Digital ao sair da simulação e solicita confirmação antes da navegação;
+- exibe um estado de carregamento enquanto a biblioteca terapêutica é preparada;
+- evita sobreposição de textos extensos, biomarcadores e conteúdo OCR no visualizador de exames;
+- padroniza tamanho e centralização das iniciais dos pacientes no dashboard;
+- estrutura o histórico de tratamentos anteriores e seu motivo de troca no cadastro;
+- restringe operações destrutivas na conta pública usada para validação médica;
+- melhora a legibilidade da tela de simulação e a justificativa de tratamentos bloqueados;
+- atualiza o dossiê técnico-clínico e os materiais de avaliação por médicos.
+
+O OncoNexo permanece um protótipo experimental de apoio à análise. Esta pré-release não representa validação clínica, prescrição, diagnóstico ou autorização para uso assistencial.

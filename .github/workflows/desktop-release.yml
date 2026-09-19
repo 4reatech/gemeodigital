@@ -138,6 +138,10 @@ jobs:
 
           Inclui o instalador Windows x64, o DMG universal para Macs Intel e Apple Silicon e os checksums SHA-256.
 
+          Esta versão corrige o encerramento da sessão ao sair da simulação, o carregamento da biblioteca terapêutica, a sobreposição de conteúdo em exames extensos e o alinhamento das iniciais no dashboard. Também inclui o histórico estruturado de tratamentos anteriores, proteções para a conta pública de demonstração e o dossiê técnico-clínico atualizado.
+
+          O OncoNexo é um protótipo experimental de apoio à análise. Esta pré-release não constitui validação clínica, diagnóstico, prescrição ou substituição do julgamento médico.
+
           O DMG não possui assinatura ou notarização Apple porque as credenciais de distribuição ainda não estão configuradas. O macOS exibirá um aviso do Gatekeeper. Não utilizar esta pré-release para distribuição institucional, clínica ou de produção.
           EOF
           else

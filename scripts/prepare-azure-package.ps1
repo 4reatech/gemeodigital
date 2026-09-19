@@ -32,7 +32,10 @@ try {
   if (Test-Path -LiteralPath $Archive) {
     Remove-Item -LiteralPath $Archive -Force
   }
-  Compress-Archive -Path (Join-Path $Output "*") -DestinationPath $Archive -CompressionLevel Optimal
+  & tar.exe -a -c -f $Archive -C $Output .
+  if ($LASTEXITCODE -ne 0) {
+    throw "Não foi possível criar o pacote ZIP portátil para o Azure."
+  }
   Write-Output $Archive
 } finally {
   Pop-Location

@@ -1,5 +1,6 @@
 from datetime import date
 from pathlib import Path
+import re
 
 from docx import Document
 from docx.enum.section import WD_SECTION
@@ -11,7 +12,7 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 
 
-OUT = Path(__file__).with_name("GUIA_VALIDACAO_MEDICA_ONCONEXO.docx")
+OUT = Path(__file__).with_name("DOSSIE_TECNICO_CLINICO_VALIDACAO_ONCONEXO.docx")
 
 NAVY = "17324D"
 BLUE = "2E74B5"
@@ -24,6 +25,62 @@ LIGHT_GREEN = "E8F4ED"
 WHITE = "FFFFFF"
 BLACK = "111827"
 USABLE_WIDTH = 6.5
+
+PT_REPLACEMENTS = {
+    "avaliacao": "avaliação", "avaliacoes": "avaliações", "medica": "médica", "medico": "médico",
+    "clinica": "clínica", "clinico": "clínico", "clinicos": "clínicos", "clinicas": "clínicas",
+    "nao": "não", "Nao": "Não", "validacao": "validação", "decisao": "decisão", "decisoes": "decisões",
+    "calculos": "cálculos", "calculo": "cálculo", "equacao": "equação", "equacoes": "equações",
+    "evidencia": "evidência", "evidencias": "evidências", "versao": "versão", "versoes": "versões",
+    "parametro": "parâmetro", "parametros": "parâmetros", "simulacao": "simulação", "simulacoes": "simulações",
+    "revisao": "revisão", "revisoes": "revisões", "informacao": "informação", "informacoes": "informações",
+    "prototipo": "protótipo", "academico": "acadêmico", "diagnostico": "diagnóstico", "prescricao": "prescrição",
+    "radiologica": "radiológica", "radiologico": "radiológico", "farmacologica": "farmacológica",
+    "terapeutica": "terapêutica", "terapeutico": "terapêutico", "imunologica": "imunológica",
+    "biologica": "biológica", "matematica": "matemática", "matematico": "matemático",
+    "metabolico": "metabólico", "hepatico": "hepático", "hematologico": "hematológico",
+    "funcao": "função", "funcoes": "funções", "proxima": "próxima", "proximo": "próximo",
+    "obrigatorio": "obrigatório", "obrigatoria": "obrigatória", "critico": "crítico", "critica": "crítica",
+    "historico": "histórico", "historica": "histórica", "populacional": "populacional", "heuristico": "heurístico",
+    "heuristica": "heurística", "incerteza": "incerteza", "confianca": "confiança", "consistencia": "consistência",
+    "persistencia": "persistência", "autenticacao": "autenticação", "integracao": "integração",
+    "exposicao": "exposição", "comparacao": "comparação", "observacao": "observação", "evolucao": "evolução",
+    "recalibracao": "recalibração", "classificacao": "classificação", "concentracao": "concentração",
+    "distribuicao": "distribuição", "trajetoria": "trajetória", "trajetorias": "trajetórias",
+    "orgao": "órgão", "orgaos": "órgãos", "toxicidade": "toxicidade", "contraindicacao": "contraindicação",
+    "beneficio": "benefício", "estagio": "estágio", "intencao": "intenção", "prontuario": "prontuário",
+    "pagina": "página", "sintetico": "sintético", "sinteticos": "sintéticos", "anonimizado": "anonimizado",
+    "possui": "possui", "media": "média", "desvio": "desvio", "linfocitos": "linfócitos",
+    "neutrofilos": "neutrófilos", "monocitos": "monócitos", "inflamacao": "inflamação",
+    "pseudoprogressao": "pseudoprogressão", "progressao": "progressão", "aplicacao": "aplicação",
+    "farmacocinetica": "farmacocinética", "interacao": "interação", "sinergia": "sinergia",
+    "adequacao": "adequação", "regulatoria": "regulatória", "regulatorio": "regulatório",
+    "sao": "são", "estao": "estão", "ha": "há", "ate": "até", "tambem": "também",
+    "metodo": "método", "metodos": "métodos", "numero": "número", "numeros": "números",
+    "unico": "único", "unica": "única", "possivel": "possível", "disponivel": "disponível",
+    "incompativel": "incompatível", "plausivel": "plausível", "biomarcadores": "biomarcadores",
+    "farmaco": "fármaco", "farmacos": "fármacos", "cancer": "câncer", "comite": "comitê",
+    "etica": "ética", "analise": "análise", "analises": "análises", "serie": "série", "series": "séries",
+    "periodica": "periódica", "periodico": "periódico", "especifico": "específico", "especifica": "específica",
+    "basico": "básico", "basica": "básica", "tecnico": "técnico", "tecnica": "técnica",
+    "proveniencia": "proveniência", "explicita": "explícita", "explicito": "explícito",
+    "relatorio": "relatório", "relatorios": "relatórios", "criterio": "critério", "criterios": "critérios",
+    "diretriz": "diretriz", "diretrizes": "diretrizes", "usuario": "usuário", "usuarios": "usuários",
+}
+
+
+def polish_pt(text):
+    result = str(text)
+    for source, target in PT_REPLACEMENTS.items():
+        def replace(match):
+            original = match.group(0)
+            if original.isupper():
+                return target.upper()
+            if original[:1].isupper():
+                return target[:1].upper() + target[1:]
+            return target
+        result = re.sub(rf"\b{re.escape(source)}\b", replace, result, flags=re.IGNORECASE)
+    return result
 
 
 def set_cell_shading(cell, fill):
@@ -91,6 +148,7 @@ def set_table_layout(table):
 
 
 def set_run(run, size=10.5, bold=None, color=BLACK, italic=None):
+    run.text = polish_pt(run.text)
     run.font.name = "Calibri"
     run._element.rPr.rFonts.set(qn("w:ascii"), "Calibri")
     run._element.rPr.rFonts.set(qn("w:hAnsi"), "Calibri")
@@ -236,7 +294,7 @@ def configure_section(section):
     section.footer_distance = Inches(0.3)
     hp = section.header.paragraphs[0]
     hp.alignment = WD_ALIGN_PARAGRAPH.LEFT
-    set_run(hp.add_run("ONCONEXO | GUIA DE VALIDACAO MEDICA RESPONSAVEL"), size=8.2, bold=True, color=GRAY)
+    set_run(hp.add_run("ONCONEXO | DOSSIÊ TÉCNICO-CLÍNICO PARA AVALIAÇÃO MÉDICA"), size=8.2, bold=True, color=GRAY)
     fp = section.footer.paragraphs[0]
     fp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     set_run(fp.add_run("Uso em avaliacao controlada | Pagina "), size=8.2, color=GRAY)
@@ -244,21 +302,21 @@ def configure_section(section):
 
 
 def cover(doc):
-    p = paragraph(doc, "DOCUMENTO DE AVALIACAO", style="OncoNexo Kicker", size=9, bold=True, color=RED, align=WD_ALIGN_PARAGRAPH.CENTER, after=10)
+    p = paragraph(doc, "DOCUMENTO DE AVALIAÇÃO", style="OncoNexo Kicker", size=9, bold=True, color=RED, align=WD_ALIGN_PARAGRAPH.CENTER, after=10)
     p = paragraph(doc, "OncoNexo", size=27, bold=True, color=NAVY, align=WD_ALIGN_PARAGRAPH.CENTER, after=3)
-    paragraph(doc, "Guia de calculos, rastreabilidade e validacao medica responsavel", size=16, color=GRAY, align=WD_ALIGN_PARAGRAPH.CENTER, after=22)
+    paragraph(doc, "Cálculos, rastreabilidade e avaliação médica responsável", size=16, color=GRAY, align=WD_ALIGN_PARAGRAPH.CENTER, after=22)
     add_callout(
         doc,
         "FINALIDADE DO DOCUMENTO",
-        "Material de apoio para avaliacao por medico responsavel. Descreve o que o software calcula, de onde os dados entram, quais validacoes existem, onde ha incerteza e o que deve ser conferido antes de qualquer conclusao clinica.",
+        "Material de apoio para avaliação crítica por médico responsável. Descreve o que o software calcula, de onde os dados entram, quais validações técnicas existem, onde há incerteza e o que deve ser conferido antes de qualquer conclusão clínica.",
         fill=LIGHT_BLUE,
     )
     add_table(doc, ["Campo", "Registro"], [
-        ("Versao do documento", "1.0 | 01/09/2026"),
-        ("Sistema avaliado", "OncoNexo - prototipo academico de apoio a decisao em oncologia"),
-        ("Versao cientifica registrada", "scientific-evidence-registry-v1.0.0; Digital Twin 2.5.0"),
-        ("Destino", "Revisao medica em ambiente controlado, com caso sintetico ou dado autorizado/anonimizado"),
-        ("Estado clinico", "Nao clinicamente validado; nao prescreve, nao diagnostica e nao substitui julgamento profissional"),
+        ("Versão do documento", "2.0 | 07/09/2026"),
+        ("Sistema avaliado", "OncoNexo 1.4.3-test.5 - protótipo acadêmico de apoio à decisão em oncologia"),
+        ("Versão científica registrada", "scientific-evidence-registry-v1.0.0; Digital Twin 2.5.0; PPI 2.0.0-rfc003"),
+        ("Destino", "Revisão médica controlada, inicialmente com caso sintético ou dado devidamente anonimizado e autorizado"),
+        ("Estado clínico", "Não clinicamente validado; não prescreve, não diagnostica e não substitui julgamento profissional"),
     ], [1.9, 4.6], font_size=9.4)
     paragraph(doc, "Avaliador: _________________________________________________", size=10.5, after=7)
     paragraph(doc, "CRM/UF: __________________  Especialidade: __________________  Instituicao: __________________", size=10.5, after=7)
@@ -266,25 +324,25 @@ def cover(doc):
     paragraph(doc, "Caso usado: [ ] sintetico  [ ] anonimizado/autorizado  Identificador: __________________", size=10.5, after=7)
     paragraph(doc, "", after=110)
     paragraph(doc, "AVISO CENTRAL", size=10, bold=True, color=RED, align=WD_ALIGN_PARAGRAPH.CENTER, after=4)
-    paragraph(doc, "Nenhuma saida do OncoNexo deve ser usada isoladamente para diagnostico, indicacao, dosagem, troca ou suspensao de tratamento. Confirmar com prontuario, exame fonte, diretrizes atualizadas, bula, equipe multiprofissional e julgamento independente.", size=10, color=BLACK, align=WD_ALIGN_PARAGRAPH.CENTER, after=0)
+    paragraph(doc, "Nenhuma saída do OncoNexo deve ser usada isoladamente para diagnóstico, indicação, dosagem, troca ou suspensão de tratamento. Confirmar com prontuário, exame-fonte, diretrizes atualizadas, bula, equipe multiprofissional e julgamento independente.", size=10, color=BLACK, align=WD_ALIGN_PARAGRAPH.CENTER, after=0)
     doc.add_page_break()
 
 
 def overview(doc):
     heading(doc, "1. Como usar este guia", 1)
-    paragraph(doc, "O roteiro foi desenhado para uma leitura clinica, nao para uma demonstracao comercial. A sequencia recomendada e: conferir fonte, revisar valores extraidos, verificar pre-requisitos, executar simulacao, ler incertezas, confrontar previsao com observacao posterior e registrar um parecer independente.")
+    paragraph(doc, "O roteiro foi desenhado para uma leitura clínica, não para uma demonstração comercial. A sequência recomendada é: conferir a fonte, revisar valores extraídos, verificar pré-requisitos, executar a simulação, ler incertezas, confrontar previsão com observação posterior e registrar um parecer independente.")
     add_callout(doc, "O QUE O MEDICO DEVE PROCURAR", "Rastreabilidade de cada numero; coerencia temporal; unidade correta; dados ausentes visiveis; separacao entre observacao e estimativa; e linguagem que nao prometa beneficio clinico validado.", fill=LIGHT_YELLOW, title_color="8A5A00")
     heading(doc, "1.1 Limites de uso", 2)
     for item in [
         "O sistema e um prototipo academico de apoio a decisao e pesquisa, nao um dispositivo clinicamente validado.",
-        "OCR e IA local podem extrair, classificar ou resumir incorretamente; nenhum valor automatico deve alimentar o modelo sem revisao e confirmacao humana.",
+        "OCR e IA online podem extrair, classificar ou resumir incorretamente; nenhum valor automático deve alimentar o modelo sem revisão e confirmação humana.",
         "Escores internos, cenarios contrafactuais, PPI, toxicidade modelada e beneficio modelado nao sao equivalentes a desfechos clinicos, CTCAE, RECIST, ORR, PFS, OS ou recomendacao terapeutica.",
         "A biblioteca terapeutica deve ser checada contra diretriz, bula, elegibilidade molecular, funcao organica, disponibilidade e contexto individual no momento da avaliacao.",
     ]:
         bullet(doc, item)
     heading(doc, "1.2 Fluxo auditavel do dado ate o resultado", 2)
     add_table(doc, ["Etapa", "O que acontece", "Ponto obrigatorio de revisao"], [
-        ("Documento/exame", "Upload, OCR, classificacao e leitura de biomarcadores", "Conferir pagina, trecho, unidade, faixa e data de coleta"),
+        ("Documento/exame", "Upload, OCR, classificação e leitura de biomarcadores", "Conferir página, trecho, unidade, faixa e data de coleta"),
         ("Biomarker Engine", "Normaliza nomes, numeros e unidades; atribui qualidade e detecta inconsistencias", "Confirmar se a normalizacao preservou o significado clinico"),
         ("Revisao clinica", "Valor pode ser confirmado, editado ou ignorado", "Somente dado confirmado deve ser usado na avaliacao clinica"),
         ("Parametros", "Gera origem, confianca, metodo, estimativa e documento-fonte por parametro", "Distinguir individualizado de populacional/heuristico"),
@@ -292,7 +350,7 @@ def overview(doc):
         ("Resultado persistido", "Salva seed, checksum, versao, amostras, distribuicoes e auditoria", "Interface e PDF devem refletir o mesmo registro"),
     ], [1.2, 2.75, 2.55])
     heading(doc, "1.3 O que o software nao faz", 2)
-    paragraph(doc, "Nao substitui leitura radiologica, anatomopatologia, estadiamento, avaliacao de resposta por RECIST/iRECIST, conciliacao medicamentosa, calculo de dose prescritiva, farmacovigilancia, decisao compartilhada ou discussao multidisciplinar.")
+    paragraph(doc, "Não substitui leitura radiológica, anatomopatologia, estadiamento, avaliação de resposta por RECIST/iRECIST, conciliação medicamentosa, cálculo de dose prescritiva, farmacovigilância, decisão compartilhada ou discussão multidisciplinar.")
 
 
 def inputs(doc):
@@ -321,9 +379,9 @@ def inputs(doc):
 
 
 def calculations(doc):
-    heading(doc, "3. Calculos e equacoes rastreaveis", 1)
-    paragraph(doc, "A aplicacao declara um motor com diversos calculos e registra nove formulas centrais no ScientificEvidenceRegistry. A tabela abaixo documenta as formulas explicitamente expostas e versionadas no codigo. Uma correspondencia formal de todos os '26 calculos' anunciados para um anexo cientifico unico ainda deve ser consolidada antes de qualquer validacao clinica prospectiva.")
-    add_callout(doc, "LEITURA DA EVIDENCIA", "LEVEL_B indica formula ou associacao oriunda de literatura/coortes; LEVEL_D indica heuristica, simulacao ou regra interna. LEVEL_D nao deve ser comunicado como evidencia clinica validada.", fill=LIGHT_YELLOW, title_color="8A5A00")
+    heading(doc, "3. Cálculos e equações rastreáveis", 1)
+    paragraph(doc, "O repositório registra nove fórmulas centrais no ScientificEvidenceRegistry e contém cálculos auxiliares adicionais no motor. Este documento descreve o que está efetivamente implementado. A expressão histórica '26 cálculos' ainda não possui, no código, uma matriz formal única que numere e valide 26 componentes independentes; portanto, não deve ser usada como alegação científica até essa correspondência ser consolidada e revisada.")
+    add_callout(doc, "LEITURA DA EVIDÊNCIA", "LEVEL_B indica fórmula ou associação oriunda de literatura/coortes; LEVEL_D indica heurística, simulação ou regra interna. Um método matemático correto pode continuar clinicamente não validado quando seus parâmetros e aplicação ao paciente ainda não foram validados.", fill=LIGHT_YELLOW, title_color="8A5A00")
     heading(doc, "3.1 Indices laboratoriais e derivados", 2)
     add_table(doc, ["Calculo", "Equacao implementada", "Uso e limite"], [
         ("NLR", "NLR = neutrofilos / linfocitos", "Proxy inflamatorio sistemico. Requer valores absolutos, linfocitos > 0. LEVEL_B; nao e decisao terapeutica isolada."),
@@ -332,20 +390,28 @@ def calculations(doc):
         ("IAMT", "(LDH/LSN) x [1 + beta x |taxa LDH|/LSN]", "Indice metabolico interno. beta depende do perfil tumoral; interpretar como heuristica, nao como marcador validado."),
         ("SIRI interno", "w1*NLRnorm + w2*(1-PD-L1norm) + w3*linfocitosnorm - w4*ctDNAnorm", "Score composto interno. Pesos devem somar 1. LEVEL_D; nao confundir com escore clinico universal."),
         ("BSA DuBois", "0,007184 x peso^0,425 x altura^0,725", "Estimativa de superficie corporal em m2. Formula historica para contextualizar dose por superficie; nao gera prescricao."),
-        ("CrCl Cockcroft-Gault", "((140-idade) x peso)/(72 x creatinina) x 0,85 se mulher", "Estimativa renal para contexto farmacologico. Confirmar formula, peso e unidade; nao substitui eGFR/protocolo institucional."),
+        ("CrCl Cockcroft-Gault", "((140-idade) x peso)/(72 x creatinina) x 0,85 se mulher", "Estimativa de clearance, não CKD-EPI. Confirmar peso, creatinina estável e protocolo; limitações em obesidade, sarcopenia e extremos clínicos."),
     ], [1.1, 2.45, 2.95], font_size=8.6)
     heading(doc, "3.2 Modelo dinamico tumor-imune-inflamacao", 2)
     paragraph(doc, "O estado matematico separa tumor viavel T(t), massa inflamatoria M(t) e atividade imune I(t). A imagem e interpretada como volume observado V(t), nao como medida direta do tumor viavel.")
     add_table(doc, ["Elemento", "Formula/definicao", "Interpretacao correta"], [
         ("Tumor viavel", "dT/dt = rT(1-T/K) - deltaIT", "T e estado latente modelado; nao e volume histologicamente medido."),
-        ("Inflamacao", "dM/dt = beta(t)IT/(etaI+T) - gamma(t)M", "M representa infiltrado/edema modelados; nao e mensuracao radiologica direta."),
-        ("Imunidade", "dI/dt = sigma + rhoIT/(eta+T) - muI - alphaTI + feedbackM/(etaI+M)", "Atividade imune latente; parametros podem ser individualizados ou estimados."),
+        ("Inflamação", "dM/dt = beta(t)IT/(etaInflam+T) - gamma(t)M", "M representa infiltrado/edema modelados; não é mensuração radiológica direta."),
+        ("Imunidade", "dI/dt = sigma + rhoIT/(eta+T) - muI - alphaTI + feedbackM/(etaInflam+M)", "Atividade imune latente; parâmetros podem ser individualizados ou estimados."),
         ("Volume observado", "V(t) = T(t) + M(t)", "Relaciona aumento radiologico a tumor e inflamacao hipoteticos. Nao confirma pseudoprogressao."),
         ("Parametros", "r, K, delta, alpha, sigma, eta, mu, rho, beta(t), gamma(t)", "Registrar origem, versao, confianca, documento e se o valor foi estimado."),
     ], [1.2, 2.75, 2.55], font_size=8.8)
     paragraph(doc, "Fundamento: a estrutura permite testar a hipotese de que aumento radiologico precoce em imunoterapia possa refletir componente inflamatorio. A equacao e interna (LEVEL_D) e ainda nao possui validacao clinica local.", size=9.7, italic=True, color=GRAY)
     heading(doc, "3.3 Pseudoprogressao e PPI", 2)
-    paragraph(doc, "O PseudoProgressionIndex (PPI) e um indice explicavel interno de 0 a 100. Ele combina aumento recente do volume observado, queda estimada de T, reducao de ctDNA quando disponivel, proporcao M/V e atividade imune. A versao atual usa suavizacao temporal: PPI(t) = 0,75 x PPI bruto(t) + 0,25 x PPI(t-1).")
+    paragraph(doc, "O PseudoProgressionIndex (PPI) é um índice explicável interno de 0 a 100. Ele só é aplicável quando há imunoterapia ativa. A fórmula atual soma cinco componentes limitados: aumento radiológico (até 35), queda de tumor viável (até 30), queda de ctDNA (até 20), fração inflamatória M/V (até 35) e 12% de um escore de atividade imune.")
+    add_table(doc, ["Componente do PPI", "Cálculo implementado", "Limite"], [
+        ("Aumento radiológico", "clamp(1,6 x max(DeltaV, 0), 0, 35)", "Heurístico; DeltaV vem da trajetória modelada"),
+        ("Queda de tumor viável", "clamp(1,3 x max(-DeltaT, 0), 0, 30)", "T é estado latente, não medida direta"),
+        ("Queda de ctDNA", "clamp(0,8 x max(-DeltactDNA, 0), 0, 20)", "Só é informativo com série válida e método comparável"),
+        ("Fração inflamatória", "clamp(100 x M/V, 0, 35)", "M é estimado pelo modelo"),
+        ("Atividade imune", "0,12 x escore composto", "Baseado em SIRI, NLR e presença de imunoterapia"),
+        ("Suavização", "PPI(t)=0,75 x PPIbruto + 0,25 x PPI(t-1)", "Aplicada somente quando existe PPI anterior"),
+    ], [1.45, 2.7, 2.35], font_size=8.6)
     add_table(doc, ["Cenario modelado", "Sinal interno", "Como apresentar ao medico"], [
         ("Pseudoprogressao provavel", "T diminui; M aumenta; V aumenta", "Hipotese computacional. Confirmar com estado clinico, serie de imagem, iRECIST e demais evidencias."),
         ("Progressao tumoral provavel", "T aumenta; M baixa; V aumenta", "Sinal de alerta do modelo, nao confirmacao de progressao."),
@@ -353,11 +419,28 @@ def calculations(doc):
     ], [1.65, 2.2, 2.65])
     add_callout(doc, "PROIBICAO DE INTERPRETACAO", "PPI nao confirma iUPD/iCPD, resposta, progressao ou indicacao de continuar/suspender imunoterapia. O proprio registro cientifico o classifica como heuristico, explicavel e nao clinicamente validado.", fill=LIGHT_RED, title_color=RED)
 
+    heading(doc, "3.4 Taxa de crescimento e volume inicial", 2)
+    add_table(doc, ["Elemento", "Regra implementada", "Risco de interpretação"], [
+        ("Taxa por imagem", "r = ln(V2/V1) / Delta dias", "Exige volumes comparáveis, datas corretas e mesma metodologia de mensuração."),
+        ("Taxa por Ki-67", "Faixas internas: 0,012; 0,025; 0,048; 0,082 por dia", "Mapeamento heurístico; Ki-67 não converte universalmente em taxa volumétrica."),
+        ("Fallback populacional", "Mediana interna por subtipo, de 0,008 a 0,078 por dia", "Não individualizado; fontes e calibração externa ainda insuficientes."),
+        ("Volume elipsoidal", "V = (pi/6) x d1 x d2 x d3", "d2/d3 podem ser estimados quando ausentes; isso amplia a incerteza."),
+        ("Fallback de volume", "100 cm3 quando não há imagem quantificável", "Valor fictício operacional. Deve ser visível como estimado e impedir alegação de precisão clínica."),
+    ], [1.4, 2.55, 2.55], font_size=8.7)
+
+    heading(doc, "3.5 Alertas e escores auxiliares", 2)
+    add_table(doc, ["Cálculo", "Regra", "Status"], [
+        ("Z-score adaptativo", "Z=(valor-média histórica)/desvio-padrão; retorna 0 se DP<=0", "Método estatístico; thresholds clínicos são internos."),
+        ("Confluência", "Soma de pesos quando |Z| cruza o threshold; pesos NLR 0,25, IAMT 0,30, SIRI 0,25, taxa LDH 0,20", "Heurística interna, não escore clínico validado."),
+        ("Falência em 72 h", "Trajetórias que cruzam limiar crítico / total de trajetórias", "Depende da validade do limiar, dos priors e da calibração."),
+        ("Nível NLR", "Nível 3 se DeltaNLR>60% ou NLR>5; níveis 2 e 1 por 35% e 15%", "Thresholds internos; NLR é prognóstico associativo, não conduta isolada."),
+    ], [1.35, 3.05, 2.1], font_size=8.5)
+
 
 def simulation_methods(doc):
     heading(doc, "4. Incerteza, Monte Carlo, EKF e reprodutibilidade", 1)
     heading(doc, "4.1 Monte Carlo", 2)
-    paragraph(doc, "O motor propaga incerteza por amostragem parametrica: theta_i ~ Normal(theta, sigma); trajetoria_i = RK4(EDO, theta_i). O resultado deve ser lido como distribuicao: valor esperado/mediano, IC95% e percentis P10/P50/P90. O frontend e o PDF devem usar o resultado persistido, e nao recalcular localmente.")
+    paragraph(doc, "O motor propaga incerteza por amostragem paramétrica: theta_i ~ Normal(theta, sigma); trajetória_i = RK4(EDO, theta_i). A execução padrão documentada usa 1.000 trajetórias, horizonte de 168 dias e passo de 12 horas. O envelope persiste P1, P2,5, P5, P10, P25, P50, P75, P90, P95, P97,5 e P99 para volume observado, tumor viável, inflamação e estado imune.")
     add_table(doc, ["Saida", "Como deve aparecer", "O que nao significa"], [
         ("Tumor viavel, inflamacao e volume", "Esperado, IC95%, P10/P50/P90 em cm3", "Medida direta, RECIST ou resposta confirmada"),
         ("Toxicidade", "Escore interno /100 com distribuicao", "Probabilidade de evento adverso ou grau CTCAE"),
@@ -365,7 +448,7 @@ def simulation_methods(doc):
         ("PPI", "Indice /100 com distribuicao, quando ha imunoterapia", "Diagnostico de pseudoprogressao"),
     ], [1.45, 2.65, 2.4])
     heading(doc, "4.2 Filtro de Kalman estendido (EKF)", 2)
-    paragraph(doc, "O EKF atualiza estado e covariancia conforme novos exames: x_pred = f(x); K = PH^T(HPH^T + R)^-1; x = x_pred + K(y - Hx_pred). O objetivo e assimilar observacoes ao estado T/M/I. O avaliador deve checar se a data do exame e posterior a previsao, se a unidade esta correta e se a recalibracao fica visivel na linha do tempo do modelo.")
+    paragraph(doc, "O EKF atualiza estado e covariância conforme novos exames: x_pred=f(x); P_pred=FPF^T+Q; K=P_predH^T(HP_predH^T+R)^-1; x=x_pred+K(y-Hx_pred). A covariância é atualizada na forma de Joseph. O objetivo é assimilar observações ao estado T/M/I. Imagem mede T+M; ctDNA é tratado como proxy mais próximo de T; hemograma informa o eixo imune. Essas correspondências são hipóteses de modelagem que precisam de validação.")
     heading(doc, "4.3 Reprodutibilidade", 2)
     add_table(doc, ["Item persistido", "Objetivo de auditoria"], [
         ("Seed deterministica", "Repetir uma simulacao com mesma entrada e versao sem alterar o resultado central."),
@@ -376,18 +459,33 @@ def simulation_methods(doc):
     ], [2.2, 4.3])
     add_callout(doc, "TESTE OBRIGATORIO", "Execute duas vezes o mesmo caso, sem mudar exame, tratamento, parametro ou versao. O valor central, classificacao e seed devem permanecer coerentes. Diferencas somente sao esperadas quando ha mudanca rastreavel na entrada, no motor ou na selecao do cenario.", fill=LIGHT_GREEN, title_color="166534")
 
+    heading(doc, "4.4 Confiança e completude", 2)
+    paragraph(doc, "A confiança exibida é um indicador interno de qualidade do processo, não uma probabilidade de acerto clínico. O motor decompõe o resultado em qualidade dos dados, completude clínica, estabilidade matemática, concentração da distribuição simulada e completude do modelo. O escore global agrega esses componentes e deve sempre explicar quais dados faltam e quais parâmetros foram estimados.")
+    add_table(doc, ["Dimensão", "O que avalia", "O que não prova"], [
+        ("Data Quality", "qualidade do OCR, normalização, inconsistências e origem documental", "verdade clínica do conteúdo do laudo"),
+        ("Clinical Confidence", "presença de parâmetros e exames considerados essenciais", "adequação do tratamento ao paciente"),
+        ("Mathematical Confidence", "finitude, positividade e estabilidade básica dos parâmetros", "validade biológica do modelo"),
+        ("Simulation Confidence", "dispersão/concentração do Monte Carlo", "calibração prognóstica externa"),
+        ("Model Completeness", "proporção de parâmetros individualizados e dados seriados", "acurácia clínica individual"),
+    ], [1.45, 2.75, 2.3], font_size=8.7)
+
+    heading(doc, "4.5 Análise de sensibilidade", 2)
+    paragraph(doc, "Após a simulação, cada parâmetro selecionado é perturbado localmente em +10% e -10%. A mudança no volume observado final é normalizada para produzir uma participação percentual de influência. Trata-se de sensibilidade local, dependente do ponto de operação; não demonstra causalidade e pode omitir interações não lineares distantes.")
+
 
 def treatments(doc):
     heading(doc, "5. Tratamentos, elegibilidade e seguranca", 1)
-    paragraph(doc, "A biblioteca terapeutica organiza cenarios de tratamento para comparacao. Ela nao gera uma prescricao, nao substitui diretrizes e nao deve prometer que um cenario e o melhor tratamento. Todo regime precisa carregar versao de catalogo, fonte, evidencia, populacao, biomarcadores e status de revisao.")
+    paragraph(doc, "A biblioteca terapêutica organiza cenários para comparação. A versão documentada contém 38 protocolos/tratamentos distribuídos entre imunoterapia, quimioterapia, terapia-alvo, hormonioterapia e procedimentos. Quantidade não equivale a cobertura clínica: cada regime precisa de versão, fonte, população, biomarcadores, linha, dose, contraindicações e revisão periódica. O módulo não gera prescrição e não substitui diretrizes.")
     heading(doc, "5.1 Calculos auxiliares de tratamento", 2)
     add_table(doc, ["Componente", "Equacao/regra", "Limite clinico"], [
         ("Farmacocinetica simplificada", "dQ/dt = doseRate/V - (Cl/V)Q", "Contextualiza concentracao modelada; nao substitui farmacocinetica populacional, bula ou dose individual."),
+        ("Decaimento exponencial", "kel=0,693/t1/2; C(t)=Cmax x exp(-kel x t)", "Aproximação de um compartimento; inadequada para muitos agentes sem parâmetros validados."),
         ("Efeito de Hill", "E = Emax x Q^n/(EC50^n + Q^n)", "Representa saturacao de efeito no modelo; parametros precisam de fonte verificavel."),
         ("Bliss", "Eesperado = Ea + Eb - EaEb; indice = Ereal - Eesperado", "Classifica sinergia/aditividade/antagonismo internos; nao prova beneficio clinico de combinacao."),
         ("STC", "soma[peso x toxicidade x (1 + amplificacao de interacoes)]", "Escore interno de toxicidade; nao e CTCAE nem probabilidade de evento adverso."),
         ("Contrafactual", "delta_controle = min(delta, 0,2r(1-T0/K)/I0)", "Guarda heuristica para evitar regressao espontanea implausivel no cenario sem tratamento; nao e historia natural validada."),
-    ], [1.5, 2.55, 2.45], font_size=8.8)
+    ], [1.5, 2.55, 2.45], font_size=8.6)
+    add_callout(doc, "DOSE NÃO É PRESCRIÇÃO", "O sistema usa fatores internos de BSA e clearance para modular cenários. A fórmula de Calvert original usa GFR na expressão dose=AUC x (GFR+25); substituir GFR por Cockcroft-Gault pode introduzir erro. Toda dose deve ser calculada e validada no protocolo institucional, fora deste simulador.", fill=LIGHT_RED, title_color=RED)
     heading(doc, "5.2 Bloqueios que devem ser auditados", 2)
     for item in [
         "Biomarcador ou alvo molecular ausente/incompativel com terapia alvo ou anti-EGFR.",
@@ -427,7 +525,7 @@ def validation(doc):
         ("Unidade incompativel", "Biomarker Engine sinaliza inconsistencia e impede interpretacao indevida."),
         ("Toxicidade/contraindicacao", "Alerta/bloqueio apresenta dado gerador, exame, tendencia e o que deve ser revisado."),
         ("Dados insuficientes", "Confiança baixa/limitacao explicita; nenhum resultado se apresenta como preciso."),
-        ("IA indisponivel", "No desktop atual, o acesso e bloqueado no preparo, pois IA local e obrigatoria. Confirmar mensagem compreensivel."),
+        ("IA indisponível", "O prontuário e os dados essenciais devem permanecer acessíveis; funções de OCR/narrativa devem indicar indisponibilidade sem inventar conteúdo."),
     ], [2.1, 4.4])
     heading(doc, "6.2 Criterios de interrupcao", 2)
     for item in [
@@ -443,14 +541,14 @@ def validation(doc):
 
 def technical_validation(doc):
     heading(doc, "7. Validacoes tecnicas registradas", 1)
-    paragraph(doc, "A rodada tecnica mais recente verificou integridade de build, API, banco local, migrations, autenticacao, criacao/leitura de paciente sintetico, simulacao auditada, persistencia de relatorio, backup/restauracao e operacao do desktop. Estes resultados demonstram funcionamento tecnico do fluxo, nao validade clinica, acuracia ou seguranca terapeutica.")
+    paragraph(doc, "O projeto contém testes automatizados para motor matemático, Monte Carlo, EKF, PPI, pseudoprogressão, tratamentos, consistência de simulação, autenticação, exames e persistência. Também possui auditoria pós-simulação e rastreabilidade de seed/checksum. Esses controles demonstram verificabilidade técnica parcial; não demonstram acurácia clínica, calibração prognóstica ou segurança terapêutica.")
     add_table(doc, ["Area", "Verificacao registrada", "Interpretacao"], [
         ("Qualidade de codigo", "Lint, TypeScript e build Vite aprovados", "Reduz erro tecnico basico; nao mede qualidade clinica"),
-        ("Backend", "54 testes aprovados; 7 testes/2 suites de integracao seguem skipped", "Ha lacunas de cobertura que precisam ser fechadas antes de uso institucional"),
-        ("Banco", "Migrations 001-019, criacao/leitura, backup criptografado e restauracao testados", "Confirmar plano de backup e recuperacao no ambiente real"),
+        ("Backend", "Suites cobrem cálculos, consistência e integrações principais", "Reexecutar a suíte na versão entregue e registrar data, commit e falhas/skips"),
+        ("Banco", "Migrations 001-019 e persistência de simulações/relatórios", "Confirmar backup, restauração, isolamento por usuário e retenção no ambiente real"),
         ("Simulacao", "Auditoria, seed, checksum e resultado persistido testados com dados sinteticos", "Nao valida priors, EDO, PPI ou desfecho em coorte clinica"),
         ("Relatorio", "Persistencia e releitura no banco testadas", "Exige revisao visual em impressora/PDF e conferencia de conteudo pelo medico"),
-        ("Desktop", "Instalacao limpa e autoteste em Windows x64 aprovados", "Download real completo de Ollama/modelo ainda requer teste de primeira abertura em maquina limpa"),
+        ("Desktop/web", "Instaladores e backend online existem no piloto", "Repetir instalação limpa, atualização, indisponibilidade de rede e recuperação após reinício"),
     ], [1.35, 2.65, 2.5])
     heading(doc, "7.1 Riscos tecnicos e regulatórios ainda abertos", 2)
     for item in [
@@ -459,6 +557,30 @@ def technical_validation(doc):
         "Ainda sao necessarios analise de risco ISO 14971, ciclo IEC 62304 auditavel, definicao regulatoria SaMD, revisao LGPD/juridica e teste de penetracao.",
         "O banco local depende de protecao do perfil Windows e criptografia de disco institucional; o documento nao declara criptografia nativa integral do banco ativo.",
         "Assinatura Authenticode do instalador, assinatura digital do relatorio, identidade institucional/RBAC e sincronizacao hospitalar nao constituem entregas clinicamente prontas nesta versao.",
+    ]:
+        bullet(doc, item)
+
+
+def invitation_messages(doc):
+    doc.add_page_break()
+    heading(doc, "Apêndice A. Mensagens para convite individual", 1)
+    paragraph(doc, "As mensagens abaixo explicam o projeto a quem ainda não o conhece e pedem uma avaliação crítica, não uma declaração informal de validação clínica. Substitua [Nome] e envie uma versão diferente para cada médico.")
+    messages = [
+        ("Mensagem 1 - direta e profissional", "Oi, [Nome]. Estou desenvolvendo o OncoNexo, um protótipo de Gêmeo Digital Oncológico. Ele reúne dados clínicos e exames revisados, cria um modelo matemático do paciente e simula cenários com incerteza explícita. Não é diagnóstico nem prescrição e ainda não está clinicamente validado. Você teria disponibilidade para testá-lo com um caso sintético e me dar uma avaliação bem crítica? Quero saber se os cálculos, alertas, linguagem e relatório fazem sentido para um oncologista. Preparei um dossiê curto com equações, limitações e checklist. Sua opinião pode apontar riscos que eu, como desenvolvedor, não enxergo."),
+        ("Mensagem 2 - foco no uso diário", "Oi, [Nome], tudo bem? Queria pedir sua ajuda para avaliar um sistema de apoio à decisão em oncologia chamado OncoNexo. A ideia é acompanhar exames ao longo do tempo, comparar previsão e observação e recalibrar um Gêmeo Digital do paciente. Ele é um protótipo de pesquisa, não recomenda tratamento e não deve ser usado em pacientes reais nesta primeira avaliação. Você poderia navegar pelo fluxo e me dizer, com sinceridade, o que seria útil, o que confundiria um médico e o que impediria o uso no dia a dia? Vou enviar também a documentação dos cálculos e uma ficha objetiva de avaliação."),
+        ("Mensagem 3 - foco científico", "Olá, [Nome]. Estou procurando médicos para uma revisão inicial e independente do OncoNexo, um protótipo acadêmico de Gêmeo Digital para oncologia. O motor separa tumor viável, componente inflamatório e atividade imune; usa EDOs, Monte Carlo e assimilação de novos exames. Vários parâmetros ainda são heurísticos e isso está identificado no material. Você toparia revisar a plausibilidade clínica, as premissas e as limitações, usando apenas dados sintéticos ou anonimizados? Não busco um aval formal; quero críticas técnicas que orientem a próxima etapa de validação."),
+        ("Mensagem 4 - foco em imunoterapia", "Oi, [Nome]. Estou finalizando um protótipo chamado OncoNexo e queria muito sua avaliação médica. Ele tenta representar a evolução tumoral durante o acompanhamento e, em imunoterapia, distingue aumento radiológico de tumor viável e inflamação para levantar uma hipótese de pseudoprogressão. O sistema deixa claro que isso não substitui RECIST/iRECIST nem decisão clínica. Você poderia testar um caso demonstrativo e avaliar se a apresentação é segura, compreensível e clinicamente plausível? Tenho um documento com todas as fórmulas, o nível de evidência e os pontos que ainda precisam ser validados."),
+        ("Mensagem 5 - convite para crítica dura", "Oi, [Nome]. Posso te pedir uma revisão sem cerimônia? Criei o OncoNexo, um sistema experimental que transforma dados e exames revisados em um Gêmeo Digital Oncológico e compara cenários de evolução. Antes de apresentá-lo a mais especialistas, preciso de uma crítica médica dura: onde ele pode induzir erro, quais dados faltam, quais resultados parecem exagerados e o que tornaria o relatório confiável ou inaceitável. Não é ferramenta clínica validada, não prescreve e o teste inicial deve usar somente casos sintéticos/anonimizados. Eu te envio o acesso, um dossiê dos cálculos e uma checklist; uma revisão de 30 a 45 minutos já ajudaria bastante."),
+    ]
+    for title, body in messages:
+        add_callout(doc, title, body, fill="F7F9FB", title_color=NAVY)
+    heading(doc, "Perguntas que podem acompanhar o convite", 2)
+    for item in [
+        "Em quais pontos a interface ou o relatório poderiam levar a uma interpretação clínica errada?",
+        "Quais entradas, contraindicações ou dados de contexto estão faltando?",
+        "Os intervalos de incerteza e as limitações estão claros o suficiente?",
+        "A comparação de cenários agrega valor ou apenas aumenta ruído?",
+        "O que precisa mudar antes de um estudo retrospectivo formal?",
     ]:
         bullet(doc, item)
 
@@ -483,7 +605,7 @@ def final_form(doc):
     paragraph(doc, "Nome: __________________________________  CRM/UF: __________________", size=10.5, after=7)
     paragraph(doc, "Data: __________________", size=10.5, after=9)
     doc.add_page_break()
-    heading(doc, "9. Referencias e rastreabilidade", 1)
+    heading(doc, "9. Referências e rastreabilidade", 1)
     paragraph(doc, "Fontes internas do sistema avaliadas nesta versao:", bold=True)
     for ref in [
         "ScientificEvidenceRegistry: formulas, nivel de evidencia, origem, versao e status de validacao.",
@@ -493,13 +615,19 @@ def final_form(doc):
         "Simulation Audit e Result Summary: validacoes de unidade, consistencia temporal, persistencia, distribuicoes, PDF/interface e contrafactual.",
     ]:
         bullet(doc, ref)
-    paragraph(doc, "Referencias externas declaradas pelo registro cientifico:", bold=True)
+    paragraph(doc, "Referências externas usadas para contextualizar o que está implementado:", bold=True)
     add_table(doc, ["Referencia", "Uso declarado no sistema", "Observacao"], [
-        ("Cockcroft DW, Gault MH. Clinical Chemistry, 1976. DOI 10.1093/clinchem/22.3.330", "Estimativa de clearance de creatinina", "Formula estabelecida, com limitacoes de aplicacao; conferir protocolo local."),
-        ("DuBois D, DuBois EF. Archives of Internal Medicine, 1916.", "Estimativa de superficie corporal", "Formula historica para contextualizacao de dose por m2."),
-        ("Literatura de coortes sobre NLR em tumores solidos, registrada como 2014 no catalogo", "NLR como proxy inflamatorio/prognostico", "Associacao prognostica nao cria limiar universal ou conduta automatica."),
-        ("iRECIST, conceito citado como referencia de cautela em resposta imune", "Contexto interpretativo para pseudoprogressao", "O PPI nao implementa iRECIST nem o substitui."),
+        ("Cockcroft & Gault. Nephron, 1976. DOI 10.1159/000180580", "Estimativa de clearance de creatinina", "Fórmula estabelecida, com limitações de aplicação; conferir protocolo local."),
+        ("Du Bois & Du Bois. Arch Intern Med, 1916; revisitada por Shuter & Aslani, 2000. DOI 10.1007/s004210050679", "Estimativa de superfície corporal", "Fórmula histórica; derivação original pequena e limitações conhecidas."),
+        ("Templeton et al. J Natl Cancer Inst, 2014. DOI 10.1093/jnci/dju124", "NLR como marcador prognóstico", "Associação prognóstica não cria limiar universal ou conduta automática."),
+        ("Eisenhauer et al. Eur J Cancer, 2009. DOI 10.1016/j.ejca.2008.10.026", "RECIST 1.1", "O cálculo volumétrico interno não equivale à avaliação RECIST."),
+        ("Seymour et al. Lancet Oncol, 2017. DOI 10.1016/S1470-2045(17)30074-8", "iRECIST e resposta imune", "O PPI não implementa iRECIST e não confirma pseudoprogressão."),
+        ("Calvert et al. J Clin Oncol, 1989. DOI 10.1200/JCO.1989.7.11.1748", "Dose de carboplatina por AUC e GFR", "A fórmula original usa GFR; substituições exigem validação clínica."),
+        ("Kuznetsov et al. Bull Math Biol, 1994. DOI 10.1007/BF02460644", "Contexto de modelos tumor-imune", "Dá fundamento conceitual, não valida a parametrização OncoNexo."),
+        ("Hormuth et al. APL Bioeng, 2022. PMID 35602761", "Gêmeos digitais em oncologia", "Reforça ciclo observação-modelo-atualização e necessidade de validação."),
+        ("Morrison et al. npj Digit Med, 2025. DOI 10.1038/s41746-025-01447-y", "VVUQ em gêmeos digitais", "Verificação, validação e quantificação de incerteza são etapas obrigatórias."),
     ], [2.55, 1.85, 2.1], font_size=8.8)
+    paragraph(doc, "Links para conferência: PubMed 1244564, 10929220, 24875653, 19097774, 28271869, 2681557, 8186756, 35602761 e 39825103. Acesso em 07/09/2026.", size=8.8, color=GRAY)
     add_callout(doc, "PROXIMA ETAPA CORRETA", "Depois desta revisao, a evolucao responsavel e um protocolo de validacao com desfechos predefinidos, coorte adequada, comparador clinico, analise estatistica, governanca de dados, monitoramento de vies e avaliacao regulatoria. Nenhuma apresentacao para especialistas deve sugerir que essa etapa ja ocorreu.", fill=LIGHT_BLUE)
 
 
@@ -507,10 +635,10 @@ def main():
     doc = Document()
     configure_styles(doc)
     configure_section(doc.sections[0])
-    doc.core_properties.title = "OncoNexo - Guia de validacao medica responsavel"
-    doc.core_properties.subject = "Calculos, rastreabilidade, incertezas e checklist de avaliacao"
+    doc.core_properties.title = "OncoNexo - Dossiê técnico-clínico para avaliação médica"
+    doc.core_properties.subject = "Cálculos, evidências, rastreabilidade, incertezas e checklist de avaliação"
     doc.core_properties.author = "OncoNexo"
-    doc.core_properties.comments = "Documento gerado para revisao clinica responsavel; sem dados reais de pacientes."
+    doc.core_properties.comments = "Documento para revisão clínica responsável; sem dados reais de pacientes."
     cover(doc)
     overview(doc)
     inputs(doc)
@@ -520,6 +648,7 @@ def main():
     validation(doc)
     technical_validation(doc)
     final_form(doc)
+    invitation_messages(doc)
     doc.save(OUT)
     print(OUT)
 
