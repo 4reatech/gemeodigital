@@ -886,3 +886,39 @@
     border-top: 1px solid var(--color-border);
   }
 }
+
+/* Leitura clínica: mantém os resultados legíveis sem depender de zoom do navegador. */
+.resultados-simulacao { padding: 14px; gap: 11px; }
+.resultados-simulacao__cabecalho span,
+.cartao-resultado__titulo-secao { font-size: 0.8rem; }
+.resultados-simulacao__cabecalho strong { font-size: 0.96rem; }
+.cartao-resultado { padding: 12px 13px; }
+.pseudoprogressao-resumo { grid-template-columns: 84px minmax(0, 1fr); }
+.pseudoprogressao-resumo strong { font-size: 0.94rem; overflow-wrap: anywhere; }
+.pseudoprogressao-resumo > div:first-child strong { font-size: 1.32rem; }
+.pseudoprogressao-resumo small,
+.beneficio-risco small,
+.grafico-tumor__item strong,
+.grafico-tumor__item em { font-size: 0.72rem; }
+.beneficio-risco span { font-size: 0.76rem; line-height: 1.35; }
+.cartao-resultado__rotulo span { font-size: 0.84rem; }
+.cartao-resultado__metrica small,
+.linha-janela span,
+.lista-indicadores dt { font-size: 0.78rem; line-height: 1.35; }
+.cartao-resultado p { font-size: 0.78rem; line-height: 1.45; overflow-wrap: anywhere; }
+.grafico-tumor small { font-size: 0.72rem; }
+.lista-indicadores { gap: 7px; }
+.lista-indicadores div { min-width: 0; gap: 10px; padding-bottom: 6px; }
+.lista-indicadores dt { min-width: 0; overflow-wrap: anywhere; }
+.lista-indicadores dd {
+  min-width: 0;
+  max-width: 62%;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.sensibilidade-parametros span,
+.sensibilidade-parametros strong { font-size: 0.78rem; }
+.resultados-simulacao__overlay strong { font-size: 0.9rem; }
+.resultados-simulacao__overlay small { font-size: 0.78rem; }
+.botoes-clinicos .ensaio-contexto__btn-clinico { font-size: 0.82rem; min-height: 38px; }

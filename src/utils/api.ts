@@ -1,5 +1,5 @@
 import { API_BASE_URL, requestJson } from './authApi';
-import type { Paciente, StatusPaciente } from '../types/paciente';
+import type { Paciente, StatusPaciente, TratamentoAnterior } from '../types/paciente';
 import type { MetricaClinica } from '../types/paciente';
 import type {
   CoordenacaoAssistencial,
@@ -535,6 +535,22 @@ function calcularIdade(birthDate?: string | null) {
   return Math.max(idade, 0);
 }
 
+function parseTratamentosAnteriores(demographics: Record<string, unknown>): TratamentoAnterior[] {
+  if (!Array.isArray(demographics.previous_treatments)) return [];
+  return demographics.previous_treatments
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object' && !Array.isArray(item))
+    .map((item, indice) => ({
+      linha: Number(item.line_number || indice + 1),
+      protocolo: String(item.regimen || ''),
+      dataInicio: item.started_at ? String(item.started_at) : undefined,
+      dataFim: item.ended_at ? String(item.ended_at) : undefined,
+      ciclos: Number(item.cycles || 0) || undefined,
+      melhorResposta: item.best_response ? String(item.best_response) : undefined,
+      motivoEncerramento: String(item.discontinuation_reason || ''),
+      toxicidadeRelevante: item.relevant_toxicity ? String(item.relevant_toxicity) : undefined,
+    }));
+}
+
 function statusFromPatient(patient: BackendPatient): StatusPaciente {
   if (
     patient.clinical_status === 'critico'
@@ -553,6 +569,7 @@ function statusFromPatient(patient: BackendPatient): StatusPaciente {
 
 export function mapPatient(patient: BackendPatient): Paciente {
   const demographics = parseDemographics(patient.demographics);
+  const tratamentosAnteriores = parseTratamentosAnteriores(demographics);
   const diagnostico = patient.tumor_type || 'Diagnóstico não informado';
   const status = statusFromPatient(patient);
   const riskScore = Number(patient.risk_score);
@@ -587,6 +604,10 @@ export function mapPatient(patient: BackendPatient): Paciente {
     dataAdmissao: String(demographics.admission_date || ''),
     historicoLinhasAnteriores: String(demographics.previous_lines_history || ''),
     motivoTrocaLinha: String(demographics.previous_line_change_reason || ''),
+    recebeuTratamentoSistemicoAnterior: demographics.had_prior_systemic_treatment === true
+      || String(demographics.had_prior_systemic_treatment || '').toLowerCase() === 'true'
+      || tratamentosAnteriores.length > 0,
+    tratamentosAnteriores,
     tempoRecidivaAdjuvanciaMeses: Number(demographics.adjuvant_recurrence_months || 0) || undefined,
     biomarcadoresSelecionados: Array.isArray(demographics.biomarkers_selected)
       ? demographics.biomarkers_selected.map(String)

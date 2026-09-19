@@ -5,7 +5,12 @@ import './SimulationNavbar.css';
 export function SimulationNavbar() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { pacienteId, encerrarSimulacao, tratamentosAplicados } = useSessaoSimulacao();
+  const {
+    pacienteId,
+    encerrarSimulacao,
+    confirmarSaidaSimulacao,
+    tratamentosAplicados,
+  } = useSessaoSimulacao();
 
   if (!pacienteId) return null;
 
@@ -13,6 +18,7 @@ export function SimulationNavbar() {
   const naTelaSimulacao = pathname === rotaSimulacao;
 
   function handleEncerrar() {
+    if (!confirmarSaidaSimulacao()) return;
     encerrarSimulacao();
     if (pathname.endsWith('/simulacao')) navigate(`/pacientes/${pacienteId}`);
   }

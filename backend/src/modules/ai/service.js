@@ -25,7 +25,12 @@ function options() {
 
 export async function generateAi(input) {
   try {
-    const result = await generateOpenAI({ ...input, ...options() });
+    const providerOptions = options();
+    const requestedTimeout = Number(input.timeoutMs);
+    const timeoutMs = Number.isFinite(requestedTimeout)
+      ? Math.min(providerOptions.timeoutMs, Math.max(1000, requestedTimeout))
+      : providerOptions.timeoutMs;
+    const result = await generateOpenAI({ ...input, ...providerOptions, timeoutMs });
     lastResult = { state: "ready", message: "OpenAI disponível.", checkedAt: result.generated_at, usage: result.usage };
     logger.info("AI request completed", { task: input.schemaName || "narrative", provider: result.provider, model: result.model, response_id: result.response_id, usage: result.usage });
     return result;

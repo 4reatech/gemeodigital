@@ -49,6 +49,18 @@
   overflow-wrap: anywhere;
 }
 
+.barra-lateral__usuario em {
+  display: block;
+  margin-top: 8px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 7px;
+  color: #8a4b08;
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
 /* Item de link do menu lateral */
 .barra-lateral__item {
   border-radius: var(--radius-sm);

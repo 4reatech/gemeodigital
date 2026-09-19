@@ -20,7 +20,12 @@ export async function generateDigitalTwinNarrative(payload, { withTreatment = fa
   const trimmedPayload = JSON.stringify(payload, null, 2).slice(0, 12000);
   let aiError;
   try {
-    const result = await generateAi({ instructions: system, input: `Payload calculado:\n${trimmedPayload}` });
+    const result = await generateAi({
+      instructions: system,
+      input: `Payload calculado:\n${trimmedPayload}`,
+      maxOutputTokens: 1200,
+      timeoutMs: 15000
+    });
     return { ...result, text: result.text.slice(0, 1800) };
   } catch (error) {
     aiError = { code: error.code, message: error.message };

@@ -6,10 +6,10 @@
 
 .ciclo-gemeo__resumo {
   display: grid;
-  grid-template-columns: minmax(150px, 0.65fr) minmax(300px, 1.6fr) auto;
-  gap: 10px;
+  grid-template-columns: minmax(180px, 0.65fr) minmax(360px, 1.6fr) auto;
+  gap: 14px;
   align-items: center;
-  padding: 7px clamp(12px, 2.5vw, 24px);
+  padding: 10px clamp(14px, 2.5vw, 28px);
   cursor: pointer;
   list-style: none;
 }
@@ -30,7 +30,7 @@
 .ciclo-gemeo__resumo-titulo span,
 .ciclo-gemeo__titulo span {
   color: var(--color-primary);
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   font-weight: 950;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -40,10 +40,8 @@
   display: block;
   margin-top: 2px;
   color: var(--color-text);
-  font-size: 0.9rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
 }
 
 .ciclo-gemeo__metricas-rapidas {
@@ -65,14 +63,14 @@
 
 .ciclo-gemeo dt {
   color: var(--color-muted);
-  font-size: 0.66rem;
+  font-size: 0.74rem;
   font-weight: 850;
 }
 
 .ciclo-gemeo dd {
   margin-top: 2px;
   color: var(--color-text);
-  font-size: 0.78rem;
+  font-size: 0.86rem;
   font-weight: 900;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -95,9 +93,9 @@
   border: 1px solid var(--color-border);
   border-radius: 6px;
   color: var(--color-primary);
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 900;
-  padding: 5px 8px;
+  padding: 7px 10px;
   white-space: nowrap;
 }
 
@@ -108,9 +106,9 @@
 .ciclo-gemeo__conteudo {
   display: grid;
   gap: 8px;
-  max-height: 190px;
+  max-height: 280px;
   overflow: auto;
-  padding: 0 clamp(12px, 2.5vw, 24px) 9px;
+  padding: 0 clamp(14px, 2.5vw, 28px) 12px;
 }
 
 .ciclo-gemeo__linha-principal,
@@ -132,7 +130,7 @@
   border: 1px solid var(--color-border);
   border-radius: 8px;
   background: var(--color-surface);
-  padding: 8px;
+  padding: 11px;
 }
 
 .ciclo-gemeo__titulo {
@@ -145,7 +143,7 @@
 
 .ciclo-gemeo__titulo strong {
   color: var(--color-text);
-  font-size: 0.82rem;
+  font-size: 0.9rem;
   text-align: right;
 }
 
@@ -178,8 +176,8 @@
   margin: 0;
   padding-left: 16px;
   color: var(--color-muted);
-  font-size: 0.74rem;
-  line-height: 1.35;
+  font-size: 0.82rem;
+  line-height: 1.45;
 }
 
 .ciclo-gemeo__tabela {
@@ -198,7 +196,7 @@
 
 .ciclo-gemeo__cabecalho-tabela {
   color: var(--color-muted);
-  font-size: 0.66rem;
+  font-size: 0.73rem;
   font-weight: 950;
   text-transform: uppercase;
 }
@@ -207,7 +205,7 @@
   border-top: 1px solid var(--color-border);
   padding-top: 5px;
   color: var(--color-text);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 800;
 }
 
@@ -238,14 +236,14 @@
 .ciclo-gemeo__evento strong {
   display: block;
   color: var(--color-text);
-  font-size: 0.78rem;
+  font-size: 0.86rem;
 }
 
 .ciclo-gemeo__fator span,
 .ciclo-gemeo__evento span {
   display: block;
   color: var(--color-primary);
-  font-size: 0.67rem;
+  font-size: 0.74rem;
   font-weight: 900;
   text-transform: uppercase;
 }
@@ -255,15 +253,16 @@
 .ciclo-gemeo__vazio {
   margin: 4px 0;
   color: var(--color-muted);
-  font-size: 0.72rem;
-  line-height: 1.35;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 
 .ciclo-gemeo__fator small,
 .ciclo-gemeo__evento small {
   display: block;
   color: var(--color-muted);
-  font-size: 0.66rem;
+  font-size: 0.73rem;
   font-weight: 750;
 }
 

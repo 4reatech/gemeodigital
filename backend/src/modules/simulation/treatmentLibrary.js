@@ -1630,6 +1630,34 @@ function marker(profile, key) {
   return profile?.markers?.[key] || { available: false, status: "unknown", numeric: null };
 }
 
+const MARKER_LABELS = {
+  alk: "ALK",
+  braf: "BRAF V600",
+  brca: "BRCA1/2",
+  egfr: "EGFR",
+  er_pr: "receptores hormonais ER/PR",
+  her2: "HER2",
+  kras: "KRAS",
+  msi: "MSI-H/dMMR",
+  nras: "NRAS",
+  ntrk: "fusão NTRK",
+  pd_l1: "PD-L1",
+  ret: "fusão RET",
+  ros1: "ROS1",
+  tmb: "TMB"
+};
+
+function markerLabel(key) {
+  return MARKER_LABELS[key] || String(key || "critério clínico-molecular").replaceAll("_", " ");
+}
+
+function requirementLabel(requirement) {
+  if (Array.isArray(requirement?.any)) {
+    return requirement.any.map(requirementLabel).join(" ou ");
+  }
+  return markerLabel(requirement?.marker);
+}
+
 function requirementSatisfied(profile, requirement) {
   if (Array.isArray(requirement.any)) {
     const results = requirement.any.map((item) => requirementSatisfied(profile, item));
@@ -1673,20 +1701,22 @@ function treatmentEligibility(treatment, profile) {
   const warnings = [...(treatment.warnings || [])];
 
   for (const exclusion of treatment.excludes || []) {
-    if (isExcluded(profile, exclusion)) reasons.push(`Critério de exclusão identificado: ${exclusion.marker}.`);
+    if (isExcluded(profile, exclusion)) {
+      reasons.push(`Incompatibilidade clínica identificada neste paciente: ${requirementLabel(exclusion)}.`);
+    }
   }
   for (const requirement of treatment.requires || []) {
     const result = requirementSatisfied(profile, requirement);
     if (!result.ok) {
       reasons.push(result.missing
-        ? `Dado obrigatório ausente: ${requirement.marker}.`
-        : `Critério obrigatório não atendido: ${requirement.marker}.`);
+        ? `Exame obrigatório ausente para este paciente: ${requirementLabel(requirement)}.`
+        : `O perfil do paciente não atende ao critério obrigatório: ${requirementLabel(requirement)}.`);
     }
   }
   for (const requirement of treatment.warningRequires || []) {
     const result = requirementSatisfied(profile, requirement);
-    if (result.missing) warnings.push(`Exame confirmatório pendente para ${requirement.marker}.`);
-    else if (!result.ok) warnings.push(`Parâmetro ${requirement.marker} fora do critério preferencial.`);
+    if (result.missing) warnings.push(`Exame confirmatório pendente para ${requirementLabel(requirement)}.`);
+    else if (!result.ok) warnings.push(`Parâmetro ${requirementLabel(requirement)} fora do critério preferencial.`);
   }
   if (treatment.simulatable === false) {
     reasons.push(treatment.simulationBlockReason || "Item informativo sem parâmetros matemáticos para simulação.");

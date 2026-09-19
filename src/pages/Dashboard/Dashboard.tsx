@@ -154,16 +154,16 @@ export function Dashboard() {
                         <small>{paciente.diagnostico} · Estágio {paciente.estagio}</small>
                       </div>
                     </div>
-                    <div>
+                    <div className="fila-clinica__motivo">
                       <span>Motivo</span>
                       <p>{motivoFila(paciente)}</p>
                     </div>
-                    <div>
+                    <div className="fila-clinica__exame">
                       <span>Último exame</span>
-                      <p>{ultimoExame.nome}</p>
+                      <p title={ultimoExame.nome}>{ultimoExame.nome}</p>
                       <small>{ultimoExame.data}</small>
                     </div>
-                    <div>
+                    <div className="fila-clinica__proxima-acao">
                       <span>Próxima ação</span>
                       <p>{proximaAcao(paciente)}</p>
                     </div>

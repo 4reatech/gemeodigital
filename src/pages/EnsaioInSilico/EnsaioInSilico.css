@@ -15,13 +15,13 @@
 .ensaio-confianca {
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr) minmax(190px, auto);
-  gap: 10px;
+  grid-template-columns: minmax(210px, 240px) minmax(320px, 1fr) minmax(320px, 520px);
+  gap: 16px;
   align-items: center;
   border-bottom: 1px solid var(--color-border);
   border-left: 4px solid #64748b;
   background: var(--color-surface);
-  padding: 6px clamp(12px, 2.5vw, 24px);
+  padding: 10px clamp(14px, 2.5vw, 28px);
 }
 
 .ensaio-confianca--vermelha { border-left-color: var(--color-critical); }
@@ -31,20 +31,20 @@
 
 .ensaio-confianca span {
   color: var(--color-muted);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 850;
 }
 
 .ensaio-confianca strong {
   display: block;
   margin-top: 2px;
-  font-size: 0.86rem;
+  font-size: 0.96rem;
 }
 
 .ensaio-confianca p {
   color: var(--color-muted);
-  font-size: 0.74rem;
-  line-height: 1.25;
+  font-size: 0.84rem;
+  line-height: 1.4;
 }
 
 .ensaio-confianca__dados {
@@ -58,8 +58,14 @@
   border: 1px solid var(--color-border);
   border-radius: 999px;
   background: var(--color-surface-elevated);
-  padding: 4px 7px;
+  padding: 6px 9px;
   white-space: nowrap;
+}
+
+.ensaio-confianca__dados span:last-child {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .ensaio-alerta-backend {
@@ -196,17 +202,17 @@
   display: grid;
   grid-template-columns: 1fr auto auto;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
-  padding: 5px clamp(12px, 2.5vw, 24px);
-  min-height: 54px;
+  padding: 9px clamp(14px, 2.5vw, 28px);
+  min-height: 68px;
 }
 
 /* Rótulo de seção em maiúsculas vermelho */
 .ensaio-contexto p {
   color: var(--color-primary);
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 950;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -215,7 +221,7 @@
 /* Título principal do ensaio */
 .ensaio-contexto h1 {
   margin-top: 2px;
-  font-size: 1.08rem;
+  font-size: 1.22rem;
   line-height: 1.2;
 }
 
@@ -226,20 +232,20 @@
   border: 1px solid var(--color-border);
   border-radius: 10px;
   background: var(--color-surface-elevated);
-  padding: 6px 12px;
+  padding: 8px 13px;
 }
 
 /* Perfil tumoral em tom suave */
 .ensaio-contexto__paciente span {
   color: var(--color-muted);
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 800;
 }
 
 /* Nome do paciente em vermelho */
 .ensaio-contexto__paciente strong {
   color: var(--color-primary);
-  font-size: 0.84rem;
+  font-size: 0.92rem;
 }
 
 /* Grupo de botões à direita da barra de contexto */
@@ -255,13 +261,14 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  height: 34px;
-  padding: 0 10px;
+  min-height: 38px;
+  height: auto;
+  padding: 7px 11px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface-elevated);
   color: var(--color-muted);
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   font-weight: 850;
   cursor: pointer;
   transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
@@ -284,13 +291,13 @@
 .ensaio-contexto a {
   display: flex;
   align-items: center;
-  height: 34px;
+  min-height: 38px;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
-  padding: 0 12px;
-  font-size: 0.8rem;
+  padding: 7px 12px;
+  font-size: 0.86rem;
   font-weight: 850;
   white-space: nowrap;
 }
@@ -305,7 +312,7 @@
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(200px, 228px) minmax(0, 1fr) minmax(220px, 268px);
+  grid-template-columns: minmax(250px, 286px) minmax(410px, 1fr) minmax(300px, 350px);
   align-items: stretch;
   overflow: hidden;
 }
@@ -331,8 +338,12 @@
 }
 
 @media (max-width: 1320px) {
+  .ensaio-confianca {
+    grid-template-columns: minmax(190px, 220px) minmax(250px, 1fr) minmax(280px, 420px);
+  }
+
   .ensaio-carcaca {
-    grid-template-columns: minmax(190px, 210px) minmax(0, 1fr) minmax(200px, 248px);
+    grid-template-columns: minmax(225px, 250px) minmax(360px, 1fr) minmax(270px, 310px);
   }
 }
 

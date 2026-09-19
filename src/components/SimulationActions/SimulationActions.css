@@ -1,8 +1,8 @@
 .acoes-simulacao {
   flex-shrink: 0;
   display: grid;
-  gap: 6px;
-  padding: 10px 12px 12px;
+  gap: 8px;
+  padding: 12px 14px 14px;
   border-top: 1px solid var(--color-border);
   background: var(--color-surface);
 }
@@ -11,9 +11,9 @@
 .acoes-simulacao__secundario,
 .acoes-simulacao__pdf {
   width: 100%;
-  min-height: 34px;
+  min-height: 40px;
   border-radius: 8px;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 900;
   cursor: pointer;
   transition: background 160ms ease, opacity 160ms ease;
@@ -73,7 +73,8 @@
   margin-top: 2px;
   text-align: center;
   color: var(--color-muted);
-  font-size: 0.62rem;
+  font-size: 0.72rem;
+  line-height: 1.4;
 }
 
 @keyframes pulsoExecutarSimulacao {

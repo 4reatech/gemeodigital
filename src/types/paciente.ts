@@ -48,6 +48,17 @@ export type DocumentoPaciente = {
   formato: string;                            /* ex: 'DICOM', 'PDF' */
 };
 
+export type TratamentoAnterior = {
+  linha: number;
+  protocolo: string;
+  dataInicio?: string;
+  dataFim?: string;
+  ciclos?: number;
+  melhorResposta?: string;
+  motivoEncerramento: string;
+  toxicidadeRelevante?: string;
+};
+
 /* Estrutura completa de um paciente mockado.
    Implementada por cada objeto em mockPacientes.ts.
    Consumida por quase todas as páginas da aplicação. */
@@ -73,6 +84,8 @@ export type Paciente = {
   dataAdmissao?: string;
   historicoLinhasAnteriores?: string;
   motivoTrocaLinha?: string;
+  recebeuTratamentoSistemicoAnterior?: boolean;
+  tratamentosAnteriores?: TratamentoAnterior[];
   tempoRecidivaAdjuvanciaMeses?: number;
   biomarcadoresSelecionados?: string[];
   cancerTypeId?: string;

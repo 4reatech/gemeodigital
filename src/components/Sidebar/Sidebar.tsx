@@ -6,15 +6,17 @@ import './Sidebar.css';
 
 type PropsBarraLateral = {
   onNavigate?: () => void;
+  onBeforeNavigate?: () => boolean;
   className?: string;
 };
 
-export function Sidebar({ onNavigate, className }: PropsBarraLateral) {
+export function Sidebar({ onNavigate, onBeforeNavigate, className }: PropsBarraLateral) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const usuario = getUsuarioSessao();
 
   function sair() {
+    if (onBeforeNavigate && !onBeforeNavigate()) return;
     limparSessao();
     onNavigate?.();
     navigate('/login', { replace: true });
@@ -25,6 +27,7 @@ export function Sidebar({ onNavigate, className }: PropsBarraLateral) {
       <div className="barra-lateral__usuario">
         <strong>{usuario?.name || 'Profissional'}</strong>
         <span>{usuario?.crm || usuario?.email || 'Sessão ativa'}</span>
+        {usuario?.demo_mode ? <em>Conta pública · somente demonstração</em> : null}
       </div>
       <p className="barra-lateral__rotulo">Menu clínico</p>
       {itensMenuClinico.map((item) => {
@@ -34,7 +37,13 @@ export function Sidebar({ onNavigate, className }: PropsBarraLateral) {
             key={item.to}
             to={item.to}
             className={`barra-lateral__item ${ativo ? 'esta-ativo' : ''}`.trim()}
-            onClick={onNavigate}
+            onClick={(event) => {
+              if (onBeforeNavigate && !onBeforeNavigate()) {
+                event.preventDefault();
+                return;
+              }
+              onNavigate?.();
+            }}
             aria-current={ativo ? 'page' : undefined}
           >
             {item.label}

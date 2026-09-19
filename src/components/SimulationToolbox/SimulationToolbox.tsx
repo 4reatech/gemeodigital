@@ -14,6 +14,7 @@ type PropsCaixaSimulacao = {
   blockedReasons?: Record<string, string>;
   onApply: (treatment: SimulationTreatment) => void;
   perfilLabel: string;
+  loading?: boolean;
   disabled?: boolean;
   onCreateCustom?: () => void;
 };
@@ -56,7 +57,7 @@ function contemTermo(texto: string, termos: string[]) {
 }
 
 /* Caixa de simulação — biblioteca lateral com busca e abas de categoria */
-export function SimulationToolbox({ treatments, appliedIds, blockedReasons = {}, onApply, perfilLabel, disabled = false, onCreateCustom }: PropsCaixaSimulacao) {
+export function SimulationToolbox({ treatments, appliedIds, blockedReasons = {}, onApply, perfilLabel, loading = false, disabled = false, onCreateCustom }: PropsCaixaSimulacao) {
   const [busca, setBusca] = useState('');
   const [abaAtiva, setAbaAtiva] = useState<CategoriaAba>('Todos');
   const [modalTodosAberto, setModalTodosAberto] = useState(false);
@@ -151,14 +152,19 @@ export function SimulationToolbox({ treatments, appliedIds, blockedReasons = {},
             </button>
           ) : null}
         </div>
-        <strong>{perfilLabel}</strong>
-        <small>{elegiveis} habilitado(s) · {treatments.length - elegiveis} para revisão · {personalizados} personalizado(s)</small>
+        <strong>{loading ? 'Carregando tratamentos para o perfil do paciente...' : perfilLabel}</strong>
+        <small>
+          {loading
+            ? 'Aguarde enquanto a biblioteca terapêutica é preparada.'
+            : `${elegiveis} habilitado(s) · ${treatments.length - elegiveis} para revisão · ${personalizados} personalizado(s)`}
+        </small>
         <input
           type="search"
           value={busca}
           onChange={(event) => setBusca(event.target.value)}
           placeholder="Buscar medicamento..."
           aria-label="Buscar tratamentos"
+          disabled={loading}
         />
       </div>
 
@@ -170,6 +176,7 @@ export function SimulationToolbox({ treatments, appliedIds, blockedReasons = {},
             type="button"
             className={`caixa-simulacao__aba ${abaAtiva === categoria ? 'caixa-simulacao__aba--ativa' : ''}`}
             onClick={() => setAbaAtiva(categoria)}
+            disabled={loading}
           >
             {categoria}
           </button>
@@ -178,7 +185,13 @@ export function SimulationToolbox({ treatments, appliedIds, blockedReasons = {},
 
       {/* Área rolável com os tratamentos */}
       <div className="caixa-simulacao__lista">
-        {tratamentosFiltrados.length ? (
+        {loading ? (
+          <div className="caixa-simulacao__carregando" role="status" aria-live="polite">
+            <span className="caixa-simulacao__spinner" aria-hidden="true" />
+            <strong>Carregando tratamentos</strong>
+            <p>Identificando os cenários compatíveis com o diagnóstico e os biomarcadores cadastrados.</p>
+          </div>
+        ) : tratamentosFiltrados.length ? (
           <div className="caixa-simulacao__itens">
             {renderCartoes(tratamentosVisiveis)}
             {haMaisTratamentos ? (
@@ -212,7 +225,7 @@ export function SimulationToolbox({ treatments, appliedIds, blockedReasons = {},
         onClose={() => setModalTodosAberto(false)}
       >
         <div className="caixa-simulacao__modal-aviso">
-          Catálogo de referência para pesquisa. A inclusão de uma opção não substitui bula, diretriz, protocolo institucional nem decisão médica.
+          As opções exibidas pertencem ao tipo de câncer cadastrado. Quando um cenário não está disponível para este paciente, o cartão informa o biomarcador, critério clínico ou incompatibilidade responsável pelo bloqueio. O catálogo é uma referência para pesquisa e não substitui bula, diretriz, protocolo institucional nem decisão médica.
         </div>
         <div className="caixa-simulacao__modal-lista">{renderCartoes(tratamentosFiltrados, false)}</div>
       </Modal>

@@ -7,7 +7,7 @@
   },
   "homepage": "https://github.com/luscasmbs/gemeodigital",
   "private": true,
-  "version": "1.4.3-test.4",
+  "version": "1.4.3-test.5",
   "type": "module",
   "main": "desktop/main.mjs",
   "scripts": {

@@ -6,7 +6,7 @@
   flex-direction: column;
   background: radial-gradient(circle at center 20%, rgba(179, 0, 0, 0.04), transparent 32%), var(--color-background);
   color: var(--color-text);
-  padding: 4px 10px 6px;
+  padding: 8px 12px 10px;
   overflow: hidden;
 }
 
@@ -19,14 +19,14 @@
 }
 
 .paciente-virtual__label {
-  font-size: 0.62rem;
+  font-size: 0.76rem;
   color: var(--color-muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
 
 .paciente-virtual__nome-paciente {
-  font-size: 0.78rem;
+  font-size: 0.94rem;
   font-weight: 700;
   color: var(--color-text);
   margin-top: 2px;
@@ -83,7 +83,7 @@
 }
 
 .boneco-virtual__mensagem-vazia {
-  font-size: 0.76rem;
+  font-size: 0.86rem;
   color: var(--color-muted);
   width: 100%;
   text-align: center;
@@ -124,7 +124,7 @@
 }
 
 .modelo-paciente__svg {
-  width: clamp(140px, 28vh, 220px);
+  width: clamp(180px, 32vh, 280px);
   height: auto;
   overflow: visible;
   filter:
@@ -138,7 +138,7 @@
   gap: 6px;
   background: linear-gradient(135deg, #dc2626, #991b1b);
   color: #fff;
-  font-size: 0.62rem;
+  font-size: 0.76rem;
   font-weight: 800;
   padding: 4px 10px 4px 8px;
   border-radius: 999px;
@@ -164,20 +164,20 @@
 .modelo-paciente__dica {
   margin-top: 4px;
   color: var(--color-muted);
-  font-size: 0.64rem;
+  font-size: 0.78rem;
 }
 
 .modelo-paciente__detalhe-orgao {
-  width: min(340px, 92%);
+  width: min(420px, 94%);
   margin-top: 6px;
-  padding: 8px 10px;
+  padding: 11px 13px;
   border: 1px solid var(--color-border);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.88);
   box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
   color: var(--color-text);
-  font-size: 0.68rem;
-  line-height: 1.35;
+  font-size: 0.82rem;
+  line-height: 1.45;
 }
 
 .modelo-paciente__detalhe-orgao strong,
@@ -187,7 +187,7 @@
 }
 
 .modelo-paciente__detalhe-orgao strong {
-  font-size: 0.72rem;
+  font-size: 0.88rem;
   margin-bottom: 2px;
 }
 
@@ -221,7 +221,7 @@
 .paciente-virtual__dica-arraste {
   margin: 4px 0 0;
   color: var(--color-muted);
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 700;
   text-align: center;
 }
@@ -233,7 +233,7 @@
 .paciente-virtual__mensagem-simulacao {
   margin: 2px 0 0;
   color: #6b7280;
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 850;
   text-align: center;
 }
@@ -246,7 +246,7 @@
   gap: 8px;
   padding: 4px 10px 6px;
   border-top: 1px solid var(--color-border);
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   color: var(--color-muted);
 }
 
@@ -256,7 +256,7 @@
   background: var(--color-surface);
   color: var(--color-primary);
   padding: 3px 8px;
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   font-weight: 800;
   cursor: pointer;
 }

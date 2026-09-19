@@ -819,6 +819,9 @@
   gap: 14px;
   width: 100%;
   min-height: min(72vh, 780px);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 .visualizador-exame--galeria {
@@ -830,6 +833,8 @@
 
 .visualizador-exame__navegacao,
 .visualizador-exame__conteudo {
+  min-width: 0;
+  max-width: 100%;
   min-height: 0;
   overflow: auto;
 }

@@ -25,8 +25,21 @@ describe("treatment catalog governance", () => {
     const chemotherapy = catalog.find((item) => item.code === "ac_taxano_mama_base");
 
     expect(her2).toMatchObject({ eligible: false });
-    expect(her2.ui.simulationBlockReason).toContain("her2");
+    expect(her2.ui.simulationBlockReason).toContain("HER2");
     expect(chemotherapy).toMatchObject({ eligible: true });
+  });
+
+  test("composite biomarker requirements produce a clinical reason without undefined values", () => {
+    const catalog = catalogTreatmentsForProfile({
+      cancerGroup: "mama",
+      subtype: "luminal",
+      markers: {}
+    });
+    const biomarkerDirected = catalog.find((item) => item.code === "pembro_msi_tmb_solid");
+
+    expect(biomarkerDirected).toMatchObject({ eligible: false });
+    expect(biomarkerDirected.ui.simulationBlockReason).toContain("MSI-H/dMMR ou TMB");
+    expect(biomarkerDirected.ui.simulationBlockReason).not.toContain("undefined");
   });
 
   test("custom protocol is simulatable only when agents exactly match a traceable base", () => {
