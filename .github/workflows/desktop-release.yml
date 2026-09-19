@@ -2,6 +2,11 @@ name: Desktop release
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag existente que receberá os instaladores (ex.: v1.4.3-test.5)"
+        required: true
+        type: string
   push:
     tags:
       - "v*"
@@ -9,9 +14,48 @@ on:
 permissions:
   contents: write
 
+env:
+  RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+
 jobs:
+  create-release:
+    name: Preparar release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Preparar notas da release
+        shell: bash
+        run: |
+          if [[ "$RELEASE_TAG" == *"-test."* ]]; then
+            cat > RELEASE_NOTES.md <<'EOF'
+          Pré-release completa para teste controlado do OncoNexo.
+
+          Inclui o instalador Windows x64, o DMG universal para Macs Intel e Apple Silicon e os checksums SHA-256.
+
+          Esta versão corrige o encerramento da sessão ao sair da simulação, o carregamento da biblioteca terapêutica, a sobreposição de conteúdo em exames extensos e o alinhamento das iniciais no dashboard. Também inclui o histórico estruturado de tratamentos anteriores, proteções para a conta pública de demonstração e o dossiê técnico-clínico atualizado.
+
+          O OncoNexo é um protótipo experimental de apoio à análise. Esta pré-release não constitui validação clínica, diagnóstico, prescrição ou substituição do julgamento médico.
+
+          O DMG não possui assinatura ou notarização Apple porque as credenciais de distribuição ainda não estão configuradas. O macOS exibirá um aviso do Gatekeeper. Não utilizar esta pré-release para distribuição institucional, clínica ou de produção.
+          EOF
+          else
+            cat > RELEASE_NOTES.md <<'EOF'
+          Release oficial do OncoNexo para Windows x64 e macOS universal.
+
+          O aplicativo macOS foi assinado com Developer ID, notarizado pela Apple e validado pelo Gatekeeper. Confira os artefatos com o arquivo SHA256SUMS.txt.
+          EOF
+          fi
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: OncoNexo ${{ env.RELEASE_TAG }}
+          prerelease: ${{ contains(env.RELEASE_TAG, '-test.') }}
+          make_latest: ${{ !contains(env.RELEASE_TAG, '-test.') }}
+          body_path: RELEASE_NOTES.md
+
   build-windows:
     name: Windows x64
+    needs: create-release
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
@@ -26,14 +70,18 @@ jobs:
         run: npx electron-builder --projectDir .desktop-cloud --config ../electron-builder.cloud.yml --win --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
-      - uses: actions/upload-artifact@v5
-        with:
-          name: onconexo-windows
-          path: release/OncoNexo-Setup-*.exe
-          if-no-files-found: error
+      - name: Publicar instalador Windows
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $installer = Get-ChildItem -Path release -Filter 'OncoNexo-Setup-*.exe' | Select-Object -First 1
+          if (-not $installer) { throw 'Instalador Windows não encontrado.' }
+          gh release upload $env:RELEASE_TAG $installer.FullName --clobber --repo $env:GITHUB_REPOSITORY
 
   build-macos:
     name: macOS universal
+    needs: create-release
     runs-on: macos-14
     outputs:
       signed: ${{ steps.apple.outputs.signed }}
@@ -54,7 +102,7 @@ jobs:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
-          if [[ "$GITHUB_REF_NAME" == *"-test."* ]]; then
+          if [[ "$RELEASE_TAG" == *"-test."* ]]; then
             echo "signed=false" >> "$GITHUB_OUTPUT"
             echo "CSC_IDENTITY_AUTO_DISCOVERY=false" >> "$GITHUB_ENV"
             echo "ONCONEXO_SKIP_NOTARIZATION=true" >> "$GITHUB_ENV"
@@ -102,24 +150,33 @@ jobs:
             echo "::warning::DMG de teste sem assinatura Apple. Não usar para distribuição institucional."
           fi
 
-      - uses: actions/upload-artifact@v5
-        with:
-          name: onconexo-macos
-          path: release/OncoNexo-*-macOS-universal.dmg
-          if-no-files-found: error
+      - name: Publicar instalador macOS
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          dmg_file="$(find release -maxdepth 1 -name 'OncoNexo-*-macOS-universal.dmg' -print -quit)"
+          test -n "$dmg_file"
+          gh release upload "$RELEASE_TAG" "$dmg_file" --clobber --repo "$GITHUB_REPOSITORY"
 
-  release:
-    name: Publicar artefatos
-    if: startsWith(github.ref, 'refs/tags/v')
+  finalize-release:
+    name: Publicar checksums
     needs:
       - build-windows
       - build-macos
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v5
-        with:
-          path: artifacts
-          merge-multiple: true
+      - name: Baixar instaladores publicados
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p artifacts
+          gh release download "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --dir artifacts \
+            --pattern '*.exe' \
+            --pattern '*.dmg'
 
       - name: Gerar checksums SHA-256
         shell: bash
@@ -129,35 +186,8 @@ jobs:
             | xargs -0 sha256sum \
             | sed 's#  artifacts/#  #' > SHA256SUMS.txt
 
-      - name: Preparar notas da release
+      - name: Publicar checksums SHA-256
         shell: bash
-        run: |
-          if [[ "$GITHUB_REF_NAME" == *"-test."* ]]; then
-            cat > RELEASE_NOTES.md <<'EOF'
-          Pré-release completa para teste controlado do OncoNexo.
-
-          Inclui o instalador Windows x64, o DMG universal para Macs Intel e Apple Silicon e os checksums SHA-256.
-
-          Esta versão corrige o encerramento da sessão ao sair da simulação, o carregamento da biblioteca terapêutica, a sobreposição de conteúdo em exames extensos e o alinhamento das iniciais no dashboard. Também inclui o histórico estruturado de tratamentos anteriores, proteções para a conta pública de demonstração e o dossiê técnico-clínico atualizado.
-
-          O OncoNexo é um protótipo experimental de apoio à análise. Esta pré-release não constitui validação clínica, diagnóstico, prescrição ou substituição do julgamento médico.
-
-          O DMG não possui assinatura ou notarização Apple porque as credenciais de distribuição ainda não estão configuradas. O macOS exibirá um aviso do Gatekeeper. Não utilizar esta pré-release para distribuição institucional, clínica ou de produção.
-          EOF
-          else
-            cat > RELEASE_NOTES.md <<'EOF'
-          Release oficial do OncoNexo para Windows x64 e macOS universal.
-
-          O aplicativo macOS foi assinado com Developer ID, notarizado pela Apple e validado pelo Gatekeeper. Confira os artefatos com o arquivo SHA256SUMS.txt.
-          EOF
-          fi
-
-      - uses: softprops/action-gh-release@v2
-        with:
-          name: OncoNexo ${{ github.ref_name }}
-          prerelease: ${{ contains(github.ref_name, '-test.') }}
-          make_latest: ${{ !contains(github.ref_name, '-test.') }}
-          body_path: RELEASE_NOTES.md
-          files: |
-            artifacts/*
-            SHA256SUMS.txt
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "$RELEASE_TAG" SHA256SUMS.txt --clobber --repo "$GITHUB_REPOSITORY"
