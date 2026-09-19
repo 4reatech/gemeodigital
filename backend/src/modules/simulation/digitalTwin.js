@@ -11,6 +11,7 @@ import { explainConfidence } from "../science/explainability.js";
 import { generatePatientParameters } from "../science/parameterGenerator.js";
 import { buildRegulatoryMetadata } from "../science/regulatoryMetadata.js";
 import { listCustomTreatmentDefinitions } from "./customTreatmentProtocols.js";
+import { buildPriorTreatmentContext } from "./priorTreatmentHistory.js";
 import {
   catalogTreatmentsForProfile,
   findTreatmentsByCodes,
@@ -82,8 +83,10 @@ export async function buildDigitalTwinForPatient(doctorId, patientId, options = 
   const customTreatments = await listCustomTreatmentDefinitions(doctorId, patientId, clinicalProfile.cancerGroup);
   const catalogTreatments = catalogTreatmentsForProfile(clinicalProfile, customTreatments);
   const demographics = asObject(patient.demographics);
-  const baseParameters = buildParameters(patient, demographics, clinicalProfile, evidence, snapshots);
+  const priorTreatmentHistory = buildPriorTreatmentContext(demographics, patient.treatment_line);
+  const baseParameters = buildParameters(patient, demographics, clinicalProfile, evidence, snapshots, priorTreatmentHistory);
   const generatedParameters = generatePatientParameters({ baseParameters, profile: clinicalProfile, biomarkerEngine });
+  generatedParameters.patientFeatures.prior_treatment_history = priorTreatmentHistory;
   const parameters = generatedParameters.parameters;
   const metrics = buildMetrics(clinicalProfile, evidence, snapshots, parameters);
   const selectedCodes = options.treatmentCodes || options.treatment_codes || [];
@@ -580,7 +583,7 @@ function inferRasMarker(markers) {
   return { available: false, status: "unknown", numeric: null, source: null };
 }
 
-function buildParameters(patient, demographics, profile, evidence, snapshots) {
+function buildParameters(patient, demographics, profile, evidence, snapshots, priorTreatmentHistory) {
   const volumes = tumorVolumes(evidence);
   const ki67 = latestNumber(evidence, ["ki67", "ki_67"]);
   const rKi67 = rFromKi67(ki67?.value);
@@ -613,7 +616,7 @@ function buildParameters(patient, demographics, profile, evidence, snapshots) {
     : null;
   const nlr = neutrophils?.value && lymphocytes?.value ? calcNLR(neutrophils.value, lymphocytes.value) : null;
   const delta = immuneKillEfficiency(profile, nlr, patient);
-  const alpha = immuneSuppression(profile, ki67?.value);
+  const alpha = immuneSuppression(profile, ki67?.value, priorTreatmentHistory);
   const eta = marrowReserve(leukocytes?.value, neutrophils?.value);
   const mu = immuneNaturalDeath(ecog);
   const ldhBaseline = ldhValues.length ? average(ldhValues.map((item) => item.value)) : null;
@@ -1345,7 +1348,7 @@ function immuneKillEfficiency(profile, nlr, patient) {
   return { value, source: "PD-L1/NLR/linha_tratamento", estimated: !(pdL1?.available && Number.isFinite(nlr)), note: "Proxy composto; não diretamente mensurável em exame padrão." };
 }
 
-function immuneSuppression(profile, ki67) {
+function immuneSuppression(profile, ki67, priorTreatmentHistory) {
   let value = 0.03;
   if (profile.cancerGroup === "pancreas") value *= 1.5;
   if (profile.subtype === "cppc") value *= 1.4;
@@ -1353,7 +1356,16 @@ function immuneSuppression(profile, ki67) {
   if (profile.cancerGroup === "renal") value *= 0.9;
   if (profile.cancerGroup === "melanoma" && profile.markers.braf_v600?.status === "positive") value *= 1.0;
   if (Number.isFinite(ki67) && ki67 > 60) value *= 1.2;
-  return { value, source: "subtipo_molecular/Ki-67", estimated: true, note: "Proxy de supressao imune tumoral." };
+  const historyMultiplier = Number(priorTreatmentHistory?.alphaMultiplier || 1);
+  value *= historyMultiplier;
+  return {
+    value,
+    source: historyMultiplier > 1 ? "subtipo_molecular/Ki-67/historico_terapeutico" : "subtipo_molecular/Ki-67",
+    estimated: true,
+    note: historyMultiplier > 1
+      ? `Proxy de supressão imune tumoral ajustado pelo histórico de progressão anterior (${historyMultiplier.toFixed(2)}x). ${priorTreatmentHistory.adjustmentMethod}`
+      : "Proxy de supressão imune tumoral sem ajuste por progressão terapêutica anterior."
+  };
 }
 
 function marrowReserve(leukocytes, neutrophils) {

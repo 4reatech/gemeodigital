@@ -45,7 +45,6 @@ type EvidenciaClinica = {
 };
 
 const DIAS_ATUALIDADE_EXAME = 60;
-const LINHAS_COM_HISTORICO = ['2l', '3l', 'recidivaposadjuvancia', 'ensaioclinico'];
 
 function normalizar(valor: unknown) {
   return String(valor ?? '')
@@ -427,9 +426,21 @@ function bloqueiosClinicos(paciente: Paciente, documentos: DocumentoPacienteApi[
   return bloqueios;
 }
 
-function linhaExigeHistorico(paciente: Paciente) {
+function minimoLinhasAnteriores(paciente: Paciente) {
   const linha = normalizar(paciente.linhaTratamento || paciente.protocolo);
-  return LINHAS_COM_HISTORICO.some((item) => linha.includes(item));
+  if (linha.includes('3l')) return 2;
+  if (linha.includes('2l') || linha.includes('recidivaposadjuvancia')) return 1;
+  if (linha.includes('ensaioclinico') && paciente.recebeuTratamentoSistemicoAnterior) return 1;
+  return 0;
+}
+
+function historicoEstruturadoCompleto(paciente: Paciente, minimo: number) {
+  const tratamentos = paciente.tratamentosAnteriores || [];
+  if (tratamentos.length < minimo) return false;
+  return tratamentos.slice(0, minimo).every((tratamento) => (
+    tratamento.protocolo.trim().length >= 3
+    && tratamento.motivoEncerramento.trim().length >= 3
+  ));
 }
 
 function camposClinicosFaltantes(paciente: Paciente) {
@@ -441,8 +452,16 @@ function camposClinicosFaltantes(paciente: Paciente) {
   if (!paciente.pesoKg) faltantes.push('Peso');
   if (!paciente.alturaCm) faltantes.push('Altura');
   if (!paciente.dataDiagnostico) faltantes.push('Data do diagnóstico original');
-  if (linhaExigeHistorico(paciente) && !paciente.historicoLinhasAnteriores) faltantes.push('Histórico de linhas anteriores');
-  if (linhaExigeHistorico(paciente) && !paciente.motivoTrocaLinha) faltantes.push('Motivo da troca de linha');
+  const minimoHistorico = minimoLinhasAnteriores(paciente);
+  if (minimoHistorico > 0) {
+    const possuiHistoricoEstruturado = Boolean(paciente.tratamentosAnteriores?.length);
+    const legadoCompleto = Boolean(paciente.historicoLinhasAnteriores && paciente.motivoTrocaLinha);
+    if (possuiHistoricoEstruturado && !historicoEstruturadoCompleto(paciente, minimoHistorico)) {
+      faltantes.push(`Histórico terapêutico estruturado (${minimoHistorico} linha${minimoHistorico > 1 ? 's' : ''} anterior${minimoHistorico > 1 ? 'es' : ''})`);
+    } else if (!possuiHistoricoEstruturado && !legadoCompleto) {
+      faltantes.push('Histórico terapêutico anterior');
+    }
+  }
   if (normalizar(paciente.linhaTratamento).includes('recidivaposadjuvancia') && !paciente.tempoRecidivaAdjuvanciaMeses) faltantes.push('Tempo até recidiva pós-adjuvância');
   return faltantes;
 }

@@ -6,6 +6,7 @@ export type UsuarioSessao = {
   crm?: string;
   specialty?: string;
   institution?: string;
+  demo_mode?: boolean;
 };
 
 export function getAccessToken() {

@@ -67,11 +67,20 @@ export function synthesizeEnvelope(trajectories) {
 function addPercentiles(point, prefix, trajectories, index, key, ps) {
   const values = trajectories
     .map((trajectory) => trajectory[index][key])
-    .filter(Number.isFinite);
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
   if (!values.length) return;
   ps.forEach((p) => {
-    point[`${prefix}_p${String(p).replace(".", "_")}`] = percentile(values, p);
+    point[`${prefix}_p${String(p).replace(".", "_")}`] = percentileFromSorted(values, p);
   });
+}
+
+function percentileFromSorted(sorted, p) {
+  const position = (p / 100) * (sorted.length - 1);
+  const lower = Math.floor(position);
+  const upper = Math.ceil(position);
+  if (lower === upper) return sorted[lower];
+  return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
 }
 
 export function seededRandom(seed) {

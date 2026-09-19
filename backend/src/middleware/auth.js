@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import db from "../config/db.js";
 import { ApiError } from "./errorHandler.js";
+import { isPublicDemoAccount } from "./publicDemoGuard.js";
 
 export async function authMiddleware(req, _res, next) {
   try {
@@ -11,7 +12,13 @@ export async function authMiddleware(req, _res, next) {
     const payload = jwt.verify(token, env.JWT_SECRET);
     const user = await db("users").where({ id: payload.sub, is_active: true }).first();
     if (!user) throw new ApiError(401, "UNAUTHORIZED", "Usuário invalido");
-    req.user = { id: user.id, email: user.email, role: user.role, name: user.name };
+    req.user = {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      name: user.name,
+      demo_mode: isPublicDemoAccount(user)
+    };
     next();
   } catch (error) {
     if (error instanceof ApiError) return next(error);

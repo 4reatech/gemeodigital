@@ -3,16 +3,45 @@ import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../components/Button/Button';
 import { Card } from '../../components/Card/Card';
-import { Input, Select, Textarea } from '../../components/Input/Input';
+import { Input, Select } from '../../components/Input/Input';
+import { PriorTreatmentHistory } from '../../components/PriorTreatmentHistory/PriorTreatmentHistory';
 import { MainLayout } from '../../layouts/MainLayout/MainLayout';
 import { CATALOGO_TIPOS_CANCER, perfilPorTipoCancer } from '../../data/cancerTypeCatalog';
+import type { TratamentoAnterior } from '../../types/paciente';
 import { createPatient } from '../../utils/api';
 
 const CPF_DIGITS_MAX_LENGTH = 11;
 const CPF_FORMATADO_MAX_LENGTH = 14;
 const CPF_REGEX = /^\d{3}\.\d{3}\.\d{3}-\d{2}$/;
-const LINHAS_COM_HISTORICO_OBRIGATORIO = ['2L', '3L+', 'Recidiva pós-adjuvância', 'Ensaio clínico'];
-const MOTIVOS_TROCA_LINHA = ['Progressão', 'Toxicidade inaceitável', 'Resposta insuficiente', 'Preferência do paciente', 'Outro'];
+const LINHAS_COM_HISTORICO_OBRIGATORIO = ['2L', '3L+', 'Recidiva pós-adjuvância'];
+
+function novaLinhaAnterior(linha: number): TratamentoAnterior {
+  return { linha, protocolo: '', motivoEncerramento: '' };
+}
+
+function minimoLinhasAnteriores(linhaAtual: string, recebeuTratamentoAnterior: string) {
+  if (linhaAtual === '3L+') return 2;
+  if (linhaAtual === '2L' || linhaAtual === 'Recidiva pós-adjuvância') return 1;
+  if (linhaAtual === 'Ensaio clínico' && recebeuTratamentoAnterior === 'sim') return 1;
+  return 0;
+}
+
+function resumoTratamentosAnteriores(tratamentos: TratamentoAnterior[]) {
+  return tratamentos
+    .map((tratamento) => {
+      const periodo = [tratamento.dataInicio, tratamento.dataFim].filter(Boolean).join(' a ');
+      const detalhes = [
+        `${tratamento.linha}ª linha: ${tratamento.protocolo || 'protocolo não informado'}`,
+        periodo ? `período ${periodo}` : '',
+        tratamento.ciclos ? `${tratamento.ciclos} ciclo(s)` : '',
+        tratamento.melhorResposta ? `melhor resposta: ${tratamento.melhorResposta}` : '',
+        tratamento.motivoEncerramento ? `encerramento: ${tratamento.motivoEncerramento}` : '',
+        tratamento.toxicidadeRelevante ? `toxicidade: ${tratamento.toxicidadeRelevante}` : '',
+      ].filter(Boolean);
+      return detalhes.join('; ');
+    })
+    .join('\n');
+}
 
 function calcularBsaDubois(peso: string, altura: string) {
   const pesoKg = Number(peso);
@@ -48,8 +77,8 @@ export function NovoPaciente() {
   const [pesoKg, setPesoKg] = useState('');
   const [alturaCm, setAlturaCm] = useState('');
   const [dataDiagnostico, setDataDiagnostico] = useState('');
-  const [historicoLinhasAnteriores, setHistoricoLinhasAnteriores] = useState('');
-  const [motivoTrocaLinha, setMotivoTrocaLinha] = useState('');
+  const [recebeuTratamentoAnterior, setRecebeuTratamentoAnterior] = useState('');
+  const [tratamentosAnteriores, setTratamentosAnteriores] = useState<TratamentoAnterior[]>([]);
   const [tempoRecidivaMeses, setTempoRecidivaMeses] = useState('');
   const [biomarcadoresSelecionados, setBiomarcadoresSelecionados] = useState<string[]>([]);
   const [admissao, setAdmissao] = useState('');
@@ -58,7 +87,8 @@ export function NovoPaciente() {
 
   const perfil = useMemo(() => (tipoCancer ? perfilPorTipoCancer(tipoCancer) : null), [tipoCancer]);
   const bsaCalculada = useMemo(() => calcularBsaDubois(pesoKg, alturaCm), [pesoKg, alturaCm]);
-  const exigeHistoricoLinha = LINHAS_COM_HISTORICO_OBRIGATORIO.includes(linhaTratamento);
+  const minimoHistorico = minimoLinhasAnteriores(linhaTratamento, recebeuTratamentoAnterior);
+  const exigeHistoricoLinha = minimoHistorico > 0;
 
   function alterarTipoCancer(novoTipo: string) {
     setTipoCancer(novoTipo);
@@ -82,6 +112,26 @@ export function NovoPaciente() {
     if (erroCpf && (!proximoCpf || CPF_REGEX.test(proximoCpf))) setErroCpf('');
   }
 
+  function alterarLinhaTratamento(novaLinha: string) {
+    setLinhaTratamento(novaLinha);
+    const historicoObrigatorio = LINHAS_COM_HISTORICO_OBRIGATORIO.includes(novaLinha);
+    const quantidadeMinima = minimoLinhasAnteriores(novaLinha, historicoObrigatorio ? 'sim' : recebeuTratamentoAnterior);
+    if (novaLinha !== 'Ensaio clínico') setRecebeuTratamentoAnterior(historicoObrigatorio ? 'sim' : 'nao');
+    if (quantidadeMinima > tratamentosAnteriores.length) {
+      setTratamentosAnteriores((atuais) => [
+        ...atuais,
+        ...Array.from({ length: quantidadeMinima - atuais.length }, (_, indice) => novaLinhaAnterior(atuais.length + indice + 1)),
+      ]);
+    }
+  }
+
+  function alterarTratamentoAnteriorEnsaio(valor: string) {
+    setRecebeuTratamentoAnterior(valor);
+    if (valor === 'sim' && tratamentosAnteriores.length === 0) {
+      setTratamentosAnteriores([novaLinhaAnterior(1)]);
+    }
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setErro('');
@@ -94,11 +144,11 @@ export function NovoPaciente() {
       setErro('Preencha ECOG, peso, altura, data do diagnóstico, intenção, modalidade e linha antes de salvar.');
       return;
     }
-    if (exigeHistoricoLinha && (!historicoLinhasAnteriores.trim() || !motivoTrocaLinha)) {
-      setErro('Informe o protocolo anterior e o motivo da troca para linhas 2L, 3L+, recidiva pós-adjuvância ou ensaio clínico.');
+    if (linhaTratamento === 'Ensaio clínico' && !recebeuTratamentoAnterior) {
+      setErro('Informe se o paciente já recebeu tratamento sistêmico antes do ensaio clínico.');
       return;
     }
-    if (linhaTratamento === 'Recidiva pos-adjuvancia' && !tempoRecidivaMeses) {
+    if (linhaTratamento === 'Recidiva pós-adjuvância' && !tempoRecidivaMeses) {
       setErro('Informe em quantos meses após o termino da adjuvancia ocorreu a recidiva.');
       return;
     }
@@ -126,8 +176,19 @@ export function NovoPaciente() {
           height_cm: Number(alturaCm),
           bsa: bsaCalculada ? Number(bsaCalculada.toFixed(2)) : undefined,
           diagnosis_date: dataDiagnostico,
-          previous_lines_history: historicoLinhasAnteriores,
-          previous_line_change_reason: motivoTrocaLinha,
+          had_prior_systemic_treatment: exigeHistoricoLinha,
+          previous_treatments: (exigeHistoricoLinha ? tratamentosAnteriores : []).map((tratamento, indice) => ({
+            line_number: indice + 1,
+            regimen: tratamento.protocolo.trim(),
+            started_at: tratamento.dataInicio || null,
+            ended_at: tratamento.dataFim || null,
+            cycles: tratamento.ciclos || null,
+            best_response: tratamento.melhorResposta || null,
+            discontinuation_reason: tratamento.motivoEncerramento || null,
+            relevant_toxicity: tratamento.toxicidadeRelevante?.trim() || null,
+          })),
+          previous_lines_history: resumoTratamentosAnteriores(tratamentosAnteriores),
+          previous_line_change_reason: tratamentosAnteriores.at(-1)?.motivoEncerramento || '',
           adjuvant_recurrence_months: tempoRecidivaMeses ? Number(tempoRecidivaMeses) : undefined,
           biomarkers: biomarcadoresSelecionados.join(', '),
           biomarkers_selected: biomarcadoresSelecionados,
@@ -212,7 +273,7 @@ export function NovoPaciente() {
                 {(perfil?.modalidadesSugeridas || []).map((item) => <option key={item} value={item}>{item}</option>)}
               </Select>
 
-              <Select label="Linha de tratamento" value={linhaTratamento} onChange={(event) => setLinhaTratamento(event.target.value)} required>
+              <Select label="Linha de tratamento" value={linhaTratamento} onChange={(event) => alterarLinhaTratamento(event.target.value)} required>
                 <option value="" disabled>Selecione</option>
                 <option>1L</option>
                 <option>2L</option>
@@ -237,21 +298,29 @@ export function NovoPaciente() {
             <p className="opaco">
               BSA DuBois calculada: {bsaCalculada ? `${bsaCalculada.toFixed(2)} m²` : 'preencha peso e altura'}.
             </p>
+            {linhaTratamento === 'Ensaio clínico' ? (
+              <div className="grade-formulario">
+                <Select
+                  className="coluna-12"
+                  label="Já recebeu tratamento sistêmico anterior?"
+                  value={recebeuTratamentoAnterior}
+                  onChange={(event) => alterarTratamentoAnteriorEnsaio(event.target.value)}
+                  required
+                >
+                  <option value="" disabled>Selecione</option>
+                  <option value="nao">Não</option>
+                  <option value="sim">Sim</option>
+                </Select>
+              </div>
+            ) : null}
             {exigeHistoricoLinha ? (
               <div className="grade-formulario">
-                <Textarea
-                  className="coluna-12"
-                  label="Histórico de linhas anteriores"
-                  placeholder="Ex.: carboplatina + pemetrexede + pembrolizumabe por 4 ciclos"
-                  value={historicoLinhasAnteriores}
-                  onChange={(event) => setHistoricoLinhasAnteriores(event.target.value)}
-                  required
+                <PriorTreatmentHistory
+                  tratamentos={tratamentosAnteriores}
+                  minimoEsperado={minimoHistorico}
+                  onChange={setTratamentosAnteriores}
                 />
-                <Select label="Motivo da troca" value={motivoTrocaLinha} onChange={(event) => setMotivoTrocaLinha(event.target.value)} required>
-                  <option value="" disabled>Selecione</option>
-                  {MOTIVOS_TROCA_LINHA.map((motivo) => <option key={motivo} value={motivo}>{motivo}</option>)}
-                </Select>
-                {linhaTratamento === 'Recidiva pos-adjuvancia' ? (
+                {linhaTratamento === 'Recidiva pós-adjuvância' ? (
                   <Input
                     label="Meses até a recidiva pós-adjuvância"
                     type="number"

@@ -6,6 +6,7 @@ import { explainPpiDecision } from "../../src/modules/science/explainability.js"
 import { generatePatientParameters } from "../../src/modules/science/parameterGenerator.js";
 import { createParameterOptimizer } from "../../src/modules/science/parameterOptimizer.js";
 import { analyzeSensitivity } from "../../src/modules/science/sensitivity.js";
+import { buildPriorTreatmentContext } from "../../src/modules/simulation/priorTreatmentHistory.js";
 
 describe("scientific readiness layer", () => {
   test("registry exposes versioned formulas with evidence levels", () => {
@@ -102,5 +103,22 @@ describe("scientific readiness layer", () => {
     });
     expect(result.parameters.betaInflammation.value).toBe(0.02);
     expect(optimizer.supported_future_methods).toContain("mcmc");
+  });
+
+  test("structured prior treatment history is evaluated per line with an auditable progression adjustment", () => {
+    const context = buildPriorTreatmentContext({
+      treatment_line: "3L+",
+      previous_treatments: [
+        { line_number: 1, regimen: "Regime A", discontinuation_reason: "Progressão", best_response: "Resposta parcial" },
+        { line_number: 2, regimen: "Regime B", discontinuation_reason: "Toxicidade inaceitável", relevant_toxicity: "Neuropatia grau 2" }
+      ]
+    }, "3L+ / Imunoterapia");
+
+    expect(context.expectedLines).toBe(2);
+    expect(context.complete).toBe(true);
+    expect(context.progressionCount).toBe(1);
+    expect(context.toxicityCount).toBe(1);
+    expect(context.alphaMultiplier).toBe(1.15);
+    expect(context.adjustmentMethod).toMatch(/Heurística interna documentada/i);
   });
 });

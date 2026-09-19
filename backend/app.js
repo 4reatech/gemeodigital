@@ -8,6 +8,7 @@ import db from "./src/config/db.js";
 import { env } from "./src/config/env.js";
 import { errorHandler, notFound } from "./src/middleware/errorHandler.js";
 import { authMiddleware } from "./src/middleware/auth.js";
+import { publicDemoGuard } from "./src/middleware/publicDemoGuard.js";
 import authRoutes from "./src/modules/auth/routes.js";
 import patientRoutes from "./src/modules/patients/routes.js";
 import examRoutes from "./src/modules/exams/routes.js";
@@ -80,7 +81,7 @@ app.get("/health", async (_req, res) => {
   }
 });
 app.use("/api/auth", authLimiter, authRoutes);
-app.use("/api", authMiddleware, apiLimiter);
+app.use("/api", authMiddleware, apiLimiter, publicDemoGuard);
 app.use("/api", patientRoutes);
 app.use("/api", examRoutes);
 app.use("/api", biomarkerRoutes);

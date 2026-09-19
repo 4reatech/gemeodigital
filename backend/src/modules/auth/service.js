@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import db from "../../config/db.js";
 import { env } from "../../config/env.js";
 import { ApiError } from "../../middleware/errorHandler.js";
+import { isPublicDemoAccount } from "../../middleware/publicDemoGuard.js";
 
 const passwordResetTokens = new Map();
 
@@ -140,5 +141,5 @@ export function signTokens(user) {
 
 export function sanitizeUser(user) {
   const { password_hash, ...safe } = user;
-  return safe;
+  return { ...safe, demo_mode: isPublicDemoAccount(user) };
 }
